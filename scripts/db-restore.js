@@ -5,7 +5,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { describeTarget, ENVIRONMENTS, restoreCommand, TARGETS } from "./db-target.mjs";
+import { describeTarget, ENVIRONMENTS, restoreCommand } from "./db-target.mjs";
 
 const getEnvVar = (name) => {
     const value = process.env[name];
@@ -30,11 +30,10 @@ const prompt = (question) => {
 };
 
 const printUsageAndExit = () => {
-    console.error("Usage: node --env-file=.env scripts/db-restore.js --env <dev|production> --date YYYY-MM-DD [--target <docker|proxmox>]");
-    console.error("  --env <dev|production>      Target environment");
-    console.error("  --date <YYYY-MM-DD>         Backup date to restore");
-    console.error("  --target <docker|proxmox>   Where the database runs (default: docker)");
-    console.error("  --from <dev|production>     Environment the backup came FROM (default: same as --env)");
+    console.error("Usage: node --env-file=.env scripts/db-restore.js --env <dev|production> --date YYYY-MM-DD");
+    console.error("  --env <dev|production>    Target environment");
+    console.error("  --date <YYYY-MM-DD>       Backup date to restore");
+    console.error("  --from <dev|production>   Environment the backup came FROM (default: same as --env)");
     process.exit(1);
 };
 
@@ -45,7 +44,6 @@ const main = async () => {
             options: {
                 env: { type: "string", short: "e" },
                 date: { type: "string", short: "d" },
-                target: { type: "string", short: "t", default: "docker" },
                 from: { type: "string", short: "f" }
             },
             strict: true
@@ -60,12 +58,6 @@ const main = async () => {
     const date = values.date;
 
     if (!env || !ENVIRONMENTS.includes(env)) {
-        printUsageAndExit();
-    }
-
-    const target = values.target;
-    if (!TARGETS.includes(target)) {
-        console.error(`Error: --target must be one of ${TARGETS.join(", ")}`);
         printUsageAndExit();
     }
 
@@ -129,7 +121,7 @@ const main = async () => {
     console.log("╚════════════════════════════════════════════════════════════════╝");
     console.log("");
     console.log(`  Environment: ${env}`);
-    console.log(`  Destination: ${describeTarget(target, env)}`);
+    console.log(`  Destination: ${describeTarget(env)}`);
     console.log(`  Source:      ${filepath}`);
     console.log(`  Size:        ${sizeKB} KB`);
     if (sourceEnv !== env) {
@@ -147,7 +139,7 @@ const main = async () => {
     console.log("");
     console.log("Restoring database...");
 
-    const { command, args } = restoreCommand(target, env);
+    const { command, args } = restoreCommand(env);
     const psql = spawn(command, args, {
         stdio: ["pipe", "inherit", "inherit"]
     });

@@ -7,8 +7,6 @@ the deploy account, with the same key and host settings as `npm run deploy:<env>
 - `scripts/db-restore.js` streams a local file back into `psql` on the LXC, after a Y/N prompt.
 - `scripts/db-target.mjs` builds the remote commands. Read its comments for the flag choices.
 
-Always use the `:proxmox` npm scripts. The scripts default to `--target docker` when called directly.
-
 ## Behavior
 
 - **Dumps restore onto a populated database.** `pg_dump --clean --if-exists` emits a `DROP` before each `CREATE`.
@@ -35,8 +33,8 @@ holds it.
 ## Back up
 
 ```bash
-npm run backup:dev:proxmox
-npm run backup:production:proxmox
+npm run backup:dev
+npm run backup:production
 ```
 
 The output is `<CALENDAR_PUZZLE_DB_BACKUP_PATH>\YYYY-MM-DD-<env>.sql`. The date is the local date at
@@ -51,11 +49,11 @@ day, or copy the file somewhere else first.
 Restores are manual and interactive. The script shows the target and the source file, then asks for `Y`.
 
 ```bash
-npm run restore:dev:proxmox -- --date 2026-05-15
-npm run restore:production:proxmox -- --date 2026-05-15
+npm run restore:dev -- --date 2026-05-15
+npm run restore:production -- --date 2026-05-15
 
 # Seed Dev from a Production backup
-npm run restore:dev:proxmox -- --from production --date 2026-05-15
+npm run restore:dev -- --from production --date 2026-05-15
 ```
 
 A restore does not change the deployed code. To roll back a release that ran a migration, restore the
@@ -83,14 +81,14 @@ The first step needs root on the Proxmox host, so its script lives in the `netwo
 3. From this repo, restore the snapshot file. The variable overrides the directory in `.env`, for this one run.
 
    ```bash
-   CALENDAR_PUZZLE_DB_BACKUP_PATH="<output-dir>/snapshot" npm run restore:production:proxmox -- --date 2026-11-03
+   CALENDAR_PUZZLE_DB_BACKUP_PATH="<output-dir>/snapshot" npm run restore:production -- --date 2026-11-03
    ```
 
 4. To roll back, run the same command with `<output-dir>/live` and the date in that file's name.
 
 5. Delete the output directory. Both files hold real user data.
 
-For Dev, use the Dev CTID, `--label dev` and `npm run restore:dev:proxmox`.
+For Dev, use the Dev CTID, `--label dev` and `npm run restore:dev`.
 
 ## Scheduled daily backups
 
@@ -102,7 +100,7 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatt
 # Dev: daily at 3:00 AM
 $action  = New-ScheduledTaskAction `
     -Execute "cmd.exe" `
-    -Argument "/c npm run backup:dev:proxmox" `
+    -Argument "/c npm run backup:dev" `
     -WorkingDirectory "C:\Dev\_MISC\calendar-puzzle"
 $trigger = New-ScheduledTaskTrigger -Daily -At 3:00am
 Register-ScheduledTask -TaskName "CalendarPuzzle-Backup-Dev" -Force `
@@ -112,7 +110,7 @@ Register-ScheduledTask -TaskName "CalendarPuzzle-Backup-Dev" -Force `
 # Production: daily at 3:15 AM
 $action  = New-ScheduledTaskAction `
     -Execute "cmd.exe" `
-    -Argument "/c npm run backup:production:proxmox" `
+    -Argument "/c npm run backup:production" `
     -WorkingDirectory "C:\Dev\_MISC\calendar-puzzle"
 $trigger = New-ScheduledTaskTrigger -Daily -At 3:15am
 Register-ScheduledTask -TaskName "CalendarPuzzle-Backup-Production" -Force `
@@ -138,22 +136,4 @@ There is no automatic cleanup. Delete old files in the backup directory by hand.
 | `CALENDAR_PUZZLE_<ENV>_HOST is not set` | Add the key to `.env`. |
 | `Permission denied (publickey)` or a timeout | Run the command by hand. Check the key path and that the LXC is up. |
 | `backup file is empty` / `pg_dump exited with code N` | Read the `[pg_dump stderr]` lines. Postgres on the LXC may be down. |
-| Task shows "Did not complete" | Run `npm run backup:<env>:proxmox` by hand and read the output. |
-
-<details>
-<summary>Docker target (retired)</summary>
-
-The same scripts support the retired Docker Compose stacks with `--target docker`. They reach the
-container `calendar-puzzle-<env>-postgres-1` with `docker exec`. Docker Desktop must run.
-
-```bash
-npm run backup:dev:docker
-npm run backup:production:docker
-npm run restore:dev:docker -- --date 2026-05-15
-npm run restore:production:docker -- --date 2026-05-15
-```
-
-The Docker target does not need the host, user or key keys in `.env`. It needs only
-`CALENDAR_PUZZLE_DB_BACKUP_PATH`.
-
-</details>
+| Task shows "Did not complete" | Run `npm run backup:<env>` by hand and read the output. |
