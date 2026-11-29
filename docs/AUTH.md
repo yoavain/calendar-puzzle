@@ -53,7 +53,8 @@ npx @fastify/secure-session > secret-key
 node -e "require('fs').writeFileSync('secret-key', require('crypto').randomBytes(32))"
 ```
 
-This file is in `.gitignore`. Each environment needs its own `secret-key` file.
+This file is in `.gitignore`. Each environment needs its own `secret-key` file. A new key invalidates all
+sessions, and users must sign in again.
 
 ### 4. Generate Hall of Fame Pepper
 
@@ -149,7 +150,7 @@ sequenceDiagram
 
 The server and OAuth strategy are configured to correctly handle reverse proxies (Cloudflare, nginx, etc.):
 
-1. **Fastify**: `trustProxy: 1` - trusts exactly one proxy hop (Cloudflare Tunnel/Docker → Fastify) for `X-Forwarded-*` headers used in IP detection
+1. **Fastify**: `trustProxy` - trusts `X-Forwarded-*` headers, used in IP detection, only from loopback and private addresses. `TRUST_PROXY` overrides this list.
 2. **GoogleStrategy**: `proxy: true` - uses `X-Forwarded-Proto` header for protocol detection when building the callback URL
 
 This ensures:
@@ -169,44 +170,6 @@ cookie: {
     maxAge: 7 * 24 * 60 * 60                           // 7 days (seconds)
 }
 ```
-
----
-
-## Docker Deployment
-
-Credentials are passed via environment variables, and the session key is mounted as a file:
-
-```yaml
-environment:
-  - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
-  - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
-volumes:
-  - ./secret-key:/usr/app/secret-key:ro
-```
-
-**Setup steps:**
-
-1. Generate the `secret-key` file in the project root:
-   ```bash
-   # Linux/macOS
-   npx @fastify/secure-session > secret-key
-   
-   # Windows (PowerShell)
-   node -e "require('fs').writeFileSync('secret-key', require('crypto').randomBytes(32))"
-   ```
-
-2. Create a `.env` file with your Google credentials:
-   ```env
-   GOOGLE_CLIENT_ID=your_client_id
-   GOOGLE_CLIENT_SECRET=your_client_secret
-   ```
-
-3. Run docker-compose:
-   ```bash
-   docker-compose up -d
-   ```
-
-**Note:** Each environment (dev, production) should have its own `secret-key` file. Changing the key will invalidate all existing sessions (users will be logged out).
 
 ---
 

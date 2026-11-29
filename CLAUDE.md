@@ -23,8 +23,8 @@ It ships no secrets; those live on each LXC.
 
 | Environment | Deploy command | DB backup |
 |---|---|---|
-| **Dev** | `npm run deploy:dev` | `npm run backup:dev:proxmox` |
-| **Production** | `npm run deploy:production` | `npm run backup:production:proxmox` |
+| **Dev** | `npm run deploy:dev` | `npm run backup:dev` |
+| **Production** | `npm run deploy:production` | `npm run backup:production` |
 
 **Every change must be deployed to Dev first and manually tested before being promoted to Production.**
 Deploy to Production only after Dev validation.
@@ -33,21 +33,6 @@ Deploy to Production only after Dev validation.
   Back up an environment before a deploy that adds a migration. See
   [docs/DB_BACKUP_SETUP.md](docs/DB_BACKUP_SETUP.md) for backup, restore and rollback.
 - `.node-version` sets the Node version on the LXC. The deploy installs that version when the LXC differs.
-  The `Dockerfile` is deprecated. Do not update its Node version.
-
-<details>
-<summary>Docker deploy (retired)</summary>
-
-The Docker Compose target is retired, and its commands remain in `package.json`. It runs both environments
-on one host machine. It builds images locally and never pushes them to a registry, so secrets baked into
-image layers stay with the host operator.
-
-| Environment | Deploy command |
-|---|---|
-| **Dev** | `npm run deploy:dev:docker` |
-| **Production** | `npm run deploy:production:docker` |
-
-</details>
 
 ## Testing
 

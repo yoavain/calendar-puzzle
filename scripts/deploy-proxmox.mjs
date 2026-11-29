@@ -4,8 +4,7 @@
 /**
  * Deploys the application to a Proxmox LXC.
  *
- * Unlike the Docker path this builds a file tree rather than an image, ships it
- * over SSH, and restarts a systemd unit rather than a Compose project.
+ * It builds a file tree, ships it over SSH, and restarts a systemd unit.
  *
  * It deliberately ships NO secrets. `secret-key`, the two `.pem` files and the
  * environment file live on the target and are managed separately. A deploy that
@@ -220,7 +219,7 @@ const main = async () => {
     }
 
     if (values["skip-tests"]) {
-        console.log("\n!!! Skipping the test gate. The Docker path never skips it. !!!");
+        console.log("\n!!! Skipping the test gate. !!!");
     }
     else {
         step("Running the test gate");

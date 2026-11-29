@@ -3,10 +3,6 @@
 # Install to /etc/systemd/system/calendar-puzzle.service on the container, then:
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now calendar-puzzle
-#
-# THIS FILE AND THE Dockerfile DESCRIBE THE SAME RUNTIME. A change to one needs a
-# change to the other. The Dockerfile sets TZ, NODE_ENV and TOKENS_BASE_FOLDER as
-# image layers; here those values come from /etc/calendar-puzzle/env instead.
 
 [Unit]
 Description=Calendar Puzzle

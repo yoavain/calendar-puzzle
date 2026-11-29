@@ -23,10 +23,10 @@ export const proxmoxHost = (env) => {
     const value = process.env[name];
     if (!value) {
         const err = new Error(
-            `${name} is not set. The proxmox target needs the address of the ${env} LXC.\n\n` +
+            `${name} is not set. The script needs the address of the ${env} LXC.\n\n` +
             "Add it to .env, for example:\n" +
             `  ${name}=192.168.1.50\n\n` +
-            "See .env.example. The :docker scripts do not need it."
+            "See .env.example."
         );
         // A setup problem, not a bug. The CLI scripts print this without a stack
         // trace, because the stack tells the reader nothing they can act on.

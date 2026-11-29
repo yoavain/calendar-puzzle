@@ -103,9 +103,10 @@ calendar-puzzle/
 
 | Script | Description |
 | :--- | :--- |
-| `npm run build:image` | Run full test suite, build, and create Docker image |
-| `npm run deploy:dev:docker` | Build image and start Docker Compose stack for dev |
-| `npm run deploy:production:docker` | Build image and start Docker Compose stack for production |
+| `npm run deploy:dev` | Run the test gate, build, and deploy to the Dev LXC |
+| `npm run deploy:production` | Run the test gate, build, and deploy to the Production LXC |
+| `npm run backup:dev` / `backup:production` | Back up that environment's database |
+| `npm run restore:dev` / `restore:production` | Restore a backup. See [DB_BACKUP_SETUP.md](docs/DB_BACKUP_SETUP.md). |
 
 ### Admin
 
@@ -155,18 +156,6 @@ calendar-puzzle/
 ```bash
 # Build client + server, then start
 npm start
-```
-
-### Docker
-
-> **Local deployment only.** This is a personal project. Docker images are built and run on the same host machine and are never pushed to any registry. Both "Dev" and "Production" environments are local Docker Compose stacks.
-
-```bash
-# Build image and start production stack
-npm run deploy:production:docker
-
-# Build image and start dev stack (different port)
-npm run deploy:dev:docker
 ```
 
 ## Documentation

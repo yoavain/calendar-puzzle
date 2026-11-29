@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { describeTarget, dumpCommand, ENVIRONMENTS, TARGETS } from "./db-target.mjs";
+import { describeTarget, dumpCommand, ENVIRONMENTS } from "./db-target.mjs";
 
 const getEnvVar = (name) => {
     const value = process.env[name];
@@ -24,9 +24,8 @@ const formatDate = () => {
 };
 
 const printUsageAndExit = () => {
-    console.error("Usage: node --env-file=.env scripts/db-backup.js --env <dev|production> [--target <docker|proxmox>]");
-    console.error("  --env <dev|production>      Target environment");
-    console.error("  --target <docker|proxmox>   Where the database runs (default: docker)");
+    console.error("Usage: node --env-file=.env scripts/db-backup.js --env <dev|production>");
+    console.error("  --env <dev|production>   Target environment");
     process.exit(1);
 };
 
@@ -35,8 +34,7 @@ const main = async () => {
     try {
         ({ values } = parseArgs({
             options: {
-                env: { type: "string", short: "e" },
-                target: { type: "string", short: "t", default: "docker" }
+                env: { type: "string", short: "e" }
             },
             strict: true
         }));
@@ -51,19 +49,13 @@ const main = async () => {
         printUsageAndExit();
     }
 
-    const target = values.target;
-    if (!TARGETS.includes(target)) {
-        console.error(`Error: --target must be one of ${TARGETS.join(", ")}`);
-        printUsageAndExit();
-    }
-
     const backupDir = getEnvVar("CALENDAR_PUZZLE_DB_BACKUP_PATH");
     const date = formatDate();
     const filename = `${date}-${env}.sql`;
     const filepath = join(backupDir, filename);
 
     console.log(`[${date}] Backing up ${env} database...`);
-    console.log(`  Source:    ${describeTarget(target, env)}`);
+    console.log(`  Source:    ${describeTarget(env)}`);
     console.log(`  Output:    ${filepath}`);
 
     try {
@@ -77,7 +69,7 @@ const main = async () => {
         process.exit(1);
     }
 
-    const { command, args } = dumpCommand(target, env);
+    const { command, args } = dumpCommand(env);
     const pg_dump = spawn(command, args, {
         stdio: ["inherit", "pipe", "pipe"]
     });

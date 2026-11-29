@@ -1,18 +1,12 @@
 /**
  * Resolves how the backup and restore scripts reach a database.
  *
- * Two targets exist. `docker` reaches the Postgres container on this host.
- * `proxmox` reaches the Postgres installed on the LXC over SSH.
- *
- * The migration itself is a backup on one target and a restore on the other,
- * so both scripts must accept both.
+ * Each environment's Postgres runs on its Proxmox LXC. The scripts reach it over SSH.
  */
 
 import { ENVIRONMENTS, sshDestination, sshOptions } from "./proxmox-hosts.mjs";
 
 export { ENVIRONMENTS };
-
-export const TARGETS = ["docker", "proxmox"];
 
 const DB_USER = "puzzle";
 const DB_NAME = "puzzle";
@@ -22,9 +16,6 @@ const DB_NAME = "puzzle";
  * Debian's default pg_hba maps that to peer authentication: the OS user `deploy`
  * would have to BE the `puzzle` role, which it is not. TCP to loopback takes the
  * password path instead.
- *
- * The Docker branches must not get this. The official Postgres image trusts local
- * connections, which is why that side already works.
  */
 const PG_HOST_ARGS = ["-h", "127.0.0.1"];
 
@@ -55,24 +46,17 @@ const PSQL_RESTORE_ARGS = ["-v", "ON_ERROR_STOP=1", "--single-transaction"];
  */
 const PG_DUMP_ARGS = ["--clean", "--if-exists"];
 
-const dockerContainer = (env) => `calendar-puzzle-${env}-postgres-1`;
-
 /** One line naming where the data comes from or goes to, for the console. */
-export const describeTarget = (target, env) =>
-    target === "docker" ? `docker container ${dockerContainer(env)}` : `ssh ${sshDestination(env)}`;
+export const describeTarget = (env) => `ssh ${sshDestination(env)}`;
 
 /** Command that writes a plain-SQL dump to stdout. */
-export const dumpCommand = (target, env) => {
-    if (target === "docker") {
-        return { command: "docker", args: ["exec", dockerContainer(env), "pg_dump", ...PG_DUMP_ARGS, "-U", DB_USER, DB_NAME] };
-    }
-    return { command: "ssh", args: [...sshOptions(), sshDestination(env), "pg_dump", ...PG_DUMP_ARGS, ...PG_HOST_ARGS, "-U", DB_USER, DB_NAME] };
-};
+export const dumpCommand = (env) => ({
+    command: "ssh",
+    args: [...sshOptions(), sshDestination(env), "pg_dump", ...PG_DUMP_ARGS, ...PG_HOST_ARGS, "-U", DB_USER, DB_NAME]
+});
 
 /** Command that reads a plain-SQL dump from stdin. */
-export const restoreCommand = (target, env) => {
-    if (target === "docker") {
-        return { command: "docker", args: ["exec", "-i", dockerContainer(env), "psql", ...PSQL_RESTORE_ARGS, "-U", DB_USER, DB_NAME] };
-    }
-    return { command: "ssh", args: [...sshOptions(), sshDestination(env), "psql", ...PSQL_RESTORE_ARGS, ...PG_HOST_ARGS, "-U", DB_USER, DB_NAME] };
-};
+export const restoreCommand = (env) => ({
+    command: "ssh",
+    args: [...sshOptions(), sshDestination(env), "psql", ...PSQL_RESTORE_ARGS, ...PG_HOST_ARGS, "-U", DB_USER, DB_NAME]
+});
