@@ -22,7 +22,8 @@ import { registerLogRoutes } from "./rest/logRest.js";
 import { setupPassport } from "./auth/passport.js";
 import { errorHandler } from "./utils/errorHandler.js";
 import { decryptPayload } from "./utils/encryption.js";
-import { getCachedFile, validatePath } from "./utils/resourceUtils.js";
+import { loadStaticFiles } from "./utils/resourceUtils.js";
+import { registerStaticRoutes } from "./rest/staticRest.js";
 import { rateLimitKey } from "./utils/rateLimitKey.js";
 import type { EncryptedPayload } from "../common/types.js";
 import { config } from "./config.js";
@@ -197,80 +198,7 @@ export const buildApp = async (): Promise<FastifyInstance> => {
 
     const clientBuildPath = path.join(__dirname, "..", "..", "build");
     
-    // Serve index.html for SPA routes. "no-cache" makes the browser revalidate on every load, so a deploy
-    // shows at once. Do not use "no-store": it stops the back/forward cache when a session cookie changes.
-    // The page holds no user data. The client reloads the user on "pageshow" after a cache restore.
-    const serveIndexHtml = async (request: FastifyRequest, reply: FastifyReply) => {
-        const file = await getCachedFile(clientBuildPath, "index.html");
-        if (file) {
-            return reply
-                .header("Cache-Control", "no-cache")
-                .type(file.contentType)
-                .send(file.content);
-        }
-        return reply.code(404).send({ error: "Not found" });
-    };
-
-    app.get("/", serveIndexHtml);
-    app.get("/poster", serveIndexHtml);
-
-    // Serve favicon
-    app.get("/favicon.ico", async (request, reply) => {
-        const file = await getCachedFile(clientBuildPath, "favicon.ico");
-        if (file) {
-            return reply.type(file.contentType).send(file.content);
-        }
-        return reply.code(404).send({ error: "Not found" });
-    });
-
-    // Serve poster
-    app.get("/poster.png", async (request, reply) => {
-        const file = await getCachedFile(clientBuildPath, "poster.png");
-        if (file) {
-            return reply.type(file.contentType).send(file.content);
-        }
-        return reply.code(404).send({ error: "Not found" });
-    });
-
-    // Serve static client files from /client/* with path traversal protection
-    app.get("/client/*", async (request, reply) => {
-        // Extract the path after /client/
-        const requestedPath = (request.params as { "*": string })["*"];
-        
-        if (!requestedPath) {
-            return reply.code(404).send({ error: "Not found" });
-        }
-
-        // Block source maps unless the request arrived on a loopback interface.
-        // Uses socket.localAddress (server-side, not client-controlled) to prevent
-        // Host header spoofing bypasses.
-        if (requestedPath.endsWith(".map")) {
-            const localAddress = request.socket.localAddress ?? "";
-            const allowedAddresses = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
-            if (!allowedAddresses.includes(localAddress)) {
-                app.log.warn(`Source map access blocked for address: ${localAddress}`);
-                return reply.code(403).send({ error: "Forbidden: Source maps are not allowed" });
-            }
-        }
-
-        // Validate path to prevent traversal attacks
-        const validatedPath = validatePath(clientBuildPath, requestedPath);
-        if (!validatedPath) {
-            app.log.warn(`Path traversal attempt blocked: ${requestedPath}`);
-            return reply.code(403).send({ error: "Forbidden" });
-        }
-
-        const file = await getCachedFile(clientBuildPath, requestedPath, request.log);
-        if (file) {
-            // Static assets have content hashes in filenames, safe to cache long-term
-            return reply
-                .header("Cache-Control", "public, max-age=31536000, immutable")
-                .type(file.contentType)
-                .send(file.content);
-        }
-        
-        return reply.code(404).send({ error: "Not found" });
-    });
+    registerStaticRoutes(app, await loadStaticFiles(clientBuildPath, app.log));
 
     // CSRF Protection Hook - Apply to all non-GET/HEAD/OPTIONS requests
     app.addHook("preValidation", async (request, reply) => {

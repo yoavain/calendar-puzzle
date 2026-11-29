@@ -536,6 +536,7 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/hintRepository.test.ts` | The connection of the hint transaction |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
+| `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |
 | `test/server/service/issueSubmitter.test.ts` | Issue submission service |
 
 ### E2E Tests
