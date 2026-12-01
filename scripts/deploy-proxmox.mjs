@@ -14,6 +14,8 @@
  * so the deploy account runs one root-owned helper through sudo, and only when the
  * versions differ. The helper and its sudoers rule come from
  * proxmox/scripts/provision-calendar-puzzle.sh in the network repository.
+ * After the service is healthy, the same helper removes every Node version but the
+ * active one.
  */
 
 import { spawnSync } from "node:child_process";
@@ -166,6 +168,19 @@ const ensureNodeVersion = (env, version) => {
     }
 };
 
+/**
+ * Removes every Node version on the target except the active one. The deploy calls it
+ * only after the service is healthy, so a failed deploy leaves the old versions in place.
+ * A failure here is a warning, not an error: the deploy itself has already succeeded.
+ */
+const pruneNodeVersions = (env) => {
+    if (runRemote(env, `sudo -n ${INSTALL_NODE} --prune`, { allowFailure: true }) !== 0) {
+        console.warn(`  Warning: could not remove the old Node versions on ${sshDestination(env)}.`);
+        console.warn(`  The target may lack the sudoers rule for "${INSTALL_NODE} --prune", or an install-node without it.`);
+        console.warn("  Both come from proxmox/scripts in the network repository.");
+    }
+};
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const waitForHealth = async (env) => {
@@ -267,6 +282,9 @@ const main = async () => {
             console.error(`Read the log: ssh ${target} 'journalctl -u ${SERVICE_NAME} --no-pager -n 50'`);
             process.exit(1);
         }
+
+        step(`Removing old Node versions from ${target}`);
+        pruneNodeVersions(env);
 
         console.log(`\n✓ Deployed ${env} to ${target}`);
         console.log(`  Origin: http://${proxmoxHost(env)}:${SERVICE_PORT}`);
