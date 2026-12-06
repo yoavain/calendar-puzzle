@@ -13,6 +13,7 @@
 /test-results/
 /playwright-report/
 /blob-report/
+/.playwright-cli/
 /.claude/
 /.impeccable/critique/
 /output/
