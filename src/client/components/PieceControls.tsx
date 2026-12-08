@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import Tooltip from "@mui/material/Tooltip";
 import RotateRightIcon from "@mui/icons-material/RotateRight";
 import RotateLeftIcon from "@mui/icons-material/RotateLeft";

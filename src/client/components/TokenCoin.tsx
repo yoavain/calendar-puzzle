@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import { CoinRoot } from "./TokenCoin.styled";
 

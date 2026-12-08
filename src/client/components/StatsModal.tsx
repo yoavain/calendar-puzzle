@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import DialogTitle from "@mui/material/DialogTitle";
 import { BaseDialog } from "./BaseDialog";
 import DialogContent from "@mui/material/DialogContent";

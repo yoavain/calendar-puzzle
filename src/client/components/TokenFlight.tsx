@@ -1,4 +1,5 @@
-import React, { useEffect, useEffectEvent, useRef } from "react";
+import type React from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { createPortal } from "react-dom";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import { FlyingToken, TOKEN_FLIGHT_EASING, TOKEN_FLIGHT_MS, TOKEN_FLIGHT_SIZE } from "./TokenFlight.styled";

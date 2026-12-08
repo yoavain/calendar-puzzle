@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import type { LayoutType } from "./types";
 import { LayoutProvider } from "./LayoutContext";
 import { DesktopLayout } from "./desktop/DesktopLayout";

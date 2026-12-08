@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { PIECE_IDS, getPieceShape, type PieceId } from "../../common/pieceData";
 import type { Piece } from "../../common/types";
 import { useCumulativeRotation } from "../hooks/useCumulativeRotation";

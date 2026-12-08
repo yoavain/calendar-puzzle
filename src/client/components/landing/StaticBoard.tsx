@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { initializeBoard } from "../../../common/initialize";
 import { toPuzzleDate } from "../../../common/types";
 import { BoardContainer, BoardRow, BoardCell, StyledCellText } from "../Board.styled";

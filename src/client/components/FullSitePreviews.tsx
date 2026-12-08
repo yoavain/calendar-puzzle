@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import Avatar from "@mui/material/Avatar";
 import Typography from "@mui/material/Typography";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";

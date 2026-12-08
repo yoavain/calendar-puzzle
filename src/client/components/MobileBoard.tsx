@@ -1,4 +1,5 @@
-import React, { useCallback, useRef, useEffect } from "react";
+import type React from "react";
+import { useCallback, useRef, useEffect } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { Board as BoardType, Piece as PieceType, Position } from "../../common/types";
 import { getTransformedShape } from "../../common/gameLogic";

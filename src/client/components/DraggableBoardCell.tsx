@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { useDraggable } from "@dnd-kit/core";
 import type { Piece as PieceType } from "../../common/types";
 

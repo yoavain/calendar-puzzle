@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type React from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { PuzzleDate } from "../../common/types.js";
 import type { AccountUser, MeResponse, UserSettings } from "../../common/restTypes.js";
 import type { SavingNoticeKind } from "../copy/savingCopy";

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import type { EmblaCarouselType } from "embla-carousel";
 import { useTheme } from "@mui/material/styles";

@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { styled } from "@mui/material/styles";
 import type { PieceId } from "../../../common/pieceData";
 import { PIECE_DATA } from "../../../common/pieceData";
