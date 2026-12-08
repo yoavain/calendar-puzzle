@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import type { ButtonProps } from "@mui/material/Button";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";

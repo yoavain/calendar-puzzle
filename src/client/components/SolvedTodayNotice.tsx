@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Portal from "@mui/material/Portal";

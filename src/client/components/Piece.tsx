@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { useTheme } from "@mui/material/styles";
 import type { Piece as PieceType } from "../../common/types";
 import { getTransformedShape } from "../../common/gameLogic";

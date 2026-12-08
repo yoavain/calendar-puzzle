@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import DialogTitle from "@mui/material/DialogTitle";
 import { BaseDialog } from "./BaseDialog";
 import type { DialogProps } from "@mui/material/Dialog";

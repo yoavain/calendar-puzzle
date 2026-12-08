@@ -1,4 +1,5 @@
-import React, { useId } from "react";
+import type React from "react";
+import { useId } from "react";
 import { useTheme } from "@mui/material/styles";
 import { BADGE_VIEWBOX, buildBadgePalette, buildBadgeShapes } from "../utils/badgeGeometry";
 

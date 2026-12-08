@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import React from "react";
+import type React from "react";
 import { styled } from "@mui/material/styles";
 import Switch from "@mui/material/Switch";
 import Box from "@mui/material/Box";

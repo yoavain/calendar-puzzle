@@ -8,6 +8,8 @@ const config = {
             "@swc/jest", {
                 jsc: {
                     parser: { syntax: "typescript", tsx: true },
+                    // Same JSX runtime as tsconfig.json. The classic default needs a runtime React import.
+                    transform: { react: { runtime: "automatic" } },
                     target: "es2022"
                 }
             }

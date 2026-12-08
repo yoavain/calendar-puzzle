@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import Dialog from "@mui/material/Dialog";
 import type { DialogProps } from "@mui/material/Dialog";
 import type { PaperProps } from "@mui/material/Paper";

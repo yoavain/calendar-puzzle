@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import { useTheme } from "@mui/material/styles";
 import { PIECE_IDS } from "../../common/pieceData";
 import type { PieceId } from "../../common/pieceData";

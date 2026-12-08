@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "@mui/material/styles";
 import { debugLogger } from "../utils/debugLogger";
 import { useUser } from "../context/UserContext";
