@@ -56,7 +56,7 @@
         "drizzle-kit": "0.31.11",
         "embla-carousel-react": "8.6.0",
         "esbuild": "0.28.2",
-        "eslint": "10.15.0",
+        "eslint": "10.16.0",
         "eslint-import-resolver-typescript": "4.4.5",
         "eslint-plugin-barrel-files": "3.0.1",
         "eslint-plugin-import-x": "4.18.1",
