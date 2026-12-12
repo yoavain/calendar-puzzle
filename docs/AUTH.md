@@ -79,6 +79,17 @@ as `secret-key`. Generate it once and never regenerate it in place: changing the
 pepper reshuffles every user's public `userKey` (and therefore their leaderboard
 avatar) on the next deploy.
 
+### Secrets per environment
+
+| Value | Rule |
+|---|---|
+| `secret-key`, `HALL_OF_FAME_PEPPER` | Its own in each environment |
+| `private-key.pem` and `public-key.pem` | Its own in each environment |
+| Database password (`DATABASE_URL`) | Its own in each environment |
+| `GITHUB_TOKEN`, Google OAuth client | May be the same. Give the token only the access that issue reports need |
+
+Never copy a value of the first three rows from production to another environment.
+
 ---
 
 ## Architecture
