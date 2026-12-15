@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import { PIECE_IDS } from "../../common/pieceData";

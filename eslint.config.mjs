@@ -349,10 +349,10 @@ export const TEST_CONFIG = {
 
 
 // ------------------------------------------------------------------------------------------
-// Storybook story files — Storybook requires `export default meta`
+// Storybook story files and `.storybook/` config files — Storybook requires a default export
 // ------------------------------------------------------------------------------------------
 export const STORIES_CONFIG = {
-    files: ["**/*.stories.ts", "**/*.stories.tsx"],
+    files: ["**/*.stories.ts", "**/*.stories.tsx", "**/.storybook/*.ts", "**/.storybook/*.tsx"],
     rules: {
         "import-x/no-default-export": "off"
     }

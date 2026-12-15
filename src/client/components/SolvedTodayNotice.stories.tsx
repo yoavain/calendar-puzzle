@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SolvedTodayNotice } from "./SolvedTodayNotice";
 
 const meta: Meta<typeof SolvedTodayNotice> = {

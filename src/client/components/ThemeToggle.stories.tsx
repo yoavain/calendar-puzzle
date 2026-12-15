@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import ThemeToggle from "./ThemeToggle";
 import { ColorModeContext } from "../theme/ColorModeContext";

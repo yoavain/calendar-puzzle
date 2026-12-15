@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { UserMenu } from "./UserMenu";
 import { MOCK_USER_REGULAR, MOCK_USER_ADMIN } from "../storybook/MockUserProvider";
 import { DAYS_IN_MONTH } from "../../common/consts";

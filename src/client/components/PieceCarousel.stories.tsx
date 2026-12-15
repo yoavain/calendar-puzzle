@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import type { Meta, StoryObj, Decorator } from "@storybook/react";
+import type { Meta, StoryObj, Decorator } from "@storybook/react-vite";
 import { DndContext } from "@dnd-kit/core";
 import { PieceCarousel } from "../layouts/common/PieceCarousel";
 import { makeMockPieces } from "../storybook/mockData";
