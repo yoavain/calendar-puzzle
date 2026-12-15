@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Board } from "./Board";
 import { makeMockBoard, makeMockPieces, STORY_DATE, JAN_1 } from "../storybook/mockData";
 import { updateBoardAndPieces } from "../../common/boardOperations";

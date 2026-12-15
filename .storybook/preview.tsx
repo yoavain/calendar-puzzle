@@ -1,5 +1,5 @@
 import React from "react";
-import type { Preview, Decorator } from "@storybook/react";
+import type { Preview, Decorator } from "@storybook/react-vite";
 import { StoryThemeProvider } from "../src/client/storybook/StoryThemeProvider";
 import { MockUserProvider, MOCK_USER_REGULAR } from "../src/client/storybook/MockUserProvider";
 import { EmbeddedContext } from "../src/client/context/EmbeddedContext";
@@ -27,10 +27,10 @@ const withProviders: Decorator = (Story, context) => {
 
 const preview: Preview = {
     decorators: [withProviders],
+    initialGlobals: { theme: "dark" },
     globalTypes: {
         theme: {
             name: "Theme",
-            defaultValue: "dark",
             toolbar: {
                 icon: "circlehollow",
                 items: [

@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { YearCompleteDialog } from "./YearCompleteDialog";
 import { MOCK_USER_REGULAR } from "../storybook/MockUserProvider";
 

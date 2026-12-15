@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DatePicker } from "./DatePicker";
 import { toPuzzleDate } from "../../common/types";
 import { STORY_DATE, MOCK_COMPLETED_DATES, MOCK_PLAYED_DATES } from "../storybook/mockData";

@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StatsModal } from "./StatsModal";
 import { MOCK_COMPLETED_DATES, MOCK_PLAYED_DATES, STORY_DATE } from "../storybook/mockData";
 import { MOCK_USER_REGULAR } from "../storybook/MockUserProvider";

@@ -1,5 +1,5 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PieceThumbnail } from "./PieceThumbnail";
 import { makeMockPieces } from "../storybook/mockData";
 import type { Piece } from "../../common/types";
