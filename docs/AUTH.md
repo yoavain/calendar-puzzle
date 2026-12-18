@@ -101,10 +101,11 @@ sequenceDiagram
     participant Google
 
     Browser->>Server: GET /auth/google
-    Server-->>Browser: 302 Redirect to Google
+    Server-->>Browser: 302 Redirect to Google with state, state saved in session cookie
     Browser->>Google: OAuth consent screen
-    Google-->>Browser: Redirect to /auth/google/callback?code=xyz
-    Browser->>Server: GET /auth/google/callback?code=xyz
+    Google-->>Browser: Redirect to /auth/google/callback?code=xyz&state=abc
+    Browser->>Server: GET /auth/google/callback?code=xyz&state=abc
+    Note over Server: Refuses a state that does not match the session
     Server->>Google: Exchange code for tokens
     Google-->>Server: User profile (id, name, avatarUrl)
     Server-->>Browser: Set session cookie, redirect to /

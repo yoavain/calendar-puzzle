@@ -1,4 +1,8 @@
 import type { PuzzleDate } from "../../common/types.js";
+import { DAYS_IN_MONTH } from "../../common/consts.js";
+
+/** False for a day that its month does not have, such as February 31. */
+export const isCalendarDate = ({ month, day }: PuzzleDate): boolean => day >= 1 && day <= (DAYS_IN_MONTH[month] ?? 0);
 
 /**
  * Validate and parse MM-DD date format to PuzzleDate
@@ -18,14 +22,9 @@ export const parseDate = (dateStr: string): PuzzleDate | null => {
         return null;
     }
 
-    // Validate day (1-31, with month-specific validation)
-    const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    if (day < 1 || day > daysInMonth[monthInput - 1]) {
-        return null;
-    }
-
     // Convert to 0-indexed month for PuzzleDate
-    return { month: monthInput - 1, day };
+    const date = { month: monthInput - 1, day };
+    return isCalendarDate(date) ? date : null;
 };
 
 /**

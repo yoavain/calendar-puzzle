@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import fastifyPassport from "@fastify/passport";
 import type { FastifyRequest } from "fastify";
+import type { StrategyOptions } from "passport-google-oauth20";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { db } from "../db/connection.js";
 import { users } from "../db/schema.js";
@@ -20,6 +22,12 @@ declare module "fastify" {
     interface FastifyRequest {
         // Set when the user lookup of this request failed
         databaseUnavailable?: boolean;
+    }
+}
+
+declare module "@fastify/secure-session" {
+    interface SessionData {
+        oauthState?: string;
     }
 }
 
@@ -63,12 +71,44 @@ export const deserializeSessionUser = async (user: SessionUser, request: Fastify
     }
 };
 
+const OAUTH_STATE_FIELD = "oauthState";
+
+/**
+ * Keeps the OAuth state in the session cookie.
+ *
+ * The session store of passport-oauth2 changes a nested object in place. secure-session does not see
+ * that change and does not send a new cookie. This store writes only through `session.set`.
+ *
+ * passport-oauth2 selects how to call each method from its parameter count. Keep three parameters.
+ */
+const stateStore = {
+    store(request: FastifyRequest, _meta: unknown, done: (error: null, state: string) => void): void {
+        const state = randomBytes(24).toString("base64url");
+        request.session.set(OAUTH_STATE_FIELD, state);
+        done(null, state);
+    },
+    verify(request: FastifyRequest, providedState: string | undefined, done: (error: null, ok: boolean, info?: object) => void): void {
+        const expected: unknown = request.session.get(OAUTH_STATE_FIELD);
+        // A state is good for one callback only
+        request.session.set(OAUTH_STATE_FIELD, undefined);
+        if (!expected || expected !== providedState) {
+            done(null, false, { message: "Invalid authorization request state." });
+            return;
+        }
+        done(null, true);
+    }
+};
+
 export const setupPassport = () => {
     fastifyPassport.use("google", new GoogleStrategy({
         clientID: config.google.clientId as string,
         clientSecret: config.google.clientSecret as string,
         callbackURL: AUTH_GOOGLE_CALLBACK, // Relative path - resolved from request host
-        proxy: true // Trust X-Forwarded-Proto header from reverse proxies
+        proxy: true, // Trust X-Forwarded-Proto header from reverse proxies
+        // Ties the callback to the browser that started the sign-in. Without it, a link with another
+        // person's code signs the player into that person's account (login CSRF).
+        // The cast is necessary because the types of passport-oauth2 expect an Express request
+        store: stateStore as unknown as StrategyOptions["store"]
         // Passport declares the verify callback as returning void, but an async
         // callback is the documented pattern. Every path below calls done(), so
         // this promise cannot reject.
