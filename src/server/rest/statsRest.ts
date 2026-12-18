@@ -6,6 +6,7 @@ import type { SessionUser } from "../auth/passport.js";
 import { requireDatabaseUser, requireSameUser } from "../auth/requireAuth.js";
 import { puzzleSolvedForDate } from "../../common/gameLogic.js";
 import { statsCompleteSchema, statsStartSchema } from "./schemas.js";
+import { isCalendarDate } from "../utils/dateUtils.js";
 import { submitInvalidSolutionReport } from "../service/issueSubmitter.js";
 import { API_STATS_COMPLETE, API_STATS_START } from "../../common/restPaths.js";
 import type { CompletePuzzleRequest, CompletePuzzleResponse, ErrorResponse, StartPuzzleRequest, SuccessResponse } from "../../common/restTypes.js";
@@ -32,6 +33,10 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
         async (request, reply) => {
             const { month, day } = request.body;
             const user = request.user as SessionUser;
+
+            if (!isCalendarDate({ month, day })) {
+                return reply.code(400).send({ error: "Invalid date" });
+            }
 
             try {
                 // Upsert to record the first started time

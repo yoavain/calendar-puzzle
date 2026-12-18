@@ -68,7 +68,10 @@ export const setupPassport = () => {
         clientID: config.google.clientId as string,
         clientSecret: config.google.clientSecret as string,
         callbackURL: AUTH_GOOGLE_CALLBACK, // Relative path - resolved from request host
-        proxy: true // Trust X-Forwarded-Proto header from reverse proxies
+        proxy: true, // Trust X-Forwarded-Proto header from reverse proxies
+        // Ties the callback to the browser that started the sign-in. Without it, a link with another
+        // person's code signs the player into that person's account (login CSRF).
+        state: true
         // Passport declares the verify callback as returning void, but an async
         // callback is the documented pattern. Every path below calls done(), so
         // this promise cannot reject.

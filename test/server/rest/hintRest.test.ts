@@ -70,6 +70,13 @@ describe("hintRest", () => {
             expect(mockSpendHint).not.toHaveBeenCalled();
         });
 
+        it("returns 400 for a day that the month does not have", async () => {
+            const res = await putHint(authServer, { month: 1, day: 31, hintNumber: 1 });
+
+            expect(res.statusCode).toBe(400);
+            expect(mockSpendHint).not.toHaveBeenCalled();
+        });
+
         it("returns all hints so far and the new balance", async () => {
             mockSpendHint.mockResolvedValue({ ok: true, hintsUsed: 2, tokenBalance: 4 });
 

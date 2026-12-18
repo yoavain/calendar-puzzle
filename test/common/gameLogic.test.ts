@@ -25,6 +25,24 @@ describe("gameLogic", () => {
             expect(result).toBeNull();
         });
 
+        it("should return null if a piece is used twice, even when the board is covered", () => {
+            // Covers every cell but 1 January, with three copies of piece 1
+            const layout: [PieceId, Piece["rotation"], boolean, number, number][] = [
+                [1, 90, false, 1, 0],
+                [1, 0, false, 5, 0],
+                [2, 90, false, 0, 1],
+                [1, 180, false, 2, 1],
+                [8, 0, false, 4, 1],
+                [1, 0, false, 2, 3],
+                [6, 0, false, 4, 3],
+                [7, 0, false, 0, 4]
+            ];
+            const pieces: Piece[] = layout.map(([id, rotation, isFlippedH, x, y]) =>
+                ({ id, rotation, isFlippedH, isFlippedV: false, position: { x, y } }));
+
+            expect(puzzleSolvedForDate(pieces)).toBeNull();
+        });
+
         it("should return null if pieces overlap", () => {
             const pieces = structuredClone(solution0101.pieces) as Piece[];
             // Move piece 2 to overlap with piece 1

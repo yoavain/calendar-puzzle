@@ -119,6 +119,18 @@ describe("statsRest", () => {
             expect(onConflictDoNothing).toHaveBeenCalledTimes(1);
         });
 
+        it("returns 400 for a day that the month does not have", async () => {
+            const res = await authServer.inject({
+                method: "POST",
+                url: "/api/stats/start",
+                headers: { "content-type": "application/json" },
+                payload: { month: 1, day: 31 }
+            });
+
+            expect(res.statusCode).toBe(400);
+            expect(mockInsert).not.toHaveBeenCalled();
+        });
+
         it("returns 500 when db.insert throws", async () => {
             mockInsert.mockReturnValue({
                 values: jest.fn().mockReturnValue({

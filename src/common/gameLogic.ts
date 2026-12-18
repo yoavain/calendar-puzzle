@@ -1,7 +1,7 @@
 import type { Board, Piece, Position, PuzzleDate } from "./types";
 import { BOARD_HEIGHT, BOARD_WIDTH, DAYS_IN_MONTH, DAYS_LAYOUT } from "./consts";
 import { isCellPlayable } from "./boardGeometry";
-import { getPieceShape } from "./pieceData";
+import { getPieceShape, PIECE_IDS } from "./pieceData";
 import type { PieceId } from "./pieceData";
 
 /**
@@ -129,8 +129,9 @@ export const isValidPlacement = (board: Board, piece: Piece, position: Position,
  * Performs strict validation: all 8 pieces must be placed, no overlaps, no out-of-bounds.
  */
 export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
-    // 1. All 8 pieces must be placed
-    if (pieces.filter(p => p.position !== null).length !== 8) {
+    // 1. All 8 pieces must be placed, each one once
+    const placed = pieces.filter(p => p.position !== null);
+    if (placed.length !== PIECE_IDS.length || !PIECE_IDS.every(id => placed.some(p => p.id === id))) {
         return null;
     }
 

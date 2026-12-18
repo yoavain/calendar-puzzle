@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { DatePathParams, ErrorResponse, HintErrorResponse, HintFailureResponse, HintRequest, HintResponse, HintStateResponse } from "../../common/restTypes.js";
 import type { HintErrorCode } from "../../common/hintTokens.js";
-import { parseDate } from "../utils/dateUtils.js";
+import { isCalendarDate, parseDate } from "../utils/dateUtils.js";
 import { getHintPieces } from "../service/solverService.js";
 import { getHintsUsed, spendHint } from "../db/hintRepository.js";
 import { requireDatabaseUser } from "../auth/requireAuth.js";
@@ -35,6 +35,10 @@ export const registerHintRoutes = (app: FastifyInstance): void => {
         async (request, reply) => {
             const { month, day, hintNumber } = request.body;
             const user = request.user as SessionUser;
+            if (!isCalendarDate({ month, day })) {
+                return reply.code(400).send({ error: "Invalid date" });
+            }
+
             // Set once the spend commits, so a later failure can still report the balance
             let tokenBalance: number | undefined;
 
