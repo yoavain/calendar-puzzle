@@ -33,7 +33,7 @@
         "@mui/material": "9.6.0",
         "@playwright/test": "1.65.2",
         "@storybook/react-vite": "11.0.2",
-        "@swc/core": "1.16.22",
+        "@swc/core": "1.16.30",
         "@swc/jest": "0.2.39",
         "@testing-library/dom": "10.4.2",
         "@testing-library/jest-dom": "8.0.0",
