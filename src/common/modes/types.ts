@@ -1,9 +1,9 @@
 import type { PieceId } from "../pieceData";
 
-export type Mode = "normal";
+export type Mode = "normal" | "hard";
 
 /** What a cell names. A solved puzzle leaves exactly one cell of each kind open. */
-export type CellKind = "month" | "day";
+export type CellKind = "month" | "day" | "weekday";
 
 export interface ModeCell {
     x: number;
@@ -21,4 +21,6 @@ export interface ModeDefinition {
     /** The playable cells. Every other position of the grid is off the board. */
     cells: readonly ModeCell[];
     pieceIds: readonly PieceId[];
+    /** The most hints one puzzle can have. */
+    maxHints: number;
 }

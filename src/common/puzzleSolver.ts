@@ -1,6 +1,7 @@
 import type { Board, BoardCell, GameState, Piece, Position, PuzzleDate } from "./types";
 import { MONTHS } from "./consts";
 import { getTransformedShape } from "./gameLogic";
+import { uniqueTransformations } from "./solver/placements";
 import dlx from "dlx";
 
 export interface SolverLogger {
@@ -144,25 +145,7 @@ class DLXSolver {
 
     // Helper to get unique transformations (rotations/flips)
     private getUniqueTransformations(piece: Piece): Omit<Piece, "shape" | "id" | "color">[] {
-        const transformations = new Set<string>();
-        const results: Omit<Piece, "shape" | "id" | "color">[] = [];
-        const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-
-        for (const rotation of rotations) {
-            for (const isFlippedH of [false, true]) {
-                for (const isFlippedV of [false, true]) {
-                    const tempPiece = { ...piece, rotation, isFlippedH, isFlippedV };
-                    const shape = getTransformedShape(tempPiece);
-                    const shapeString = shape.map(r => r.map(c => c ? "1" : "0").join("")).join("|");
-
-                    if (!transformations.has(shapeString)) {
-                        transformations.add(shapeString);
-                        results.push({ rotation, isFlippedH, isFlippedV, position: null });
-                    }
-                }
-            }
-        }
-        return results;
+        return uniqueTransformations(piece);
     }
 
     public search(): boolean {

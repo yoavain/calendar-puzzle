@@ -140,3 +140,16 @@ describe("getHintAvailability", () => {
         expect(getHintAvailability({ ...base, tokenBalance: 3, pieces: board(MAX_HINTS) })).toBe("max-reached");
     });
 });
+
+describe("evaluateHintRequest with the maximum of a mode", () => {
+    it("refuses hint 8 in the normal mode and allows it in the hard mode", () => {
+        const input = { hintNumber: 8, hintsUsed: 7, isSolved: false, balance: 5 };
+        expect(evaluateHintRequest(input)).toEqual({ kind: "reject", code: "STALE_HINT_NUMBER" });
+        expect(evaluateHintRequest({ ...input, maxHints: 9 })).toEqual({ kind: "grant", cost: 1 });
+    });
+
+    it("refuses hint 10 in the hard mode", () => {
+        expect(evaluateHintRequest({ hintNumber: 10, hintsUsed: 9, isSolved: false, balance: 5, maxHints: 9 }))
+            .toEqual({ kind: "reject", code: "STALE_HINT_NUMBER" });
+    });
+});

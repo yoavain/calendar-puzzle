@@ -31,16 +31,18 @@ export type HintDecision =
  * A number the user already has is a free replay, which makes retries,
  * double clicks and a second tab safe.
  */
-export const evaluateHintRequest = ({ hintNumber, hintsUsed, isSolved, balance }: {
+export const evaluateHintRequest = ({ hintNumber, hintsUsed, isSolved, balance, maxHints = MAX_HINTS }: {
     hintNumber: number;
     hintsUsed: number;
     isSolved: boolean;
     balance: number;
+    /** The most hints of the mode. Normal mode by default. */
+    maxHints?: number;
 }): HintDecision => {
     if (hintNumber <= hintsUsed) {
         return { kind: "replay" };
     }
-    if (hintNumber !== hintsUsed + 1 || hintNumber > MAX_HINTS) {
+    if (hintNumber !== hintsUsed + 1 || hintNumber > maxHints) {
         return { kind: "reject", code: "STALE_HINT_NUMBER" };
     }
     if (hintNumber === 1) {

@@ -2,14 +2,16 @@ import { Worker } from "node:worker_threads";
 import path from "node:path";
 import fs from "node:fs/promises";
 import type { FastifyBaseLogger } from "fastify";
-import type { Piece, PuzzleDate } from "../../common/types.js";
-import * as normalStore from "../db/stores/normalStore.js";
+import type { Piece } from "../../common/types.js";
+import { STORES } from "../db/stores/index.js";
 import { config } from "../config.js";
 import { hashString } from "../utils/dateUtils.js";
+import { modeOf } from "../../common/modes/index.js";
 import { puzzleKey } from "../../common/puzzle.js";
+import type { Puzzle } from "../../common/puzzle.js";
 
-// Worker message format matches PuzzleDate structure
-type SolverRequest = PuzzleDate;
+// Worker message format: the puzzle, with its mode
+type SolverRequest = Puzzle;
 
 interface SolverResponse {
     success: boolean;
@@ -39,7 +41,7 @@ const getWorkerPath = async (): Promise<string> => {
 /**
  * Solve the puzzle using a worker thread (internal implementation)
  */
-const solveWithWorker = async (month: number, day: number): Promise<Piece[]> => {
+const solveWithWorker = async (puzzle: Puzzle): Promise<Piece[]> => {
     const workerPath = await getWorkerPath();
     return new Promise((resolve, reject) => {
         // For .ts files, we need to use tsx's ESM loader
@@ -74,24 +76,22 @@ const solveWithWorker = async (month: number, day: number): Promise<Piece[]> => 
             }
         });
 
-        // Send the solve request (matches PuzzleDate structure)
-        const request: SolverRequest = { month, day };
+        const request: SolverRequest = puzzle;
         worker.postMessage(request);
     });
 };
 
 /**
- * Solve the puzzle for a given date, using cache when available
- * @param month - 0-indexed month (0-11) from PuzzleDate
- * @param day - 1-indexed day (1-31) from PuzzleDate
+ * Solve a puzzle, using the cache of its mode when available.
  * @returns Promise resolving to the solution pieces
  */
-export const solvePuzzle = async (month: number, day: number, log: FastifyBaseLogger): Promise<Piece[]> => {
-    const dateKey = puzzleKey({ mode: "normal", month, day });
+export const solvePuzzle = async (puzzle: Puzzle, log: FastifyBaseLogger): Promise<Piece[]> => {
+    const dateKey = puzzleKey(puzzle);
+    const store = STORES[puzzle.mode];
     log.info({ dateKey }, "[SolverService] Solving puzzle");
     
     // Check cache first
-    const cached = await normalStore.getSolution(dateKey, log);
+    const cached = await store.getSolution(puzzle, log);
     if (cached) {
         log.info({ dateKey }, "[SolverService] Returning cached solution");
         return cached;
@@ -99,29 +99,29 @@ export const solvePuzzle = async (month: number, day: number, log: FastifyBaseLo
     
     // Solve with worker and cache the result
     log.info({ dateKey }, "[SolverService] Computing solution");
-    const pieces = await solveWithWorker(month, day);
-    await normalStore.saveSolution(dateKey, pieces, log);
+    const pieces = await solveWithWorker(puzzle);
+    await store.saveSolution(puzzle, pieces, log);
     log.info({ dateKey }, "[SolverService] Solution computed and cached");
     return pieces;
 };
 
 /**
- * Get hints 1..count for a date. The sequence is fixed per date: it starts at
+ * Get hints 1..count for a puzzle. The sequence is fixed per puzzle: it starts at
  * the piece the single-hint version always returned and steps through the solution,
  * so every player gets the same hints in the same order.
  */
-export const getHintPieces = async (month: number, day: number, count: number, log: FastifyBaseLogger): Promise<Piece[]> => {
+export const getHintPieces = async (puzzle: Puzzle, count: number, log: FastifyBaseLogger): Promise<Piece[]> => {
     if (count === 0) {
         return [];
     }
 
-    const pieces = await solvePuzzle(month, day, log);
+    const pieces = await solvePuzzle(puzzle, log);
     const placedPieces = pieces.filter(p => p.position !== null);
 
     if (placedPieces.length === 0) {
         throw new Error("No placed pieces found in solution");
     }
 
-    const start = hashString(puzzleKey({ mode: "normal", month, day })) % 8;
+    const start = hashString(puzzleKey(puzzle)) % modeOf(puzzle).pieceIds.length;
     return Array.from({ length: count }, (_, k) => placedPieces[(start + k) % placedPieces.length]);
 };

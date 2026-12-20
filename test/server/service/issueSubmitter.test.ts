@@ -150,3 +150,35 @@ describe("issueSubmitter — submitInvalidSolutionReport", () => {
         expect(call.body).not.toContain("INJECTED");
     });
 });
+
+describe("issueSubmitter — hard mode report", () => {
+    const piece = { id: 9 as const, position: { x: 0, y: 0 }, isFlippedH: false, isFlippedV: false, rotation: 0 as const };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockIssuesCreate.mockResolvedValue({});
+    });
+
+    it("names the mode and the weekday of the puzzle", async () => {
+        await submitInvalidSolutionReport(
+            [piece],
+            { mode: "hard", month: 11, day: 5, weekday: 6 },
+            { mode: "hard", month: 11, day: 5, weekday: 5 }
+        );
+
+        const call = mockIssuesCreate.mock.calls[0][0];
+        expect(call.title).toContain("12/5 (weekday 6) in hard mode");
+        expect(call.body).toContain("12/5 (weekday 5)");
+        expect(call.body).toContain("\"mode\": \"hard\"");
+        expect(call.body).toContain("\"weekday\": 6");
+    });
+
+    it("leaves the report of a normal puzzle as it was", async () => {
+        await submitInvalidSolutionReport([piece], { mode: "normal", month: 0, day: 1 }, null);
+
+        const call = mockIssuesCreate.mock.calls[0][0];
+        expect(call.title).toBe("Bug: Invalid solution submitted for 1/1");
+        expect(call.body).not.toContain("weekday");
+        expect(call.body).not.toContain("\"mode\"");
+    });
+});

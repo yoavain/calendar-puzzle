@@ -22,6 +22,19 @@ export interface AccountUser {
     avatarUrl?: string | null;
 }
 
+/** A hard mode puzzle: the date and the weekday. */
+export interface HardPuzzleDate extends PuzzleDate {
+    weekday: number; // 0-6, Sunday is 0
+}
+
+/** The hard mode data of an account. Absent for a guest and from a server without hard mode. */
+export interface HardAccountData {
+    completed: HardPuzzleDate[];
+    played: HardPuzzleDate[];
+    /** The real days (YYYY-MM-DD) on which the user solved that day's puzzle */
+    streakDays: string[];
+}
+
 export type MeResponse =
     | {
         user: AccountUser | null;
@@ -30,13 +43,9 @@ export type MeResponse =
         playedDates: PuzzleDate[];
         tokenBalance: number;
         settings: UserSettings;
+        hard?: HardAccountData;
     }
     | { user: AccountUser; accountDataAvailable: false };
-
-// Common path params for date-based endpoints
-export interface DatePathParams {
-    date: string; // Format: MM-DD
-}
 
 // ============================================
 // GET /api/solution/:date
@@ -60,6 +69,11 @@ export interface HintStateResponse {
 // ============================================
 export interface HintRequest extends PuzzleDate {
     hintNumber: number; // 1..MAX_HINTS
+}
+
+// PUT /api/hard/hint
+export interface HardHintRequest extends HardPuzzleDate {
+    hintNumber: number; // 1..HARD_MAX_HINTS
 }
 
 export interface HintResponse {
@@ -95,6 +109,16 @@ export interface CompletePuzzleRequest extends PuzzleDate {
 export interface CompletePuzzleResponse {
     success: true;
     tokenGranted: boolean; // true only when this request recorded the first solve of the date
+    streakDayAdded?: boolean; // hard mode only: true when this request added a new streak day
+}
+
+// POST /api/hard/stats/start
+export interface StartHardPuzzleRequest extends HardPuzzleDate {}
+
+// POST /api/hard/stats/complete
+export interface CompleteHardPuzzleRequest extends HardPuzzleDate {
+    pieces: Piece[];
+    solvedOn: string; // YYYY-MM-DD, the date on the player's device
 }
 
 // ============================================

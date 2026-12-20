@@ -49,7 +49,7 @@ describe("hintRest", () => {
         jest.clearAllMocks();
         mockSpendHint.mockResolvedValue({ ok: true, hintsUsed: 1, tokenBalance: 0 });
         mockGetHintsUsed.mockResolvedValue(0);
-        mockGetHintPieces.mockImplementation(async (_m: number, _d: number, count: number) =>
+        mockGetHintPieces.mockImplementation(async (_puzzle: unknown, count: number) =>
             Array.from({ length: count }, () => mockPiece));
     });
 
@@ -85,7 +85,7 @@ describe("hintRest", () => {
             expect(res.statusCode).toBe(200);
             expect(res.json()).toEqual({ pieces: [mockPiece, mockPiece], tokenBalance: 4 });
             expect(mockSpendHint).toHaveBeenCalledWith(mockUser.id, 0, 1, 2);
-            expect(mockGetHintPieces).toHaveBeenCalledWith(0, 1, 2, expect.anything());
+            expect(mockGetHintPieces).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 2, expect.anything());
         });
 
         it("a replayed hint number returns every hint the user already has", async () => {
@@ -144,7 +144,7 @@ describe("hintRest", () => {
         });
 
         it("returns 400 for invalid date format", async () => {
-            // 02-30 passes Fastify's MM-DD schema regex but fails parseDate (Feb has ≤29 days)
+            // 02-30 passes Fastify's MM-DD schema regex but fails the calendar check (Feb has ≤29 days)
             const res = await authServer.inject({ method: "GET", url: "/api/hint/02-30/state" });
             expect(res.statusCode).toBe(400);
             expect(res.json()).toMatchObject({ error: "Invalid date format" });

@@ -57,10 +57,12 @@ src/
 │  ├─ gameLogic.ts             # Core game rules and validation
 │  ├─ hintTokens.ts            # Hint token rules: balance, hint decision, hint availability
 │  ├─ initialize.ts            # Board/piece/game initialisation
-│  ├─ modes/                   # A mode's board cells and piece ids, as data
+│  ├─ modes/                   # A mode's board cells, piece ids and hint maximum, as data (normal, hard)
 │  ├─ pieceData.ts             # Piece shape definitions
+│  ├─ progress/hard.ts         # Hard mode streak day rules
 │  ├─ puzzle.ts                # Puzzle identity and its key
-│  ├─ puzzleSolver.ts          # Puzzle solving algorithm
+│  ├─ puzzleSolver.ts          # Normal mode solver (dlx, lists every solution)
+│  ├─ solver/                  # Hard mode solver (stops at the first solution), shared orientations
 │  ├─ restPaths.ts             # API route path constants
 │  ├─ restTypes.ts             # API request/response types
 │  ├─ streakUtils.ts           # Streak and history calculation
@@ -142,7 +144,7 @@ src/
    ├─ service/                 # Business logic (solver, issue submitter)
    ├─ utils/                   # Server utilities (encryption, resource cache)
    ├─ workers/                 # Worker threads (DLX solver)
-   └─ db/                      # Drizzle schema, migrations, token balance, one store per mode
+   └─ db/                      # Drizzle schema, migrations, token balance, one store per mode (db/stores)
 ```
 
 ---
@@ -500,6 +502,9 @@ Pure functions tested in isolation (no DOM, no React):
 | `test/common/hintTokens.test.ts` | Token balance, hint decision, hint availability |
 | `test/common/gameLogic.test.ts` | Core rules, validation, transformations |
 | `test/common/puzzleSolver.test.ts` | DLX solver algorithm |
+| `test/common/firstSolution.test.ts` | Hard mode solver, and the solve check of both modes |
+| `test/common/hardProgress.test.ts` | Hard mode streak day and solve date rules |
+| `test/common/modes.test.ts`, `puzzle.test.ts` | Mode definitions, puzzle keys |
 | `test/common/pieceData.test.ts` | Piece shape definitions |
 | `test/common/shapeHelpers.test.ts` | `findFirstFilledCell`, `findNearestFilledCell` |
 | `test/common/streakUtils.test.ts` | Streak and history calculations |
@@ -537,6 +542,9 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/requireAuth.test.ts` | Auth middleware |
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
+| `test/server/db/hardStore.test.ts` | Hard mode streak day, completion and hint spend with the shared balance |
+| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in both modes |
+| `test/server/rest/hardRest.test.ts` | Hard mode routes: schemas, solve date rules, replay, hint maximum |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
 | `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |
 | `test/server/service/issueSubmitter.test.ts` | Issue submission service |

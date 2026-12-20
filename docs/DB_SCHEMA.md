@@ -76,15 +76,15 @@ Tracks user progress and statistics for individual puzzles.
 - **Primary key**: Composite `(user_id, month, day)` — one row per user per date.
 
 ### hard_solutions
-Hard mode solutions. Not in use yet.
+Hard mode solutions, cached after the first solve. One row for each puzzle.
 - `weekday`: 0-6, Sunday is 0. A hard puzzle is a month, a day and a weekday.
 - **Primary key**: Composite `(month, day, weekday)`.
 
 ### hard_puzzle_stats
-Hard mode progress. Not written yet. The token balance already reads it.
+Hard mode progress, one row for each user and puzzle. The token balance reads it together with `user_puzzle_stats`.
 - `hints_used`: 0–9, `CHECK hard_hints_used_range`.
 - **Primary key**: Composite `(user_id, month, day, weekday)`.
 
 ### hard_streak_days
-The real dates on which a user solved that day's hard puzzle. Not in use yet.
+The real dates on which a user solved that day's hard puzzle. A replay adds a row here and no completion.
 - **Primary key**: Composite `(user_id, solved_on)`.
