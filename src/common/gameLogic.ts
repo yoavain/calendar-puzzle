@@ -1,7 +1,7 @@
 import type { Board, Piece, Position, PuzzleDate } from "./types";
-import { BOARD_HEIGHT, BOARD_WIDTH, DAYS_IN_MONTH, DAYS_LAYOUT } from "./consts";
-import { isCellPlayable } from "./boardGeometry";
-import { getPieceShape, PIECE_IDS } from "./pieceData";
+import { DAYS_IN_MONTH } from "./consts";
+import { NORMAL_MODE } from "./modes/normal";
+import { getPieceShape } from "./pieceData";
 import type { PieceId } from "./pieceData";
 
 /**
@@ -125,18 +125,20 @@ export const isValidPlacement = (board: Board, piece: Piece, position: Position,
 
 /**
  * For debugging and validation: Check if the pieces represent a valid solved date.
- * Returns the date if exactly one valid month and one day are visible, or null otherwise.
- * Performs strict validation: all 8 pieces must be placed, no overlaps, no out-of-bounds.
+ * Returns the date if exactly one month and one day are visible, or null otherwise.
+ * Performs strict validation: all pieces must be placed, no overlaps, no out-of-bounds.
  */
 export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
-    // 1. All 8 pieces must be placed, each one once
+    const mode = NORMAL_MODE;
+
+    // 1. Every piece of the mode must be placed, each one once
     const placed = pieces.filter(p => p.position !== null);
-    if (placed.length !== PIECE_IDS.length || !PIECE_IDS.every(id => placed.some(p => p.id === id))) {
+    if (placed.length !== mode.pieceIds.length || !mode.pieceIds.every(id => placed.some(p => p.id === id))) {
         return null;
     }
 
-    // 2. Create occupancy grid and check for overlaps/out-of-bounds
-    const occupied = Array(BOARD_HEIGHT).fill(null).map(() => Array(BOARD_WIDTH).fill(false));
+    // 2. Cover the board cell by cell. A cell that is not open is off the board or already covered.
+    const open = new Map(mode.cells.map(cell => [`${cell.x},${cell.y}`, cell]));
 
     for (const piece of pieces) {
         if (!piece.position) {
@@ -145,61 +147,22 @@ export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
         const shape = getTransformedShape(piece);
         for (let dy = 0; dy < shape.length; dy++) {
             for (let dx = 0; dx < shape[0].length; dx++) {
-                if (shape[dy][dx]) {
-                    const by = piece.position.y + dy;
-                    const bx = piece.position.x + dx;
-
-                    if (!isCellPlayable(bx, by) || occupied[by][bx]) {
-                        return null;
-                    }
-
-                    occupied[by][bx] = true;
-                }
-            }
-        }
-    }
-
-    // 3. Define board layout and check for uncovered cells
-    let foundMonth: number | null = null;
-    let foundDay: number | null = null;
-
-    // Check Month cells (Rows 0-1, Cols 0-5)
-    for (let y = 0; y < 2; y++) {
-        for (let x = 0; x < 6; x++) {
-            if (!occupied[y][x]) {
-                // More than one month visible
-                if (foundMonth !== null) {
+                if (shape[dy][dx] && !open.delete(`${piece.position.x + dx},${piece.position.y + dy}`)) {
                     return null;
                 }
-                foundMonth = y * 6 + x;
             }
         }
     }
 
-    // Check Day cells (Rows 2-6)
-    for (let dy = 0; dy < DAYS_LAYOUT.length; dy++) {
-        const y = dy + 2;
-        const row = DAYS_LAYOUT[dy];
-        for (let x = 0; x < row.length; x++) {
-            if (!occupied[y][x]) {
-                // More than one day visible
-                if (foundDay !== null) {
-                    return null;
-                }
-                foundDay = row[x];
-            }
-        }
+    // 3. Exactly one month and one day stay open, and they make a calendar date
+    const uncovered = [...open.values()];
+    const months = uncovered.filter(cell => cell.kind === "month");
+    const days = uncovered.filter(cell => cell.kind === "day");
+    if (months.length !== 1 || days.length !== 1 || days[0].value > DAYS_IN_MONTH[months[0].value]) {
+        return null;
     }
 
-    // 4. Ensure exactly one of each was found and it's a valid calendar date
-    if (foundMonth !== null && foundDay !== null) {
-        // Basic date validation
-        if (foundDay <= DAYS_IN_MONTH[foundMonth]) {
-            return { month: foundMonth, day: foundDay };
-        }
-    }
-
-    return null;
+    return { month: months[0].value, day: days[0].value };
 };
 
 /**

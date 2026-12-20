@@ -3,7 +3,7 @@ import type { DatePathParams, ErrorResponse, HintErrorResponse, HintFailureRespo
 import type { HintErrorCode } from "../../common/hintTokens.js";
 import { isCalendarDate, parseDate } from "../utils/dateUtils.js";
 import { getHintPieces } from "../service/solverService.js";
-import { getHintsUsed, spendHint } from "../db/hintRepository.js";
+import { getHintsUsed, spendHint } from "../db/stores/normalStore.js";
 import { requireDatabaseUser } from "../auth/requireAuth.js";
 import { dateParamSchema, hintRequestSchema } from "./schemas.js";
 import type { SessionUser } from "../auth/passport.js";

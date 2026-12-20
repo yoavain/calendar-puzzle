@@ -14,7 +14,10 @@ async function generateDocs() {
     const tables = [
         schema.solutions,
         schema.users,
-        schema.userPuzzleStats
+        schema.userPuzzleStats,
+        schema.hardSolutions,
+        schema.hardPuzzleStats,
+        schema.hardStreakDays
     ];
 
     let mermaid = "```mermaid\nerDiagram\n";
@@ -39,6 +42,15 @@ async function generateDocs() {
         }
         else if (tableName === "user_puzzle_stats") {
             tableDetails += "Tracks user progress and statistics for individual puzzles.\n";
+        }
+        else if (tableName === "hard_solutions") {
+            tableDetails += "Hard mode solutions. One for each month, day and weekday. Not in use yet.\n";
+        }
+        else if (tableName === "hard_puzzle_stats") {
+            tableDetails += "Hard mode progress for each puzzle. The hint token balance reads this table and `user_puzzle_stats`.\n";
+        }
+        else if (tableName === "hard_streak_days") {
+            tableDetails += "The real dates on which a user solved that day's hard puzzle. Not in use yet.\n";
         }
 
         for (const column of config.columns) {
@@ -75,6 +87,12 @@ async function generateDocs() {
             if (tableName === "user_puzzle_stats" && (name === "month" || name === "day")) {
                 tableDetails += `- \`${name}\`: Part of the puzzle date.\n`;
             }
+            if (tableName.startsWith("hard_") && name === "user_id") {
+                tableDetails += "- `user_id`: Reference to the user.\n";
+            }
+            if (tableName.startsWith("hard_") && name === "weekday") {
+                tableDetails += "- `weekday`: Part of the puzzle identity. 0-6, Sunday is 0.\n";
+            }
         }
 
         mermaid += "    }\n\n";
@@ -83,6 +101,8 @@ async function generateDocs() {
 
     // Add known relationships
     mermaid += "    users ||--o{ user_puzzle_stats : \"has\"\n";
+    mermaid += "    users ||--o{ hard_puzzle_stats : \"has\"\n";
+    mermaid += "    users ||--o{ hard_streak_days : \"has\"\n";
     mermaid += "```";
 
     const content = `# Database Schema

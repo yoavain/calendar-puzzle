@@ -1,57 +1,39 @@
 import type { Board, GameState, Piece, PuzzleDate } from "./types";
 import { toPuzzleDate } from "./types";
-import { BOARD_HEIGHT, BOARD_WIDTH, DAYS_LAYOUT, MONTHS } from "./consts";
-import { isCellPlayable } from "./boardGeometry";
-import { PIECE_IDS } from "./pieceData";
+import { NORMAL_MODE } from "./modes/normal";
+import type { CellKind, ModeDefinition } from "./modes/types";
 
-/**
- * Initialize the game board with month and day cells.
- * Playable region is derived from `isCellPlayable` (single source of truth in boardGeometry.ts).
- */
-export const initializeBoard = (puzzleDate: PuzzleDate): Board => {
-    const board: Board = Array.from({ length: BOARD_HEIGHT }, (_, y) =>
-        Array.from({ length: BOARD_WIDTH }, (_, x) => ({
+/** Build the empty board of a mode. `selected` names the cells that stay open. */
+const buildBoard = (mode: ModeDefinition, selected: Readonly<Record<CellKind, number>>): Board => {
+    const board: Board = Array.from({ length: mode.height }, (_, y) =>
+        Array.from({ length: mode.width }, (_, x) => ({
             x,
             y,
             content: "",
             isOccupied: false,
-            isPlayable: isCellPlayable(x, y),
+            isPlayable: false,
             isHighlighted: false
         }))
     );
 
-    const monthIndex = puzzleDate.month; // 0-11
-    const day = puzzleDate.day; // 1-31
-
-    // Month cells (rows 0-1, cols 0-5)
-    for (let y = 0; y < 2; y++) {
-        for (let x = 0; x < 6; x++) {
-            const monthContentIndex = y * 6 + x;
-            const cell = board[y][x];
-            cell.content = MONTHS[monthContentIndex];
-            cell.isHighlighted = monthContentIndex === monthIndex;
-        }
+    for (const { x, y, kind, value, label } of mode.cells) {
+        board[y][x] = { x, y, content: label, isOccupied: false, isPlayable: true, isHighlighted: selected[kind] === value };
     }
-
-    // Day cells (rows 2-6)
-    DAYS_LAYOUT.forEach((dayRow, rowIndex) => {
-        const y = rowIndex + 2;
-        dayRow.forEach((dayContent, x) => {
-            const cell = board[y][x];
-            cell.content = dayContent.toString();
-            cell.isHighlighted = dayContent === day;
-        });
-    });
 
     return board;
 };
+
+/**
+ * Initialize the game board with month and day cells.
+ */
+export const initializeBoard = (puzzleDate: PuzzleDate): Board => buildBoard(NORMAL_MODE, puzzleDate);
 
 /**
  * Initialize the game pieces with default state.
  * Shape data is accessed via PIECE_DATA when needed.
  */
 export const initializePieces = (): Piece[] => {
-    return PIECE_IDS.map(id => ({
+    return NORMAL_MODE.pieceIds.map(id => ({
         id,
         position: null,
         isFlippedH: false,
