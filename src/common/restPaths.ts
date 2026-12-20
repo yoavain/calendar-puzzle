@@ -1,3 +1,4 @@
+import { puzzleKey } from "./puzzle.js";
 import type { PuzzleDate } from "./types.js";
 
 /**
@@ -56,24 +57,15 @@ export const API_LOG = "/api/log";
 export const API_HEALTH = "/api/health";
 
 /**
- * Helper to format a PuzzleDate object into the API date string format (MM-DD)
- */
-const formatDateObjForPath = (date: PuzzleDate): string => {
-    const m = String(date.month + 1).padStart(2, "0");
-    const d = String(date.day).padStart(2, "0");
-    return `${m}-${d}`;
-};
-
-/**
  * Helper to build the admin solution path for a specific date
  */
 export const getAdminSolutionPath = (date: PuzzleDate): string => {
-    return API_ADMIN_SOLUTION.replace(":date", formatDateObjForPath(date));
+    return API_ADMIN_SOLUTION.replace(":date", puzzleKey({ ...date, mode: "normal" }));
 };
 
 /**
  * Helper to build the hint state path for a specific date
  */
 export const getHintStatePath = (date: PuzzleDate): string => {
-    return API_HINT_STATE.replace(":date", formatDateObjForPath(date));
+    return API_HINT_STATE.replace(":date", puzzleKey({ ...date, mode: "normal" }));
 };

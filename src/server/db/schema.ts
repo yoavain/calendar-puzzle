@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, integer, jsonb, pgTable, primaryKey, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, check, date, integer, jsonb, pgTable, primaryKey, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { Piece } from "../../common/types.js";
 import type { UserSettings } from "../../common/restTypes.js";
-import { MAX_HINTS } from "../../common/hintTokens.js";
+import { HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
 
 export const solutions = pgTable("solutions", {
     dateKey: varchar("date_key", { length: 5 }).primaryKey(), // '01-01' to '12-31'
@@ -28,6 +28,43 @@ export const userPuzzleStats = pgTable("user_puzzle_stats", {
         pk: primaryKey({ columns: [table.userId, table.month, table.day] }),
         // Built from MAX_HINTS: changing it makes `npm run db:generate` emit the new constraint
         hintsUsedRange: check("hints_used_range", sql`${table.hintsUsed} BETWEEN 0 AND ${sql.raw(String(MAX_HINTS))}`)
+    };
+});
+
+// Hard mode has its own tables. A puzzle there is a month, a day and a weekday.
+export const hardSolutions = pgTable("hard_solutions", {
+    month: integer("month").notNull(), // 0-11
+    day: integer("day").notNull(), // 1-31
+    weekday: integer("weekday").notNull(), // 0-6, Sunday is 0, as Date.getDay()
+    pieces: jsonb("pieces").$type<Piece[]>().notNull()
+}, (table) => {
+    return {
+        pk: primaryKey({ columns: [table.month, table.day, table.weekday] })
+    };
+});
+
+export const hardPuzzleStats = pgTable("hard_puzzle_stats", {
+    userId: varchar("user_id").notNull().references(() => users.id),
+    month: integer("month").notNull(), // 0-11
+    day: integer("day").notNull(), // 1-31
+    weekday: integer("weekday").notNull(), // 0-6, Sunday is 0
+    firstStartedAt: timestamp("first_started_at").defaultNow().notNull(),
+    firstCompletedAt: timestamp("first_completed_at"),
+    hintsUsed: integer("hints_used").default(0).notNull() // 0..HARD_MAX_HINTS
+}, (table) => {
+    return {
+        pk: primaryKey({ columns: [table.userId, table.month, table.day, table.weekday] }),
+        hintsUsedRange: check("hard_hints_used_range", sql`${table.hintsUsed} BETWEEN 0 AND ${sql.raw(String(HARD_MAX_HINTS))}`)
+    };
+});
+
+// The real dates on which a user solved that day's hard puzzle. A replay adds a day here but no completion.
+export const hardStreakDays = pgTable("hard_streak_days", {
+    userId: varchar("user_id").notNull().references(() => users.id),
+    solvedOn: date("solved_on").notNull()
+}, (table) => {
+    return {
+        pk: primaryKey({ columns: [table.userId, table.solvedOn] })
     };
 });
 

@@ -1,7 +1,7 @@
 /**
  * The connection of the hint transaction, with the real drizzle transaction over a fake pg client.
  */
-import { spendHint } from "../../../src/server/db/hintRepository";
+import { spendHint } from "../../../src/server/db/stores/normalStore";
 import { pool } from "../../../src/server/db/connection";
 
 jest.mock("../../../src/server/db/connection", () => ({

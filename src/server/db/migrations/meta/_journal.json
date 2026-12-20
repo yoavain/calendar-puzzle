@@ -57,6 +57,13 @@
       "when": 1790505302378,
       "tag": "0007_hint_tokens_drop_hint_used",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797796683578,
+      "tag": "0008_hard_mode_tables",
+      "breakpoints": true
     }
   ]
 }

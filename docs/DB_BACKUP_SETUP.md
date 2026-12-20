@@ -59,6 +59,21 @@ npm run restore:dev -- --from production --date 2026-05-15
 A restore does not change the deployed code. To roll back a release that ran a migration, restore the
 backup, then deploy the previous release.
 
+### Restore a backup from before the hard mode tables
+
+Migration `0008_hard_mode_tables` adds `hard_puzzle_stats`, `hard_streak_days` and `hard_solutions`. Two of them
+reference `users`. A backup from before the migration does not contain them, so the restore cannot drop `users`.
+It stops with `cannot drop constraint users_pkey` and rolls back. The database keeps its data.
+
+Drop the three tables first. The restore then succeeds. The next start of the service runs the migration again.
+
+```bash
+ssh <deploy user>@<LXC host> psql -h 127.0.0.1 -U puzzle puzzle -c "DROP TABLE hard_puzzle_stats, hard_streak_days, hard_solutions"
+npm run restore:dev -- --date 2026-05-15
+```
+
+Dropping the tables deletes any hard mode data. Before hard mode is released, the tables are empty.
+
 ## Restore from a Proxmox snapshot
 
 Use this when no local `.sql` file exists for the date. The Proxmox host backs up each LXC every night.

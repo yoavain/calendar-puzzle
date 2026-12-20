@@ -1,10 +1,10 @@
 import type { FastifyBaseLogger } from "fastify";
-import { getSolution } from "../../../src/server/db/solutionRepository";
+import { getSolution } from "../../../src/server/db/stores/normalStore";
 import { getHintPieces } from "../../../src/server/service/solverService";
 import { hashString } from "../../../src/server/utils/dateUtils";
 import { makeEightPieces } from "../rest/helpers/fixtures";
 
-jest.mock("../../../src/server/db/solutionRepository", () => ({
+jest.mock("../../../src/server/db/stores/normalStore", () => ({
     getSolution: jest.fn(),
     saveSolution: jest.fn()
 }));

@@ -3,9 +3,10 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import type { FastifyBaseLogger } from "fastify";
 import type { Piece, PuzzleDate } from "../../common/types.js";
-import * as solutionRepository from "../db/solutionRepository.js";
+import * as normalStore from "../db/stores/normalStore.js";
 import { config } from "../config.js";
 import { hashString } from "../utils/dateUtils.js";
+import { puzzleKey } from "../../common/puzzle.js";
 
 // Worker message format matches PuzzleDate structure
 type SolverRequest = PuzzleDate;
@@ -33,13 +34,6 @@ const getWorkerPath = async (): Promise<string> => {
         // Fall back to development path (.ts file with tsx)
         return path.join(projectRoot, "src", "server", "workers", "puzzleSolverWorker.ts");
     }
-};
-
-/**
- * Format month and day into a date key for caching (MM-DD format)
- */
-const toDateKey = (month: number, day: number): string => {
-    return `${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 };
 
 /**
@@ -93,11 +87,11 @@ const solveWithWorker = async (month: number, day: number): Promise<Piece[]> => 
  * @returns Promise resolving to the solution pieces
  */
 export const solvePuzzle = async (month: number, day: number, log: FastifyBaseLogger): Promise<Piece[]> => {
-    const dateKey = toDateKey(month, day);
+    const dateKey = puzzleKey({ mode: "normal", month, day });
     log.info({ dateKey }, "[SolverService] Solving puzzle");
     
     // Check cache first
-    const cached = await solutionRepository.getSolution(dateKey, log);
+    const cached = await normalStore.getSolution(dateKey, log);
     if (cached) {
         log.info({ dateKey }, "[SolverService] Returning cached solution");
         return cached;
@@ -106,7 +100,7 @@ export const solvePuzzle = async (month: number, day: number, log: FastifyBaseLo
     // Solve with worker and cache the result
     log.info({ dateKey }, "[SolverService] Computing solution");
     const pieces = await solveWithWorker(month, day);
-    await solutionRepository.saveSolution(dateKey, pieces, log);
+    await normalStore.saveSolution(dateKey, pieces, log);
     log.info({ dateKey }, "[SolverService] Solution computed and cached");
     return pieces;
 };
@@ -128,6 +122,6 @@ export const getHintPieces = async (month: number, day: number, count: number, l
         throw new Error("No placed pieces found in solution");
     }
 
-    const start = hashString(toDateKey(month, day)) % 8;
+    const start = hashString(puzzleKey({ mode: "normal", month, day })) % 8;
     return Array.from({ length: count }, (_, k) => placedPieces[(start + k) % placedPieces.length]);
 };

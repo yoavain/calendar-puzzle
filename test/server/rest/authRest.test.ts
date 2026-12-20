@@ -4,6 +4,7 @@ import { buildTestServer } from "./helpers/buildTestServer";
 import { mockUser } from "./helpers/fixtures";
 import { registerAuthRoutes } from "../../../src/server/rest/authRest";
 import { db } from "../../../src/server/db/connection";
+import { hardPuzzleStats, userPuzzleStats, users } from "../../../src/server/db/schema";
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -40,6 +41,13 @@ jest.mock("node:fs/promises");
 const mockSelect = db.select as jest.Mock;
 const mockFsAccess = fs.access as jest.Mock;
 const mockFsReadFile = fs.readFile as jest.Mock;
+
+/** Answer each select with the rows of the table it reads. */
+const mockTables = (rows: Map<unknown, unknown[]>): void => {
+    mockSelect.mockImplementation(() => ({
+        from: (table: unknown) => ({ where: jest.fn().mockResolvedValue(rows.get(table) ?? []) })
+    }));
+};
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -130,27 +138,37 @@ describe("authRest", () => {
         });
 
         it("returns the derived token balance and the stored settings", async () => {
-            mockSelect
-                .mockReturnValueOnce({
-                    from: jest.fn().mockReturnValue({
-                        where: jest.fn().mockResolvedValue([
-                            { month: 0, day: 1, firstCompletedAt: new Date("2024-01-01"), hintsUsed: 2 },
-                            { month: 0, day: 2, firstCompletedAt: new Date("2024-01-02"), hintsUsed: 0 },
-                            { month: 0, day: 3, firstCompletedAt: null, hintsUsed: 1 }
-                        ])
-                    })
-                })
-                .mockReturnValueOnce({
-                    from: jest.fn().mockReturnValue({
-                        where: jest.fn().mockResolvedValue([{ settings: { tokenIntroSeen: true } }])
-                    })
-                });
+            mockTables(new Map<unknown, unknown[]>([
+                [userPuzzleStats, [
+                    { month: 0, day: 1, firstCompletedAt: new Date("2024-01-01"), hintsUsed: 2 },
+                    { month: 0, day: 2, firstCompletedAt: new Date("2024-01-02"), hintsUsed: 0 },
+                    { month: 0, day: 3, firstCompletedAt: null, hintsUsed: 1 }
+                ]],
+                [users, [{ settings: { tokenIntroSeen: true } }]]
+            ]));
 
             const res = await authServer.inject({ method: "GET", url: "/api/auth/me" });
 
             expect(res.statusCode).toBe(200);
             // 2 solved dates − 1 extra hint on Jan 1 = 1
             expect(res.json()).toMatchObject({ tokenBalance: 1, settings: { tokenIntroSeen: true } });
+        });
+
+        it("counts the hard mode stats in the one token balance", async () => {
+            mockTables(new Map<unknown, unknown[]>([
+                [userPuzzleStats, [{ month: 0, day: 1, firstCompletedAt: new Date("2024-01-01"), hintsUsed: 0 }]],
+                [hardPuzzleStats, [
+                    { firstCompletedAt: new Date("2024-01-02"), hintsUsed: 0 },
+                    { firstCompletedAt: new Date("2024-01-03"), hintsUsed: 0 },
+                    { firstCompletedAt: null, hintsUsed: 2 }
+                ]]
+            ]));
+
+            const res = await authServer.inject({ method: "GET", url: "/api/auth/me" });
+
+            // 3 solved puzzles - 1 extra hint in hard mode = 2. The dates stay those of the normal mode.
+            expect(res.json()).toMatchObject({ tokenBalance: 2, completedDates: [{ month: 0, day: 1 }] });
+            expect(res.json().playedDates).toHaveLength(1);
         });
 
         it("defaults settings to {} when the user row has none", async () => {

@@ -1,7 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { db } from "../db/connection.js";
-import { userPuzzleStats } from "../db/schema.js";
-import { isNull } from "drizzle-orm";
+import { recordCompletion, recordStart } from "../db/stores/normalStore.js";
 import type { SessionUser } from "../auth/passport.js";
 import { requireDatabaseUser, requireSameUser } from "../auth/requireAuth.js";
 import { puzzleSolvedForDate } from "../../common/gameLogic.js";
@@ -39,15 +37,7 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
             }
 
             try {
-                // Upsert to record the first started time
-                await db.insert(userPuzzleStats)
-                    .values({
-                        userId: user.id,
-                        month,
-                        day,
-                        firstStartedAt: new Date()
-                    })
-                    .onConflictDoNothing(); // If already exists, do nothing (keep original firstStartedAt)
+                await recordStart(user.id, { month, day });
 
                 return { success: true };
             }
@@ -83,26 +73,10 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
                 const isValid = solvedDate && solvedDate.month === month && solvedDate.day === day;
 
                 if (isValid) {
-                    // 2. Record completion in DB. A row comes back only when this request
-                    //    set first_completed_at, which is exactly when a token is earned.
-                    const recorded = await db.insert(userPuzzleStats)
-                        .values({
-                            userId: user.id,
-                            month,
-                            day,
-                            firstStartedAt: new Date(), // Fallback if /start wasn't called
-                            firstCompletedAt: new Date()
-                        })
-                        .onConflictDoUpdate({
-                            target: [userPuzzleStats.userId, userPuzzleStats.month, userPuzzleStats.day],
-                            set: {
-                                firstCompletedAt: new Date()
-                            },
-                            where: isNull(userPuzzleStats.firstCompletedAt)
-                        })
-                        .returning({ userId: userPuzzleStats.userId });
+                    // 2. Record completion in DB. A token is granted on the first completion only.
+                    const tokenGranted = await recordCompletion(user.id, { month, day });
 
-                    return { success: true, tokenGranted: recorded.length > 0 };
+                    return { success: true, tokenGranted };
                 }
                 else {
                     // Automatically report a bug to GitHub if a solution fails server-side validation

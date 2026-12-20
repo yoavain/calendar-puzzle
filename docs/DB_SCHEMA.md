@@ -25,7 +25,31 @@ erDiagram
         integer hints_used
     }
 
+    hard_solutions {
+        integer month
+        integer day
+        integer weekday
+        jsonb pieces
+    }
+
+    hard_puzzle_stats {
+        varchar user_id FK
+        integer month
+        integer day
+        integer weekday
+        timestamp first_started_at
+        timestamp first_completed_at
+        integer hints_used
+    }
+
+    hard_streak_days {
+        varchar user_id FK
+        datestring solved_on
+    }
+
     users ||--o{ user_puzzle_stats : "has"
+    users ||--o{ hard_puzzle_stats : "has"
+    users ||--o{ hard_streak_days : "has"
 ```
 
 ## Tables
@@ -48,6 +72,19 @@ Tracks user progress and statistics for individual puzzles.
 - `day`: Part of the puzzle date (1–31).
 - `first_completed_at`: Set once, on the first valid solve. Each non-null value earns one hint token.
 - `hints_used`: Hints used for the date (0–7, `CHECK hints_used_range`). Every hint after the first costs one token.
-- The token balance is not stored: it is the count of solved dates minus the sum of `max(hints_used - 1, 0)`.
+- The token balance is not stored: it is the count of solved puzzles minus the sum of `max(hints_used - 1, 0)`, over this table and `hard_puzzle_stats`.
 - **Primary key**: Composite `(user_id, month, day)` — one row per user per date.
 
+### hard_solutions
+Hard mode solutions. Not in use yet.
+- `weekday`: 0-6, Sunday is 0. A hard puzzle is a month, a day and a weekday.
+- **Primary key**: Composite `(month, day, weekday)`.
+
+### hard_puzzle_stats
+Hard mode progress. Not written yet. The token balance already reads it.
+- `hints_used`: 0–9, `CHECK hard_hints_used_range`.
+- **Primary key**: Composite `(user_id, month, day, weekday)`.
+
+### hard_streak_days
+The real dates on which a user solved that day's hard puzzle. Not in use yet.
+- **Primary key**: Composite `(user_id, solved_on)`.

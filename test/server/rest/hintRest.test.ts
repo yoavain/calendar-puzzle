@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { buildTestServer } from "./helpers/buildTestServer";
 import { mockPiece, mockUser } from "./helpers/fixtures";
 import { registerHintRoutes } from "../../../src/server/rest/hintRest";
-import { getHintsUsed, spendHint } from "../../../src/server/db/hintRepository";
+import { getHintsUsed, spendHint } from "../../../src/server/db/stores/normalStore";
 import { getHintPieces } from "../../../src/server/service/solverService";
 
 // requireAuth imports the real connection module; keep it (and config.ts) out of the test
@@ -10,7 +10,7 @@ jest.mock("../../../src/server/db/connection", () => ({
     db: {}
 }));
 
-jest.mock("../../../src/server/db/hintRepository", () => ({
+jest.mock("../../../src/server/db/stores/normalStore", () => ({
     spendHint: jest.fn(),
     getHintsUsed: jest.fn()
 }));

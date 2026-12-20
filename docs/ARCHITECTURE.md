@@ -57,7 +57,9 @@ src/
 │  ├─ gameLogic.ts             # Core game rules and validation
 │  ├─ hintTokens.ts            # Hint token rules: balance, hint decision, hint availability
 │  ├─ initialize.ts            # Board/piece/game initialisation
+│  ├─ modes/                   # A mode's board cells and piece ids, as data
 │  ├─ pieceData.ts             # Piece shape definitions
+│  ├─ puzzle.ts                # Puzzle identity and its key
 │  ├─ puzzleSolver.ts          # Puzzle solving algorithm
 │  ├─ restPaths.ts             # API route path constants
 │  ├─ restTypes.ts             # API request/response types
@@ -140,7 +142,7 @@ src/
    ├─ service/                 # Business logic (solver, issue submitter)
    ├─ utils/                   # Server utilities (encryption, resource cache)
    ├─ workers/                 # Worker threads (DLX solver)
-   └─ db/                      # Drizzle schema, migrations, repositories
+   └─ db/                      # Drizzle schema, migrations, token balance, one store per mode
 ```
 
 ---
@@ -534,7 +536,7 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/rest/statsRest.test.ts` | Stats endpoints |
 | `test/server/auth/requireAuth.test.ts` | Auth middleware |
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
-| `test/server/db/hintRepository.test.ts` | The connection of the hint transaction |
+| `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
 | `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |
 | `test/server/service/issueSubmitter.test.ts` | Issue submission service |

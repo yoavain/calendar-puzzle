@@ -1,8 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { createHmac } from "node:crypto";
-import { db } from "../db/connection.js";
-import { userPuzzleStats, users } from "../db/schema.js";
-import { eq, sql } from "drizzle-orm";
+import { getHallOfFameCounts } from "../db/stores/normalStore.js";
 import { requireAdmin, requireDatabaseUser } from "../auth/requireAuth.js";
 import { parseDate } from "../utils/dateUtils.js";
 import { solvePuzzle } from "../service/solverService.js";
@@ -68,18 +66,7 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
         async (request, reply) => {
             try {
                 const requestingUserId = (request.user as SessionUser).id;
-                const stats = await db
-                    .select({
-                        userId: users.id,
-                        daysPlayed: sql<number>`count(${userPuzzleStats.userId})`.mapWith(Number),
-                        daysSolved: sql<number>`count(${userPuzzleStats.firstCompletedAt})`.mapWith(Number),
-                        daysPlayedWithHint: sql<number>`count(CASE WHEN ${userPuzzleStats.hintsUsed} > 0 THEN 1 END)`.mapWith(Number),
-                        daysSolvedWithHint: sql<number>`count(CASE WHEN ${userPuzzleStats.hintsUsed} > 0 AND ${userPuzzleStats.firstCompletedAt} IS NOT NULL THEN 1 END)`.mapWith(Number)
-                    })
-                    .from(users)
-                    .leftJoin(userPuzzleStats, eq(users.id, userPuzzleStats.userId))
-                    .groupBy(users.id)
-                    .orderBy(users.id);
+                const stats = await getHallOfFameCounts();
 
                 const mapped = stats.map(({ userId, daysPlayed, daysSolved, daysPlayedWithHint, daysSolvedWithHint }) => ({
                     userKey: createHmac("sha256", config.hallOfFame.pepper as string).update(userId).digest("hex").slice(0, 16),

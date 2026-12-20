@@ -8,6 +8,8 @@ import type { Piece } from "./types";
 
 /** Hint #8 would place the last piece, which the board already forces. */
 export const MAX_HINTS = 7;
+/** The most hints a hard mode puzzle can have. The database constraint of hard_puzzle_stats uses it. */
+export const HARD_MAX_HINTS = 9;
 
 export interface BalanceRow {
     completed: boolean;

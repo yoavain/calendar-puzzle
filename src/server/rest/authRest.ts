@@ -2,8 +2,9 @@ import type { FastifyInstance } from "fastify";
 import fastifyPassport from "@fastify/passport";
 import type { SessionUser } from "../auth/passport.js";
 import { db } from "../db/connection.js";
-import { userPuzzleStats, users } from "../db/schema.js";
-import { computeTokenBalance } from "../../common/hintTokens.js";
+import { users } from "../db/schema.js";
+import { getUserDates } from "../db/stores/normalStore.js";
+import { readTokenBalance } from "../db/tokenBalance.js";
 import { eq } from "drizzle-orm";
 import fs from "node:fs/promises";
 import { config } from "../config.js";
@@ -52,15 +53,8 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
         }
 
         try {
-            // Fetch all stats for this user: played/completed dates and the token balance
-            const stats = await db.select({
-                month: userPuzzleStats.month,
-                day: userPuzzleStats.day,
-                firstCompletedAt: userPuzzleStats.firstCompletedAt,
-                hintsUsed: userPuzzleStats.hintsUsed
-            })
-                .from(userPuzzleStats)
-                .where(eq(userPuzzleStats.userId, user.id));
+            // Fetch the user's played and completed dates
+            const stats = await getUserDates(user.id);
 
             const [userRow] = await db.select({ settings: users.settings })
                 .from(users)
@@ -72,9 +66,7 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
 
             const playedDates = stats.map(s => ({ month: s.month, day: s.day }));
 
-            const tokenBalance = computeTokenBalance(
-                stats.map(s => ({ completed: s.firstCompletedAt !== null, hintsUsed: s.hintsUsed }))
-            );
+            const tokenBalance = await readTokenBalance(db, user.id);
 
             return {
                 user,

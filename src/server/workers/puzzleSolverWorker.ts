@@ -2,7 +2,7 @@ import { parentPort } from "node:worker_threads";
 import pino from "pino";
 import type { Piece, PuzzleDate } from "../../common/types.js";
 import { findSolution } from "../../common/puzzleSolver.js";
-import { initializeBoard, initializePieces } from "../utils/gameInit.js";
+import { initializeBoard, initializePieces } from "../../common/initialize.js";
 
 const logger = pino();
 
