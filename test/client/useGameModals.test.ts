@@ -134,7 +134,7 @@ describe("useGameModals after a solve", () => {
             result.current.openStatsAfterSolve();
         });
         expect(result.current.modals.stats.isOpen).toBe(true);
-        expect(result.current.modals.stats.solveResult).toEqual({ solvedDate: JUN_10, nextDate: { month: 5, day: 9 } });
+        expect(result.current.modals.stats.solveResult).toEqual({ solvedDate: JUN_10, nextDate: { mode: "normal", month: 5, day: 9 } });
     });
 
     it("keeps the solved date when the date changes before stats opens", () => {
@@ -193,7 +193,7 @@ describe("useGameModals after a solve", () => {
     it("shows the notice with the next date when today was solved earlier", () => {
         const { result } = renderFlow([JUN_10]);
         expect(result.current.modals.solvedNotice.isOpen).toBe(true);
-        expect(result.current.modals.solvedNotice.nextDate).toEqual({ month: 5, day: 9 });
+        expect(result.current.modals.solvedNotice.nextDate).toEqual({ mode: "normal", month: 5, day: 9 });
         expect(result.current.modals.stats.isOpen).toBe(false);
     });
 
@@ -243,3 +243,65 @@ function allDatesExcept(excluded: Puzzle) {
     }
     return dates;
 }
+
+describe("useGameModals in the hard mode", () => {
+    // Mon, Dec 21 2026
+    const TODAY: Puzzle = { mode: "hard", month: 11, day: 21, weekday: 1 };
+    const YESTERDAY: Puzzle = { mode: "hard", month: 11, day: 20, weekday: 0 };
+
+    beforeEach(() => {
+        jest.useFakeTimers({ now: new Date(2026, 11, 21, 12) });
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    const renderHard = (completedDates: Puzzle[] = []) => renderHook(() => useGameModals({
+        user, userLoading: false, completedDates, currentDate: TODAY, settings: { tokenIntroSeen: true },
+        onTokenIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
+    }));
+
+    it("offers yesterday, with its weekday, after a solve", () => {
+        const { result } = renderHard();
+        act(() => {
+            result.current.noteSolve(TODAY);
+            result.current.openStatsAfterSolve();
+        });
+        expect(result.current.modals.stats.solveResult).toEqual({ solvedDate: TODAY, nextDate: YESTERDAY });
+    });
+
+    it("skips the puzzles that are solved", () => {
+        const { result } = renderHard([YESTERDAY]);
+        act(() => {
+            result.current.noteSolve(TODAY);
+            result.current.openStatsAfterSolve();
+        });
+        expect(result.current.modals.stats.solveResult?.nextDate).toEqual({ mode: "hard", month: 11, day: 19, weekday: 6 });
+    });
+
+    it("shows the notice with the next puzzle when today was solved earlier", () => {
+        const { result } = renderHard([TODAY]);
+        expect(result.current.modals.solvedNotice.isOpen).toBe(true);
+        expect(result.current.modals.solvedNotice.nextDate).toEqual(YESTERDAY);
+    });
+
+    it("has no year screen: stats closes plain after the last puzzle", () => {
+        const all: Puzzle[] = [];
+        for (let time = Date.UTC(2000, 0, 1); time < Date.UTC(2400, 0, 1); time += 24 * 60 * 60 * 1000) {
+            const date = new Date(time);
+            all.push({ mode: "hard", month: date.getUTCMonth(), day: date.getUTCDate(), weekday: date.getUTCDay() });
+        }
+        const { result } = renderHard(all);
+        // Every puzzle is solved: a plain notice, and never the year screen
+        expect(result.current.modals.yearComplete.isOpen).toBe(false);
+        expect(result.current.modals.solvedNotice.nextDate).toBeNull();
+
+        act(() => {
+            result.current.noteSolve(TODAY);
+            result.current.openStatsAfterSolve();
+        });
+        act(() => result.current.modals.stats.close());
+        expect(result.current.modals.yearComplete.isOpen).toBe(false);
+    });
+});

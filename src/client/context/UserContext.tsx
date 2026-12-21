@@ -38,6 +38,8 @@ interface UserContextValue {
     refreshUser: () => Promise<void>;
     addCompletedDate: (puzzle: Puzzle) => void;
     addPlayedDate: (puzzle: Puzzle) => void;
+    /** A real day (YYYY-MM-DD) on which the player solved that day's hard puzzle */
+    addStreakDay: (day: string) => void;
     tokenBalance: number;
     settings: UserSettings;
     setTokenBalance: (balance: number) => void;
@@ -218,6 +220,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     const addCompletedDate = useCallback((puzzle: Puzzle) => addToProgress(puzzle, "completed"), [addToProgress]);
     const addPlayedDate = useCallback((puzzle: Puzzle) => addToProgress(puzzle, "played"), [addToProgress]);
+    const addStreakDay = useCallback((day: string) => {
+        setStreakDays(prev => (prev.includes(day) ? prev : [...prev, day].sort()));
+    }, []);
 
     const adjustTokenBalance = useCallback((delta: number) => {
         setTokenBalance(prev => prev + delta);
@@ -267,6 +272,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         refreshUser: fetchUser,
         addCompletedDate,
         addPlayedDate,
+        addStreakDay,
         tokenBalance,
         settings,
         setTokenBalance,
@@ -277,7 +283,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         savingNotice,
         showSavingNotice,
         dismissSavingNotice
-    }), [user, progress, streakDays, loading, logout, fetchUser, addCompletedDate, addPlayedDate, tokenBalance, settings, adjustTokenBalance, updateSettings,
+    }), [user, progress, streakDays, loading, logout, fetchUser, addCompletedDate, addPlayedDate, addStreakDay, tokenBalance, settings, adjustTokenBalance, updateSettings,
         savingPaused, sentSolves, savingNotice, showSavingNotice, dismissSavingNotice]);
 
     return (

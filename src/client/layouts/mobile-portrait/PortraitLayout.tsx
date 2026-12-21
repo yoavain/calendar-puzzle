@@ -62,7 +62,7 @@ export const PortraitLayout: React.FC = () => {
             <PortraitContainer>
                 {/* Mobile Toolbar with Hamburger Menu */}
                 <MobileToolbar game={game} />
-                <ModeSwitchRow />
+                <ModeSwitchRow currentDate={game.gameState.currentDate} />
 
                 {/* Content Area - Progress + Board */}
                 <ContentArea>
@@ -133,6 +133,8 @@ export const PortraitLayout: React.FC = () => {
                     open={game.modals.solvedNotice.isOpen && game.hintMessage === null}
                     nextDate={game.modals.solvedNotice.nextDate}
                     onPlay={game.handlePlayNext}
+                    alsoPlay={game.offeredPuzzle}
+                    onPlayAlso={game.handlePlayOtherMode}
                     onClose={game.modals.solvedNotice.close}
                 />
                 <TokenIntroDialog

@@ -22,6 +22,8 @@ export type PendingSave = { userId: string; date: Puzzle } & (
 export interface SaveResult {
     outcome: SaveOutcome;
     tokenGranted: boolean;
+    /** The server added the day of this solve to the streak */
+    streakDayAdded?: boolean;
 }
 
 export interface FlushResult {

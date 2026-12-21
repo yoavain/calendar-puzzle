@@ -1,6 +1,7 @@
 import type { EncryptedPayload, Piece } from "../../common/types";
 import { puzzleFields, type Puzzle } from "../../common/puzzle";
-import { clientModeOf } from "../modes/clientModes";
+import type { Mode } from "../../common/modes/types";
+import { CLIENT_MODES, clientModeOf } from "../modes/clientModes";
 import type {
     CompletePuzzleResponse,
     ErrorResponse,
@@ -21,7 +22,6 @@ import { getCsrfToken, clearCsrfToken } from "./csrfService.js";
 import { SERVER_FAILURE_EVENT, USER_CHANGED_EVENT } from "./serverStatus.js";
 import {
     API_AUTH_PUBLIC_KEY,
-    API_HALL_OF_FAME,
     API_ISSUE,
     EXPECTED_USER_HEADER,
     API_USER_SETTINGS
@@ -241,7 +241,7 @@ export const recordStart = async (puzzle: Puzzle, userId: string): Promise<SaveO
  */
 export const recordCompletion = async (
     puzzle: Puzzle, pieces: Piece[], userId: string, solvedOn?: string
-): Promise<{ outcome: SaveOutcome; tokenGranted: boolean }> => {
+): Promise<{ outcome: SaveOutcome; tokenGranted: boolean; streakDayAdded: boolean }> => {
     let body: object | EncryptedPayload = { ...puzzleFields(puzzle), pieces, ...(solvedOn !== undefined && { solvedOn }) };
     const headers: Record<string, string> = { "Content-Type": "application/json", [EXPECTED_USER_HEADER]: userId };
 
@@ -264,10 +264,10 @@ export const recordCompletion = async (
     });
     
     if (!response.ok) {
-        return { outcome: toSaveOutcome(response), tokenGranted: false };
+        return { outcome: toSaveOutcome(response), tokenGranted: false, streakDayAdded: false };
     }
     const data = await response.json() as CompletePuzzleResponse;
-    return { outcome: "saved", tokenGranted: data.tokenGranted === true };
+    return { outcome: "saved", tokenGranted: data.tokenGranted === true, streakDayAdded: data.streakDayAdded === true };
 };
 
 /**
@@ -321,8 +321,8 @@ export const submitIssue = async (issue: IssueRequest): Promise<boolean> => {
 /**
  * Fetch all user activity statistics (Hall of Fame)
  */
-export const getUserActivity = async (): Promise<UserActivity[]> => {
-    const response = await apiFetch(API_HALL_OF_FAME, {
+export const getUserActivity = async (mode: Mode = "normal"): Promise<UserActivity[]> => {
+    const response = await apiFetch(CLIENT_MODES[mode].paths.hallOfFame, {
         credentials: "include"
     });
 

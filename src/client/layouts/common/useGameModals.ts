@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PuzzleDate } from "../../../common/types";
 import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
-import { findLastUnsolvedDate } from "../../../common/streakUtils";
 import { clientModeOf } from "../../modes/clientModes";
 import type { User } from "../../context/UserContext";
 import type { UserSettings } from "../../../common/restTypes";
 
-/** What a solve shows in the stats dialog. Without a next date, every date is solved. */
+/** What a solve shows in the stats dialog. Without a next puzzle, every puzzle is solved. */
 export interface SolveResult {
-    solvedDate: PuzzleDate;
-    nextDate: PuzzleDate | null;
+    solvedDate: Puzzle;
+    nextDate: Puzzle | null;
 }
 
 /** Today's puzzle in the mode of the given puzzle */
@@ -46,7 +44,7 @@ export function useGameModals({
     // Kept after the dialog closes, so its title and buttons don't change while it fades out.
     const [solveResult, setSolveResult] = useState<SolveResult | null>(null);
     const [isSolvedNoticeRequested, setIsSolvedNoticeRequested] = useState(false);
-    const [solvedNoticeNextDate, setSolvedNoticeNextDate] = useState<PuzzleDate | null>(null);
+    const [solvedNoticeNextDate, setSolvedNoticeNextDate] = useState<Puzzle | null>(null);
     const [isYearCompleteOpen, setIsYearCompleteOpen] = useState(false);
     const [isTokenConfirmOpen, setIsTokenConfirmOpen] = useState(false);
 
@@ -75,7 +73,7 @@ export function useGameModals({
         if (solvedDate) {
             setSolveResult({
                 solvedDate,
-                nextDate: findLastUnsolvedDate([...completedDatesRef.current, solvedDate], solvedDate)
+                nextDate: clientModeOf(solvedDate).nextUnsolved([...completedDatesRef.current, solvedDate], solvedDate, new Date())
             });
         }
         setIsStatsOpen(true);
@@ -89,10 +87,9 @@ export function useGameModals({
     }, []);
 
     // On page load or after login, say so if today is already solved.
-    // A mode without progress views has no notice, and no next date to offer.
-    const hasProgressViews = clientModeOf(currentDate).hasProgressViews;
+    const hasYearScreens = clientModeOf(currentDate).hasYearScreens;
     useEffect(() => {
-        if (hasProgressViews && !userLoading && user && !savingPaused && !hasCheckedTodayRef.current) {
+        if (!userLoading && user && !savingPaused && !hasCheckedTodayRef.current) {
             const today = todayOf(currentDateRef.current);
             // A solve that was sent late is this player's recent solve, not old news
             if (sentSolves.some(solved => isSamePuzzle(solved, today))) {
@@ -100,18 +97,23 @@ export function useGameModals({
             }
             else if (completedDates.some(solved => isSamePuzzle(solved, today))) {
                 hasCheckedTodayRef.current = true;
-                const nextDate = findLastUnsolvedDate(completedDates, today);
+                const nextDate = clientModeOf(today).nextUnsolved(completedDates, today, new Date());
                 if (nextDate) {
                     setSolvedNoticeNextDate(nextDate);
                     setIsSolvedNoticeRequested(true);
                 }
-                else {
+                else if (hasYearScreens) {
                     // Every date is solved. This is deliberately not remembered between visits.
                     setIsYearCompleteOpen(true);
                 }
+                else {
+                    // Every puzzle of this mode is solved, and it has no year screen: the notice stays plain
+                    setSolvedNoticeNextDate(null);
+                    setIsSolvedNoticeRequested(true);
+                }
             }
         }
-    }, [hasProgressViews, userLoading, user, completedDates, savingPaused, sentSolves]);
+    }, [hasYearScreens, userLoading, user, completedDates, savingPaused, sentSolves]);
 
     // The notice is about the date the player just left, so it closes with a date change.
     // The game history copies the date on every move, so this compares the values.
@@ -168,7 +170,7 @@ export function useGameModals({
                 },
                 close: () => {
                     setIsStatsOpen(false);
-                    if (solveResult && !solveResult.nextDate) {
+                    if (solveResult && !solveResult.nextDate && clientModeOf(solveResult.solvedDate).hasYearScreens) {
                         setIsYearCompleteOpen(true);
                     }
                 }

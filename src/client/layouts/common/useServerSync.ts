@@ -19,6 +19,7 @@ export function useServerSync({
     completedDates,
     addPlayedDate,
     addCompletedDate,
+    addStreakDay,
     onTokenGranted,
     savingPaused,
     onSolveDeferred,
@@ -33,6 +34,8 @@ export function useServerSync({
     completedDates: Puzzle[];
     addPlayedDate: (puzzle: Puzzle) => void;
     addCompletedDate: (puzzle: Puzzle) => void;
+    /** The server counted the day of a hard solve for the streak */
+    addStreakDay: (day: string) => void;
     onTokenGranted: () => void;
     savingPaused: boolean;
     /** A solve that is stored on this device and not yet on the server */
@@ -105,7 +108,7 @@ export function useServerSync({
                 onSolveDeferred();
                 return;
             }
-            sendPendingSave(completion).then(({ outcome, tokenGranted }) => {
+            sendPendingSave(completion).then(({ outcome, tokenGranted, streakDayAdded }) => {
                 if (outcome === "signed-out") {
                     onSignInNeeded();
                 }
@@ -117,6 +120,9 @@ export function useServerSync({
                 }
                 else {
                     addCompletedDate(currentDate);
+                    if (streakDayAdded && completion.kind === "complete" && completion.solvedOn) {
+                        addStreakDay(completion.solvedOn);
+                    }
                     // Only the server knows whether this was the first solve of the date
                     if (tokenGranted) {
                         onTokenGranted();
@@ -128,5 +134,5 @@ export function useServerSync({
             }).catch(() => {});
         }
     }, [user, userLoading, gameState.currentDate, gameState.pieces, gameState.isSolved, gameState.solutionRevealed, playedDates, completedDates,
-        addPlayedDate, addCompletedDate, onTokenGranted, savingPaused, onSolveDeferred, onSolveWithoutToken, onSignInNeeded]);
+        addPlayedDate, addCompletedDate, addStreakDay, onTokenGranted, savingPaused, onSolveDeferred, onSolveWithoutToken, onSignInNeeded]);
 }

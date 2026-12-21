@@ -15,6 +15,12 @@
 - A tile turns and flips like the carousel piece. Both use `useCumulativeRotation`, `buildPieceTransform` and `PIECE_TRANSFORM_TRANSITION`. Change them together.
 - The landscape strip needs a fixed width. Without it the column grows to its intrinsic width and squeezes the slide. The landscape controls form a 2 x 2 grid.
 
+## Modes
+
+- A mode is data. `CLIENT_MODES` (`modes/clientModes.ts`) holds its storage keys, paths, titles and rules (next puzzle, streaks, year screens). Shared code reads the table and never tests for `"hard"`.
+- `ModeProvider` sits above the layout, and `<LayoutRoot key={mode}>` remounts the whole game on a switch. A switch carries the puzzle that opens (`setMode(mode, puzzle)`).
+- A date is turned into a puzzle with `CLIENT_MODES[mode].puzzleOnDate`. It keeps only the month and day, so a puzzle of the other mode is a valid argument.
+
 ## Drag-and-Drop Architecture
 
 **Key patterns:**

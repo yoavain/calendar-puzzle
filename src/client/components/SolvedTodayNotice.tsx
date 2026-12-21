@@ -5,13 +5,17 @@ import Portal from "@mui/material/Portal";
 import Snackbar from "@mui/material/Snackbar";
 import CloseIcon from "@mui/icons-material/Close";
 import type { Theme } from "@mui/material/styles";
-import type { PuzzleDate } from "../../common/types";
+import type { Puzzle } from "../../common/puzzle";
 import { SOLVE_COPY } from "../copy/solveCopy";
+import { CLIENT_MODES } from "../modes/clientModes";
 
 interface SolvedTodayNoticeProps {
     open: boolean;
-    nextDate: PuzzleDate | null;
-    onPlay: (date: PuzzleDate) => void;
+    nextDate: Puzzle | null;
+    onPlay: (puzzle: Puzzle) => void;
+    /** Today's puzzle of the other mode, when the notice offers it. */
+    alsoPlay?: Puzzle | null;
+    onPlayAlso?: (puzzle: Puzzle) => void;
     onClose: () => void;
 }
 
@@ -19,7 +23,7 @@ const AUTO_HIDE_MS = 8000;
 const TOUCH_TARGET_PX = 44;
 
 /** Tells a returning player that today is done, without blocking the board. */
-export const SolvedTodayNotice: React.FC<SolvedTodayNoticeProps> = ({ open, nextDate, onPlay, onClose }) => (
+export const SolvedTodayNotice: React.FC<SolvedTodayNoticeProps> = ({ open, nextDate, onPlay, alsoPlay, onPlayAlso, onClose }) => (
     // A layout ancestor is taller than the window, and fixed positioning follows it
     // without the portal, which puts the bar below the visible area on desktop.
     <Portal>
@@ -38,6 +42,18 @@ export const SolvedTodayNotice: React.FC<SolvedTodayNoticeProps> = ({ open, next
             message={SOLVE_COPY.solvedTodayNotice}
             action={
                 <>
+                    {alsoPlay && onPlayAlso && (
+                        <Button
+                            size="small"
+                            onClick={() => onPlayAlso(alsoPlay)}
+                            sx={(theme: Theme) => ({
+                                color: theme.game.colors.snackbarAction,
+                                "@media (pointer: coarse)": { minHeight: TOUCH_TARGET_PX }
+                            })}
+                        >
+                            {SOLVE_COPY.playTodayIn(CLIENT_MODES[alsoPlay.mode].label)}
+                        </Button>
+                    )}
                     {nextDate && (
                         <Button
                             size="small"

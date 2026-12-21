@@ -1,4 +1,4 @@
-import { BOARD_HEIGHT, BOARD_WIDTH } from "../consts";
+import { BOARD_HEIGHT, BOARD_WIDTH, TOTAL_DATES } from "../consts";
 import { MAX_HINTS } from "../hintTokens";
 import { PIECE_IDS } from "../pieceData";
 import { DAY_CELLS, MONTH_CELLS } from "./cells";
@@ -11,5 +11,6 @@ export const NORMAL_MODE: ModeDefinition = {
     height: BOARD_HEIGHT,
     cells: [...MONTH_CELLS, ...DAY_CELLS],
     pieceIds: PIECE_IDS,
-    maxHints: MAX_HINTS
+    maxHints: MAX_HINTS,
+    totalPuzzles: TOTAL_DATES
 };

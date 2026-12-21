@@ -1,4 +1,4 @@
-import { BOARD_WIDTH } from "../consts";
+import { BOARD_WIDTH, TOTAL_DATES, WEEKDAYS } from "../consts";
 import { HARD_MAX_HINTS } from "../hintTokens";
 import { DAY_CELLS, MONTH_CELLS, WEEKDAY_CELLS } from "./cells";
 import type { ModeDefinition } from "./types";
@@ -10,5 +10,7 @@ export const HARD_MODE: ModeDefinition = {
     height: 8,
     cells: [...MONTH_CELLS, ...DAY_CELLS, ...WEEKDAY_CELLS],
     pieceIds: [2, 3, 4, 5, 6, 8, 9, 10, 11, 12],
-    maxHints: HARD_MAX_HINTS
+    maxHints: HARD_MAX_HINTS,
+    // Every date has all seven weekdays: 366 x 7 = 2,562
+    totalPuzzles: TOTAL_DATES * WEEKDAYS.length
 };

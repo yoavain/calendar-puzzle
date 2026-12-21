@@ -34,6 +34,7 @@ const render = (gameState: GameState, { savingPaused = false } = {}) => {
         completedDates: [],
         addPlayedDate: jest.fn(),
         addCompletedDate: jest.fn(),
+        addStreakDay: jest.fn(),
         onTokenGranted: jest.fn(),
         savingPaused,
         onSolveDeferred: jest.fn(),
@@ -92,6 +93,7 @@ describe("useServerSync", () => {
             completedDates: [],
             addPlayedDate: jest.fn(),
             addCompletedDate: jest.fn(),
+            addStreakDay: jest.fn(),
             onTokenGranted: jest.fn(),
             savingPaused: false,
             onSolveDeferred,
@@ -125,6 +127,7 @@ describe("useServerSync", () => {
                 completedDates,
                 addPlayedDate: jest.fn(),
                 addCompletedDate: jest.fn(),
+                addStreakDay: jest.fn(),
                 onTokenGranted: jest.fn(),
                 savingPaused: false,
                 onSolveDeferred: jest.fn(),
@@ -150,6 +153,24 @@ describe("useServerSync", () => {
 
             await waitFor(() => expect(props.addCompletedDate).toHaveBeenCalledWith(SAT_DEC_5));
             expect(mockRecordCompletion).toHaveBeenCalledWith(SAT_DEC_5, solution0101.pieces, "u1", "2026-12-05");
+        });
+
+        it("adds the day of the solve to the streak when the server counted it", async () => {
+            mockRecordCompletion.mockResolvedValue({ outcome: "saved", tokenGranted: false, streakDayAdded: true });
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }));
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(props.addStreakDay).toHaveBeenCalledWith("2026-12-05"));
+        });
+
+        it("adds no streak day when the server did not count the day", async () => {
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }));
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(props.addCompletedDate).toHaveBeenCalled());
+            expect(props.addStreakDay).not.toHaveBeenCalled();
         });
 
         it("keeps the day of the solve when the save is sent after midnight", async () => {
@@ -188,6 +209,7 @@ describe("useServerSync", () => {
                 completedDates: [JAN_1],
                 addPlayedDate: jest.fn(),
                 addCompletedDate: jest.fn(),
+                addStreakDay: jest.fn(),
                 onTokenGranted: jest.fn(),
                 savingPaused: false,
                 onSolveDeferred: jest.fn(),

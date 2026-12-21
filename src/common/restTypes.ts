@@ -148,6 +148,8 @@ export interface UserActivity {
     daysSolved: number;
     daysPlayedWithHint: number;
     daysSolvedWithHint: number;
+    /** The player solved every normal date. The 366 badge reads it in both modes. */
+    solvedEveryDate: boolean;
 }
 
 export interface UserDataResponse {

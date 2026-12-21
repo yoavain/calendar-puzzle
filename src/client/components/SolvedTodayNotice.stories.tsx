@@ -13,7 +13,7 @@ type Story = StoryObj<typeof SolvedTodayNotice>;
 export const Open: Story = {
     args: {
         open: true,
-        nextDate: { month: 1, day: 19 },
+        nextDate: { mode: "normal", month: 1, day: 19 },
         onPlay: () => {},
         onClose: () => {}
     }

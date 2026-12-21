@@ -31,7 +31,6 @@ import { DatePicker } from "../../components/DatePicker";
 import { LazyStatsModal, LazyIssueModal, LazyHelpModal, LazyTokenConfirmDialog } from "../../components/lazyDialogs";
 import { PlacementProgressBar } from "../../components/PlacementProgressBar";
 import { GoalHint } from "../../components/GoalHint";
-import { PuzzleDateLabel } from "../../components/PuzzleDateLabel";
 import { ModeSwitch } from "../../modes/ModeSwitch";
 import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
 import { LazyYearCompleteDialog } from "../../components/LazyYearCompleteDialog";
@@ -130,9 +129,9 @@ export const DesktopLayout: React.FC = () => {
                     >
                         <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexShrink: 0 }}>
                             <ThemeToggle />
-                            {!game.userLoading && (game.user ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} hideHallOfFameButton={!game.modeConfig.hasProgressViews} /> : <LoginButton />)}
+                            {!game.userLoading && (game.user ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} /> : <LoginButton />)}
                             <SavingPausedButton />
-                            <ModeSwitch />
+                            <ModeSwitch currentDate={game.gameState.currentDate} />
                         </Stack>
                         <ToolbarGroups>
                             {game.solverError && (
@@ -156,16 +155,14 @@ export const DesktopLayout: React.FC = () => {
                                     disabled={!game.user}
                                     sx={toolbarInfoSx}
                                 />
-                                {game.modeConfig.hasProgressViews && (
-                                    <ToolbarIconButton
-                                        tooltip={!game.user ? signInTooltip(SIGN_IN_COPY.statsTooltip) : game.savingPaused ? SAVING_COPY.statsTooltip : "Statistics"}
-                                        onClick={game.modals.stats.open}
-                                        icon={<BarChartIcon />}
-                                        ariaLabel="Statistics"
-                                        disabled={!game.user || game.savingPaused}
-                                        sx={toolbarInfoSx}
-                                    />
-                                )}
+                                <ToolbarIconButton
+                                    tooltip={!game.user ? signInTooltip(SIGN_IN_COPY.statsTooltip) : game.savingPaused ? SAVING_COPY.statsTooltip : "Statistics"}
+                                    onClick={game.modals.stats.open}
+                                    icon={<BarChartIcon />}
+                                    ariaLabel="Statistics"
+                                    disabled={!game.user || game.savingPaused}
+                                    sx={toolbarInfoSx}
+                                />
                                 <ToolbarIconButton
                                     tooltip="Share"
                                     onClick={game.modals.share.open}
@@ -175,9 +172,7 @@ export const DesktopLayout: React.FC = () => {
                                 />
                             </ToolbarGroup>
                             <ToolbarGroup>
-                                {game.modeConfig.hasDatePicker
-                                    ? <DatePicker currentDate={game.gameState.currentDate} onDateChange={game.handleDateChange} sx={toolbarButtonSx} />
-                                    : <PuzzleDateLabel puzzle={game.gameState.currentDate} />}
+                                <DatePicker currentDate={game.gameState.currentDate} onDateChange={game.handleDateChange} sx={toolbarButtonSx} />
                                 <HintButton
                                     onHint={() => {
                                         game.handleHint().catch(() => {});
@@ -298,6 +293,8 @@ export const DesktopLayout: React.FC = () => {
                             open={game.modals.solvedNotice.isOpen && game.hintMessage === null}
                             nextDate={game.modals.solvedNotice.nextDate}
                             onPlay={game.handlePlayNext}
+                            alsoPlay={game.offeredPuzzle}
+                            onPlayAlso={game.handlePlayOtherMode}
                             onClose={game.modals.solvedNotice.close}
                         />
                         <TokenIntroDialog

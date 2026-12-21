@@ -23,4 +23,6 @@ export interface ModeDefinition {
     pieceIds: readonly PieceId[];
     /** The most hints one puzzle can have. */
     maxHints: number;
+    /** How many different puzzles the mode has. */
+    totalPuzzles: number;
 }

@@ -63,7 +63,7 @@ A run of consecutive solved dates, counted by puzzle date and not by the day the
 The state in which all 366 puzzle dates are solved.
 
 **Hall of Fame**:
-The ranking of players by their activity: dates played, dates solved, and how many of each used a hint.
+The ranking of players by their activity: dates played, dates solved, and how many of each used a hint. Each mode has its own ranking. The 366 badge always means every normal date.
 
 ### Players and play
 

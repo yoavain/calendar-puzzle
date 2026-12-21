@@ -69,7 +69,7 @@ export const LandscapeLayout: React.FC = () => {
                 <MainColumn>
                     <ContentRow>
                         <BoardColumn>
-                            <ModeSwitchRow />
+                            <ModeSwitchRow currentDate={game.gameState.currentDate} />
                             <GoalHint placedCount={game.placementOrder.length} sentence={game.goalSentence} sx={{ pt: 0.5 }} />
                             <ProgressArea>
                                 <PlacementProgressBar order={game.placementOrder} total={game.gameState.pieces.length} />
@@ -136,6 +136,8 @@ export const LandscapeLayout: React.FC = () => {
                     open={game.modals.solvedNotice.isOpen && game.hintMessage === null}
                     nextDate={game.modals.solvedNotice.nextDate}
                     onPlay={game.handlePlayNext}
+                    alsoPlay={game.offeredPuzzle}
+                    onPlayAlso={game.handlePlayOtherMode}
                     onClose={game.modals.solvedNotice.close}
                 />
                 <TokenIntroDialog

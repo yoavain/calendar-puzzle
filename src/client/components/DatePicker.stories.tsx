@@ -2,7 +2,7 @@ import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DatePicker } from "./DatePicker";
 import { toPuzzleDate } from "../../common/types";
-import { STORY_DATE, MOCK_COMPLETED_DATES, MOCK_PLAYED_DATES } from "../storybook/mockData";
+import { STORY_PUZZLE, STORY_HARD_PUZZLE, MOCK_COMPLETED_DATES, MOCK_PLAYED_DATES, MOCK_HARD_COMPLETED, MOCK_HARD_PLAYED } from "../storybook/mockData";
 import { MOCK_USER_REGULAR } from "../storybook/MockUserProvider";
 
 const meta: Meta<typeof DatePicker> = {
@@ -24,7 +24,7 @@ export const WithHistory: Story = {
     },
     render: () => (
         <DatePicker
-            currentDate={STORY_DATE}
+            currentDate={STORY_PUZZLE}
             onDateChange={() => {}}
         />
     )
@@ -43,7 +43,7 @@ export const TodaySolved: Story = {
     },
     render: () => (
         <DatePicker
-            currentDate={TODAY}
+            currentDate={{ mode: "normal", ...TODAY }}
             onDateChange={() => {}}
         />
     )
@@ -60,7 +60,7 @@ export const TodayStarted: Story = {
     },
     render: () => (
         <DatePicker
-            currentDate={TODAY}
+            currentDate={{ mode: "normal", ...TODAY }}
             onDateChange={() => {}}
         />
     )
@@ -76,7 +76,25 @@ export const Anonymous: Story = {
     },
     render: () => (
         <DatePicker
-            currentDate={STORY_DATE}
+            currentDate={STORY_PUZZLE}
+            onDateChange={() => {}}
+        />
+    )
+};
+
+/** The hard picker: after the day grid, the seven weekdays of the date with their marks. */
+export const Hard: Story = {
+    parameters: {
+        mode: "hard",
+        userContext: {
+            user: MOCK_USER_REGULAR,
+            hardCompleted: MOCK_HARD_COMPLETED,
+            hardPlayed: MOCK_HARD_PLAYED
+        }
+    },
+    render: () => (
+        <DatePicker
+            currentDate={STORY_HARD_PUZZLE}
             onDateChange={() => {}}
         />
     )

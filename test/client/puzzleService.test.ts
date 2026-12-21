@@ -83,7 +83,7 @@ describe("getHintState", () => {
 describe("recordCompletion", () => {
     it("reports whether the server granted a token", async () => {
         routes["/api/stats/complete"] = () => json(200, { success: true, tokenGranted: true });
-        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome: "saved", tokenGranted: true });
+        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome: "saved", tokenGranted: true, streakDayAdded: false });
     });
 
     it.each([
@@ -95,7 +95,7 @@ describe("recordCompletion", () => {
         [503, "failed"]
     ])("reads a %i answer as %s, without a token", async (status, outcome) => {
         routes["/api/stats/complete"] = () => json(status, { error: "no" });
-        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome, tokenGranted: false });
+        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome, tokenGranted: false, streakDayAdded: false });
     });
 
     it("names the user of the save, and signals a login that is another account", async () => {
@@ -150,6 +150,13 @@ describe("the hard mode", () => {
         await recordCompletion(SAT_DEC_5, [piece], "u1", "2026-12-05");
 
         expect(bodyOf("/api/hard/stats/complete")).toEqual({ month: 11, day: 5, weekday: 6, pieces: [piece], solvedOn: "2026-12-05" });
+    });
+
+    it("reports that the server added a streak day", async () => {
+        routes["/api/hard/stats/complete"] = () => json(200, { success: true, tokenGranted: false, streakDayAdded: true });
+
+        await expect(recordCompletion(SAT_DEC_5, [piece], "u1", "2026-12-05"))
+            .resolves.toEqual({ outcome: "saved", tokenGranted: false, streakDayAdded: true });
     });
 
     it("sends no solve date when there is none", async () => {

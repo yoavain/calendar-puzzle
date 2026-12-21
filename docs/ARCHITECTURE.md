@@ -59,7 +59,7 @@ src/
 │  ├─ initialize.ts            # Board/piece/game initialisation
 │  ├─ modes/                   # A mode's board cells, piece ids and hint maximum, as data (normal, hard)
 │  ├─ pieceData.ts             # Piece shape definitions
-│  ├─ progress/hard.ts         # Hard mode streak day rules
+│  ├─ progress/hard.ts         # Hard mode rules: streak days, the weekday of a date, the next unsolved puzzle
 │  ├─ puzzle.ts                # Puzzle identity and its key
 │  ├─ puzzleSolver.ts          # Normal mode solver (dlx, lists every solution)
 │  ├─ solver/                  # Hard mode solver (stops at the first solution), shared orientations
@@ -71,7 +71,7 @@ src/
 │     └─ shapeHelpers.ts       # Pure shape analysis utilities
 │
 ├─ client/                      # UI layer (React, DOM)
-│  ├─ modes/                   # Mode switch: ModeContext (remembered mode), clientModes (keys, paths, screens of a mode), ModeSwitch
+│  ├─ modes/                   # Mode switch: ModeContext (remembered mode, start puzzle), clientModes (keys, paths, rules and screens of a mode), ModeSwitch, hard/WeekdayRow
 │  ├─ components/              # React components
 │  │  ├─ Board.tsx             # Game board component
 │  │  ├─ Piece.tsx             # Piece component
@@ -521,7 +521,7 @@ React hooks and components tested with Jest + Testing Library:
 | `test/client/initialize.test.ts` | Game initialization |
 | `test/client/useGameHistory.test.ts` | Undo/redo hook |
 | `test/client/useGameSession.test.ts` | Saved game hook, one saved game for each mode |
-| `test/client/ModeContext.test.ts` | The remembered mode, and the storage keys of each mode |
+| `test/client/ModeContext.test.ts` | The remembered mode, the start puzzle of a switch, and the rules in `clientModes` |
 | `test/client/useGameController.test.ts` | Solve detection, hint token flow, post-solve timing |
 | `test/client/useGameModals.test.ts` | Token intro gating, the solve result, the solved-today notice |
 | `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent; hard solve date and replay |
@@ -545,7 +545,7 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
 | `test/server/db/hardStore.test.ts` | Hard mode streak day, completion and hint spend with the shared balance |
-| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in both modes |
+| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in both modes, with the 366 badge |
 | `test/server/rest/hardRest.test.ts` | Hard mode routes: schemas, solve date rules, replay, hint maximum |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
 | `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |

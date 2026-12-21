@@ -52,3 +52,82 @@ export const isBeyondTomorrow = (solvedOn: string, nowMs: number): boolean => {
     const todayUtc = Math.floor(nowMs / DAY_MS) * DAY_MS;
     return time > todayUtc + DAY_MS;
 };
+
+// ─── Which puzzle, and which are left ────────────────────────────────────────
+
+const DAYS_IN_400_YEARS = 146097;
+
+/** The date of the day, in UTC, as the puzzle that names it. */
+const puzzleOfUtc = (time: number): HardPuzzle => {
+    const date = new Date(time);
+    return { mode: "hard", month: date.getUTCMonth(), day: date.getUTCDate(), weekday: date.getUTCDay() };
+};
+
+/** The puzzle key of a hard puzzle, for set lookups. */
+const keyOf = (puzzle: HardPuzzle): string => `${puzzle.month}-${puzzle.day}-${puzzle.weekday}`;
+
+/** The day of the device as a UTC timestamp, so that day steps do not depend on the time zone. */
+const todayUtc = (now: Date): number => Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+/**
+ * The weekday of the latest time that the date occurred, today included.
+ * Feb 29 goes back to the last leap year. A date later in the year goes back to last year.
+ */
+export const latestWeekdayOf = (date: { month: number; day: number }, now: Date): number => {
+    const today = todayUtc(now);
+    // Feb 29 comes at most 8 years apart, around a year such as 2100 that is not a leap year
+    for (let year = now.getFullYear(); year > now.getFullYear() - 9; year--) {
+        const time = Date.UTC(year, date.month, date.day);
+        const candidate = new Date(time);
+        if (candidate.getUTCMonth() === date.month && time <= today) {
+            return candidate.getUTCDay();
+        }
+    }
+    throw new Error(`No such date: ${date.month}-${date.day}`);
+};
+
+/** The hard puzzle that opens for a date: the weekday of its latest occurrence. */
+export const hardPuzzleOf = (date: { month: number; day: number }, now: Date): HardPuzzle => ({
+    mode: "hard", month: date.month, day: date.day, weekday: latestWeekdayOf(date, now)
+});
+
+/**
+ * The most recent past day, with its real weekday, whose puzzle is not solved. Null when every puzzle is solved.
+ * It starts at yesterday and goes back. A cycle of 400 years holds all 2,562 puzzles, so the search ends there.
+ */
+export const findLastUnsolvedHardPuzzle = (solved: readonly HardPuzzle[], now: Date): HardPuzzle | null => {
+    const solvedKeys = new Set(solved.map(keyOf));
+    const today = todayUtc(now);
+    for (let back = 1; back <= DAYS_IN_400_YEARS; back++) {
+        const puzzle = puzzleOfUtc(today - back * DAY_MS);
+        if (!solvedKeys.has(keyOf(puzzle))) {
+            return puzzle;
+        }
+    }
+    return null;
+};
+
+/** The streak of real days. A streak is current when it ends today or yesterday. */
+export const calculateHardStreaks = (streakDays: readonly string[], now: Date): { current: number; max: number } => {
+    const days = Array.from(new Set(streakDays.flatMap(day => toUtc(day) ?? []))).sort((a, b) => a - b);
+    if (days.length === 0) {
+        return { current: 0, max: 0 };
+    }
+
+    let max = 1;
+    let run = 1;
+    for (let index = 1; index < days.length; index++) {
+        run = days[index] - days[index - 1] === DAY_MS ? run + 1 : 1;
+        max = Math.max(max, run);
+    }
+
+    const solved = new Set(days);
+    const today = todayUtc(now);
+    let cursor = solved.has(today) ? today : solved.has(today - DAY_MS) ? today - DAY_MS : null;
+    let current = 0;
+    while (cursor !== null && solved.has(cursor)) {
+        current++;
+        cursor -= DAY_MS;
+    }
+    return { current, max };
+};

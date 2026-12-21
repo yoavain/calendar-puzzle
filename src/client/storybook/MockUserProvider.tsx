@@ -4,7 +4,7 @@ import { UserContext } from "../context/UserContext";
 import type { User } from "../context/UserContext";
 import type { PuzzleDate } from "../../common/types";
 import type { Puzzle } from "../../common/puzzle";
-import type { UserSettings } from "../../common/restTypes";
+import type { HardPuzzleDate, UserSettings } from "../../common/restTypes";
 
 export const MOCK_USER_REGULAR: User = {
     id: "story-user",
@@ -26,6 +26,8 @@ export const MOCK_USER_ADMIN: User = {
 // constant, so a future push to one cannot show up in the other.
 const NO_COMPLETED_DATES: PuzzleDate[] = [];
 const NO_PLAYED_DATES: PuzzleDate[] = [];
+const NO_HARD: HardPuzzleDate[] = [];
+const NO_STREAK_DAYS: string[] = [];
 const NO_SETTINGS: UserSettings = {};
 const noop = () => {};
 const noopAsync = async () => {};
@@ -35,6 +37,10 @@ interface Props {
     user?: User | null;
     completedDates?: PuzzleDate[];
     playedDates?: PuzzleDate[];
+    /** The hard puzzles that the account solved and started, and the days of its hard streak */
+    hardCompleted?: HardPuzzleDate[];
+    hardPlayed?: HardPuzzleDate[];
+    streakDays?: string[];
     loading?: boolean;
     tokenBalance?: number;
     settings?: UserSettings;
@@ -50,6 +56,9 @@ export const MockUserProvider = ({
     user = null,
     completedDates = NO_COMPLETED_DATES,
     playedDates = NO_PLAYED_DATES,
+    hardCompleted = NO_HARD,
+    hardPlayed = NO_HARD,
+    streakDays = NO_STREAK_DAYS,
     loading = false,
     tokenBalance = 0,
     settings = NO_SETTINGS,
@@ -66,13 +75,20 @@ export const MockUserProvider = ({
             user,
             completedDates: completed,
             playedDates: played,
-            progress: { normal: { completed, played }, hard: { completed: [], played: [] } },
-            streakDays: [],
+            progress: {
+                normal: { completed, played },
+                hard: {
+                    completed: hardCompleted.map((puzzle): Puzzle => ({ mode: "hard", ...puzzle })),
+                    played: hardPlayed.map((puzzle): Puzzle => ({ mode: "hard", ...puzzle }))
+                }
+            },
+            streakDays,
             loading,
             logout: async () => {},
             refreshUser: async () => {},
             addCompletedDate,
             addPlayedDate: () => {},
+            addStreakDay: noop,
             tokenBalance,
             settings,
             setTokenBalance,
@@ -84,7 +100,8 @@ export const MockUserProvider = ({
             showSavingNotice: noop,
             dismissSavingNotice: noop
         };
-    }, [user, completedDates, playedDates, loading, tokenBalance, settings, setTokenBalance, adjustTokenBalance, updateSettings, addCompletedDate, savingPaused]);
+    }, [user, completedDates, playedDates, hardCompleted, hardPlayed, streakDays, loading, tokenBalance, settings,
+        setTokenBalance, adjustTokenBalance, updateSettings, addCompletedDate, savingPaused]);
 
     return (
         <UserContext.Provider value={value}>

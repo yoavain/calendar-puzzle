@@ -11,7 +11,8 @@ import Box from "@mui/material/Box";
 import { getUserActivity } from "../service/puzzleService.js";
 import { logToServer } from "../service/logService.js";
 import { useUser } from "../context/UserContext.js";
-import { TOTAL_DATES } from "../../common/consts.js";
+import { CLIENT_MODES } from "../modes/clientModes";
+import { useMode } from "../modes/ModeContext";
 import type { UserActivity } from "../../common/restTypes.js";
 import { CompletionBadge } from "./CompletionBadge";
 import {
@@ -35,6 +36,7 @@ interface HallOfFameModalProps {
 
 export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ open, onClose }) => {
     const { user: currentUser } = useUser();
+    const { mode } = useMode();
     const [data, setData] = useState<UserActivity[]>([]);
     const [loading, setLoading] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -43,7 +45,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ open, onClose 
         setLoading(true);
         setLoadFailed(false);
         try {
-            const users = await getUserActivity();
+            const users = await getUserActivity(mode);
             setData(users);
         }
         catch (error) {
@@ -53,7 +55,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ open, onClose 
         finally {
             setLoading(false);
         }
-    }, []);
+    }, [mode]);
 
     useEffect(() => {
         if (open) {
@@ -87,7 +89,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ open, onClose 
             }}
         >
             <DialogTitle>
-                Hall of Fame
+                {CLIENT_MODES[mode].hallOfFameTitle}
             </DialogTitle>
             <DialogContent>
                 {loading ? (
@@ -125,7 +127,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({ open, onClose 
                                             <Avatar src={avatarUrl} alt="" sx={{ width: 32, height: 32 }} />
                                             <PlayerCell>
                                                 {row.isCurrentUser && "You"}
-                                                {row.daysSolved >= TOTAL_DATES && (
+                                                {row.solvedEveryDate && (
                                                     <CompletionBadge
                                                         size={COMPLETION_BADGE_SIZE}
                                                         title="Solved every date"

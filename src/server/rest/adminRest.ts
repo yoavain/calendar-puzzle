@@ -3,6 +3,8 @@ import { createHmac } from "node:crypto";
 import { requireAdmin, requireDatabaseUser } from "../auth/requireAuth.js";
 import { solvePuzzle } from "../service/solverService.js";
 import { MODE_BINDINGS } from "./modeBindings.js";
+import { STORES } from "../db/stores/index.js";
+import { TOTAL_DATES } from "../../common/consts.js";
 import type { ModeBinding } from "./modeBindings.js";
 import { config } from "../config.js";
 import { puzzleKey } from "../../common/puzzle.js";
@@ -63,6 +65,11 @@ const registerModeAdminRoutes = (app: FastifyInstance, binding: ModeBinding): vo
             try {
                 const requestingUserId = (request.user as SessionUser).id;
                 const stats = await binding.store.getHallOfFameCounts();
+                // The badge is about the normal dates in every mode, so another mode reads the normal counts too
+                const normalStats = binding.store === STORES.normal ? stats : await STORES.normal.getHallOfFameCounts();
+                const solvedEveryDate = new Set(
+                    normalStats.filter(({ daysSolved }) => daysSolved >= TOTAL_DATES).map(({ userId }) => userId)
+                );
 
                 const mapped = stats.map(({ userId, daysPlayed, daysSolved, daysPlayedWithHint, daysSolvedWithHint }) => ({
                     userKey: createHmac("sha256", config.hallOfFame.pepper as string).update(userId).digest("hex").slice(0, 16),
@@ -70,7 +77,8 @@ const registerModeAdminRoutes = (app: FastifyInstance, binding: ModeBinding): vo
                     daysPlayed,
                     daysSolved,
                     daysPlayedWithHint,
-                    daysSolvedWithHint
+                    daysSolvedWithHint,
+                    solvedEveryDate: solvedEveryDate.has(userId)
                 }));
                 return reply.send({ users: mapped });
             }
