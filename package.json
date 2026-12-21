@@ -94,6 +94,7 @@
         "db:studio": "drizzle-kit studio",
         "db:docs": "tsx scripts/generate-docs.ts",
         "promo": "tsx --env-file-if-exists=.env scripts/generate-promo.ts",
+        "promo:2": "tsx --env-file-if-exists=.env scripts/generate-promo-2.ts",
         "backup:dev": "node --env-file=.env scripts/db-backup.js --env dev",
         "backup:production": "node --env-file=.env scripts/db-backup.js --env production",
         "restore:dev": "node --env-file=.env scripts/db-restore.js --env dev",

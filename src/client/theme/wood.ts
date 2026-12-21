@@ -51,6 +51,19 @@ const grain = (u: number, v: number): number => {
     return Math.min(1, Math.max(0, value));
 };
 
+/** The grayscale grain tile as one level (0 to 255) for each pixel, row by row. The fibres run along x when `alongX`. */
+export const grainTileLevels = (alongX: boolean): Uint8Array => {
+    const levels = new Uint8Array(TILE_SIZE * TILE_SIZE);
+    for (let y = 0; y < TILE_SIZE; y++) {
+        for (let x = 0; x < TILE_SIZE; x++) {
+            const u = x / TILE_SIZE;
+            const v = y / TILE_SIZE;
+            levels[y * TILE_SIZE + x] = Math.round((0.5 + ((alongX ? grain(u, v) : grain(v, u)) - 0.5) * GRAIN_CONTRAST) * 255);
+        }
+    }
+    return levels;
+};
+
 const drawGrain = (alongX: boolean): string => {
     const canvas = document.createElement("canvas");
     canvas.width = TILE_SIZE;
@@ -60,18 +73,9 @@ const drawGrain = (alongX: boolean): string => {
         return "";
     }
     const image = context.createImageData(TILE_SIZE, TILE_SIZE);
-    for (let y = 0; y < TILE_SIZE; y++) {
-        for (let x = 0; x < TILE_SIZE; x++) {
-            const u = x / TILE_SIZE;
-            const v = y / TILE_SIZE;
-            const level = Math.round((0.5 + ((alongX ? grain(u, v) : grain(v, u)) - 0.5) * GRAIN_CONTRAST) * 255);
-            const index = (y * TILE_SIZE + x) * 4;
-            image.data[index] = level;
-            image.data[index + 1] = level;
-            image.data[index + 2] = level;
-            image.data[index + 3] = 255;
-        }
-    }
+    grainTileLevels(alongX).forEach((level, index) => {
+        image.data.set([level, level, level, 255], index * 4);
+    });
     context.putImageData(image, 0, 0);
     return canvas.toDataURL("image/png");
 };
@@ -143,7 +147,7 @@ export const NO_NEIGHBOURS: WoodNeighbours = { top: false, right: false, bottom:
 /** Radius of the rounded outer corner of a piece, in px. */
 const PIECE_CORNER_RADIUS = 6;
 /** The grain tile covers this many cells on a side. */
-const GRAIN_CELLS = 5;
+export const GRAIN_CELLS = 5;
 
 /**
  * Style of one filled piece cell: the stain colour, the grain over it, a soft light from the top-left,
