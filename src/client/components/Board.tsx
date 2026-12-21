@@ -10,6 +10,7 @@ import { getScaledCellSize } from "../utils/measureUtils";
 import type { InvalidDropCell } from "../layouts/common/useGameController";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
 import { woodNeighbours, woodPieceCellCss } from "../theme/wood";
+import { cellWoodProps, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
 import { BoardCell, BoardContainer, BoardRow, StyledCellText, winSweepDelay } from "./Board.styled";
 import { BoardRecess } from "./BoardRecess";
 
@@ -36,6 +37,9 @@ interface BoardProps {
 // React.memo above and re-runs any hook that lists the prop as a dependency.
 const NO_INVALID_DROP_CELLS: InvalidDropCell[] = [];
 
+/** Delay between the fades of neighbouring cells when the board shows, in ms. */
+const REVEAL_STAGGER_MS = 25;
+
 export const Board = React.memo<BoardProps>(({
     board, pieces, onCellClick, onPieceDrop,
     invalidDropCells = NO_INVALID_DROP_CELLS, solutionRevealed = false, isSolved = false,
@@ -43,6 +47,7 @@ export const Board = React.memo<BoardProps>(({
     selectedPieceId = null
 }) => {
     const theme = useTheme();
+    const revealDelay = useRevealDelay(REVEAL_STAGGER_MS);
     const { landingPieceId, celebrating } = useBoardAnimations(pieces, isSolved);
     const [dragOverCell, setDragOverCell] = useState<{ x: number; y: number } | null>(null);
     // Store the anchor offset (in piece coordinates) set during handleDragStart.
@@ -248,22 +253,8 @@ export const Board = React.memo<BoardProps>(({
         handleDragEnd();
     };
 
-    // The placed piece on each cell. Built once for each change of the pieces: a cell also asks for its neighbours.
-    const pieceGrid = useMemo(() => {
-        const grid: (PieceType | undefined)[][] = board.map(row => row.map(() => undefined));
-        for (const piece of pieces) {
-            if (!piece.position) {
-                continue;
-            }
-            getTransformedShape(piece).forEach((shapeRow, shapeY) => shapeRow.forEach((filled, shapeX) => {
-                const row = grid[piece.position!.y + shapeY];
-                if (filled && row) {
-                    row[piece.position!.x + shapeX] ??= piece;
-                }
-            }));
-        }
-        return grid;
-    }, [board, pieces]);
+    // The placed piece on each cell
+    const pieceGrid = usePieceGrid(board, pieces);
 
     // Function to check if a cell is part of a placed piece
     const getPieceAtCell = useCallback((x: number, y: number): PieceType | undefined => pieceGrid[y]?.[x], [pieceGrid]);
@@ -460,7 +451,7 @@ export const Board = React.memo<BoardProps>(({
                             <BoardCell
                                 key={`${x}-${y}`}
                                 style={{
-                                    "--reveal-delay": `${(x + y) * 25}ms`,
+                                    "--reveal-delay": revealDelay(x, y),
                                     "--win-delay": winSweepDelay(x, y)
                                 } as React.CSSProperties}
                                 isPlayable={cell.isPlayable}
@@ -475,10 +466,7 @@ export const Board = React.memo<BoardProps>(({
                                 isLanding={!!piece && piece.id === landingPieceId}
                                 isCelebrating={celebrating}
                                 pieceId={piece?.id}
-                                cellX={x}
-                                cellY={y}
-                                neighbours={piece ? woodNeighbours((dx, dy) => getPieceAtCell(x + dx, y + dy)?.id === piece.id) : undefined}
-                                verticalGrain={!!piece && piece.rotation % 180 !== 0}
+                                {...cellWoodProps(pieceGrid, piece, x, y)}
                                 solutionRevealed={solutionRevealed}
                                 isSolved={isSolved}
                                 onClick={() => onCellClick({ x, y })}

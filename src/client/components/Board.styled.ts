@@ -2,6 +2,7 @@ import { alpha, styled } from "@mui/material/styles";
 import { keyframes } from "@emotion/react";
 import { getPieceColor } from "../utils/pieceColors";
 import { woodPieceCell, woodSurface, type WoodNeighbours } from "../theme/wood";
+import { duringFlip, FLIP_IN_MS, FLIP_OUT_MS } from "../modes/flip";
 
 // Animations
 export const revealCellAnim = keyframes`
@@ -55,7 +56,10 @@ export const winSweepAnim = keyframes`
 /** Per-cell delay for the win sweep, along the top-left -> bottom-right diagonal. */
 export const winSweepDelay = (x: number, y: number): string => `${Math.round((x * 0.6 + y * 0.8) * 55)}ms`;
 
-const REVEAL_ANIMATION = `${revealCellAnim} 0.3s ease-out var(--reveal-delay, 0ms) backwards`;
+/** Length of the fade that shows a cell, in ms. */
+export const REVEAL_MS = 300;
+
+const REVEAL_ANIMATION = `${revealCellAnim} ${REVEAL_MS}ms ease-out var(--reveal-delay, 0ms) backwards`;
 
 // Browsers match running animations by name, so adding or dropping the
 // landing / sweep entries never restarts the reveal fade that precedes them.
@@ -70,6 +74,36 @@ const cellAnimation = (isLanding?: boolean, isCelebrating?: boolean): string => 
  * A board with more rows takes the extra rows out of the top and bottom margins.
  */
 const FRAME_ROWS = 9;
+
+// The board lifts toward the viewer while it turns, so it has depth: the perspective makes it larger as it comes forward,
+// and its shadow falls farther. Edge-on is the closest point. The old board goes up to there, and the new board comes down from there.
+const flipTransform = (z: number, x: number, y: number): string => `perspective(1400px) translateZ(${z}px) rotateX(${x}deg) rotateY(${y}deg)`;
+const FLIP_LIFT_PX = 160;
+const FLIP_TILT_DEG = -7;
+const FLIP_SHADOW_RESTING = "drop-shadow(0 0 0 rgba(0,0,0,0))";
+const FLIP_SHADOW_LIFTED = "drop-shadow(0 50px 36px rgba(0,0,0,0.45))";
+
+const boardFlipOut = keyframes`
+    from {
+        transform: ${flipTransform(0, 0, 0)};
+        filter: ${FLIP_SHADOW_RESTING};
+    }
+    to {
+        transform: ${flipTransform(FLIP_LIFT_PX, FLIP_TILT_DEG, 90)};
+        filter: ${FLIP_SHADOW_LIFTED};
+    }
+`;
+
+const boardFlipIn = keyframes`
+    from {
+        transform: ${flipTransform(FLIP_LIFT_PX, FLIP_TILT_DEG, -90)};
+        filter: ${FLIP_SHADOW_LIFTED};
+    }
+    to {
+        transform: ${flipTransform(0, 0, 0)};
+        filter: ${FLIP_SHADOW_RESTING};
+    }
+`;
 
 // Board container
 export const BoardContainer = styled("div", {
@@ -101,6 +135,10 @@ export const BoardContainer = styled("div", {
     maxWidth: `calc(${theme.game.cellSizePx} * 7)`,
     marginLeft: "auto",
     marginRight: "auto",
+    // The turn between the modes. The board takes no input while it turns.
+    [duringFlip("out")]: { animation: `${boardFlipOut} ${FLIP_OUT_MS}ms cubic-bezier(0.55, 0, 0.85, 0.5) forwards` },
+    [duringFlip("in")]: { animation: `${boardFlipIn} ${FLIP_IN_MS}ms cubic-bezier(0.15, 0.5, 0.35, 1) both` },
+    [duringFlip("any")]: { pointerEvents: "none" },
     userSelect: "none",
     WebkitUserSelect: "none",
     MozUserSelect: "none",

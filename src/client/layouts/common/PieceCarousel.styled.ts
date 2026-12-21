@@ -1,6 +1,7 @@
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import { THUMBNAIL_SIZE } from "../../components/PieceThumbnail.styled";
+import { flipFade } from "../../modes/flip.styled";
 
 /**
  * Space around the thumbnail strip, in px. It equals `theme.spacing(1)` at the default 8px spacing.
@@ -59,7 +60,8 @@ export const CarouselContainer = styled(Box)<{ axis?: CarouselAxis }>(({ theme, 
     position: "relative",
     flexShrink: 0,
     display: "flex",
-    overflow: "hidden"
+    overflow: "hidden",
+    ...flipFade
 }));
 
 /**

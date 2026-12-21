@@ -3,6 +3,7 @@ import type { Theme } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
+import { flipFade } from "../../modes/flip.styled";
 
 // Scaling constants for desktop layout. The toolbar sits outside the scaled
 // area, so BASELINE_HEIGHT covers only the title, board and pieces.
@@ -67,7 +68,9 @@ export const ToolbarGroups = styled("div")(({ theme }) => ({
     alignItems: "center",
     columnGap: theme.spacing(3.5),
     rowGap: theme.spacing(1),
-    minWidth: 0
+    minWidth: 0,
+    // The buttons change width with the mode (the date label, the weekday), so they fade while the board turns.
+    ...flipFade
 }));
 
 export const ToolbarGroup = styled("div")(({ theme }) => ({
@@ -198,6 +201,7 @@ export const PiecesContainer = styled(Box, {
     maxWidth: getPoolWidth(columns),
     marginLeft: "auto",
     marginRight: "auto",
+    ...flipFade,
     height: "auto",
     minHeight: PIECES_CONTAINER_MIN_HEIGHT,
     overflowY: "visible",

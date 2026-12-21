@@ -30,6 +30,8 @@
 
 - A mode is data. `CLIENT_MODES` (`modes/clientModes.ts`) holds its storage keys, paths, titles and rules (next puzzle, streaks, year screens). Shared code reads the table and never tests for `"hard"`.
 - `ModeProvider` sits above the layout, and `<LayoutRoot key={mode}>` remounts the whole game on a switch. A switch carries the puzzle that opens (`setMode(mode, puzzle)`).
+- A switch plays a flip in two halves (`modes/flip.ts`). The old board turns edge-on in 200 ms, the mode changes, then the new board turns in over 280 ms. `ModeProvider` keeps the phase and writes it on the root element as `data-mode-flip`. The board and the piece pool react in CSS with `duringFlip`, and take no input during the flip. The flip is skipped for reduced motion, for the mode that is already chosen, and where `matchMedia` is missing. A board that arrives by the flip shows its tiles at once (`useRevealDelay`).
+- There are two boards: `Board` for desktop and `MobileBoard` for the phones. Change both when a cell changes. They share `hooks/useBoardPieces.ts` for the piece grid and the wood props.
 - A date is turned into a puzzle with `CLIENT_MODES[mode].puzzleOnDate`. It keeps only the month and day, so a puzzle of the other mode is a valid argument.
 
 ## Drag-and-Drop Architecture

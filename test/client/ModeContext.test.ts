@@ -5,6 +5,7 @@ import { createElement, type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { ModeProvider, useMode } from "../../src/client/modes/ModeContext";
 import { CLIENT_MODES } from "../../src/client/modes/clientModes";
+import { FLIP_IN_MS, FLIP_OUT_MS } from "../../src/client/modes/flip";
 
 const wrapper = ({ children }: { children: ReactNode }) => createElement(ModeProvider, null, children);
 
@@ -118,5 +119,94 @@ describe("clientModes", () => {
     it("gives each mode its own keys", () => {
         expect(CLIENT_MODES.hard.sessionKey).not.toBe(CLIENT_MODES.normal.sessionKey);
         expect(CLIENT_MODES.hard.pendingSavesKey).not.toBe(CLIENT_MODES.normal.pendingSavesKey);
+    });
+});
+
+describe("ModeContext flip", () => {
+    const original = window.matchMedia;
+
+    const mockMotion = (reduced: boolean) => {
+        window.matchMedia = ((query: string) => ({ matches: reduced && query.includes("reduce"), media: query })) as unknown as typeof window.matchMedia;
+    };
+
+    beforeEach(() => {
+        localStorage.clear();
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        window.matchMedia = original;
+    });
+
+    it("turns the old board away, changes the mode in the middle, then turns the new board in", () => {
+        mockMotion(false);
+        const { result } = renderHook(() => useMode(), { wrapper });
+
+        act(() => result.current.setMode("hard"));
+        expect(result.current.flip).toBe("out");
+        expect(result.current.mode).toBe("normal");
+        expect(document.documentElement.getAttribute("data-mode-flip")).toBe("out");
+
+        act(() => {
+            jest.advanceTimersByTime(FLIP_OUT_MS); 
+        });
+        expect(result.current.flip).toBe("in");
+        expect(result.current.mode).toBe("hard");
+        expect(localStorage.getItem("calendar-puzzle-mode")).toBe("hard");
+        expect(document.documentElement.getAttribute("data-mode-flip")).toBe("in");
+
+        act(() => {
+            jest.advanceTimersByTime(FLIP_IN_MS); 
+        });
+        expect(result.current.flip).toBe("idle");
+        expect(document.documentElement.hasAttribute("data-mode-flip")).toBe(false);
+    });
+
+    it("carries the start puzzle through the flip", () => {
+        mockMotion(false);
+        const { result } = renderHook(() => useMode(), { wrapper });
+        const puzzle = { mode: "hard", month: 11, day: 5, weekday: 6 } as const;
+
+        act(() => result.current.setMode("hard", puzzle));
+        act(() => {
+            jest.advanceTimersByTime(FLIP_OUT_MS); 
+        });
+
+        expect(result.current.startPuzzle).toEqual(puzzle);
+    });
+
+    it("switches at once when the player asked for less motion", () => {
+        mockMotion(true);
+        const { result } = renderHook(() => useMode(), { wrapper });
+
+        act(() => result.current.setMode("hard"));
+
+        expect(result.current.mode).toBe("hard");
+        expect(result.current.flip).toBe("idle");
+    });
+
+    it("switches at once to the mode that is already chosen", () => {
+        mockMotion(false);
+        const { result } = renderHook(() => useMode(), { wrapper });
+        const puzzle = { mode: "normal", month: 2, day: 3 } as const;
+
+        act(() => result.current.setMode("normal", puzzle));
+
+        expect(result.current.flip).toBe("idle");
+        expect(result.current.startPuzzle).toEqual(puzzle);
+    });
+
+    it("ignores a switch while the board turns", () => {
+        mockMotion(false);
+        const { result } = renderHook(() => useMode(), { wrapper });
+
+        act(() => result.current.setMode("hard"));
+        act(() => result.current.setMode("normal"));
+        act(() => {
+            jest.advanceTimersByTime(FLIP_OUT_MS + FLIP_IN_MS); 
+        });
+
+        expect(result.current.mode).toBe("hard");
     });
 });
