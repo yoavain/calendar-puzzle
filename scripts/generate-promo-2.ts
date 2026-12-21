@@ -9,6 +9,7 @@
  * The composition is scripts/promo/promo-2.html. This script fills in the real game data (the piece shapes,
  * the colours, the board cells of both modes and a solution of each) and renders every frame in headless
  * Chromium with motion blur. The length of the video comes from the page (window.DURATION).
+ * The sound is the page's sound effects over an edit of scripts/promo/promo-2-music.flac (see promo/soundtrack.ts).
  *
  * Needs ffmpeg on PATH and Playwright's Chromium. PROMO_GPU=true (in .env) draws on the GPU.
  */
@@ -29,6 +30,7 @@ import { findFirstSolution } from "../src/common/solver/firstSolution";
 import type { Piece, PuzzleDate } from "../src/common/types";
 import { PIECE_COLORS } from "../src/client/utils/pieceColors";
 import { GRAIN_CELLS, grainTileLevels, woodTokens } from "../src/client/theme/wood";
+import { decodeTrack, MASTER_FILTER, mixSoundtrack } from "./promo/soundtrack";
 
 const FPS = 60;
 const WIDTH = 1920;
@@ -39,6 +41,7 @@ const GPU_ARGS = ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist",
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = path.join(ROOT, "scripts", "promo", "promo-2.html");
+const MUSIC = path.join(ROOT, "scripts", "promo", "promo-2-music.flac");
 const ASSETS_DIR = path.join(ROOT, "src", "client", "assets");
 const OUTPUT_DIR = path.join(ROOT, "promo");
 const PREVIEW_DIR = path.join(OUTPUT_DIR, "preview");
@@ -51,6 +54,7 @@ const HARD_PUZZLE = { mode: "hard", month: 0, day: 1, weekday: 0 } as const;
 interface PromoPage {
     READY: Promise<boolean>;
     DURATION: number;
+    CUES: { drop: number };
     EVENTS: unknown[];
     captureFrame: (t: number, sub: number) => string;
     synthesizeAudio: (events: unknown[]) => string;
@@ -169,22 +173,21 @@ const render = async (pageFile: string, workDir: string, outFile: string, useGpu
         await page.evaluate(() => (window as unknown as PromoPage).READY);
         const duration = await page.evaluate(() => (window as unknown as PromoPage).DURATION);
 
-        // Soundtrack: synthesized in the page from the renderer's cue sheet, then loudness-normalized.
+        // Soundtrack: the effects are synthesized in the page from the renderer's cue sheet, then laid over the music.
+        const flip = await page.evaluate(() => (window as unknown as PromoPage).CUES.drop);
         const wavBase64 = await page.evaluate(() => {
             const promo = window as unknown as PromoPage;
             return promo.synthesizeAudio(promo.EVENTS);
         });
-        const rawWav = path.join(workDir, "audio.wav");
-        const normWav = path.join(workDir, "audio.norm.wav");
-        fs.writeFileSync(rawWav, Buffer.from(wavBase64, "base64"));
-        runFfmpeg(["-i", rawWav, "-af", "loudnorm=I=-14:TP=-1.0:LRA=7", "-ar", "48000", normWav]);
+        const mixWav = path.join(workDir, "audio.wav");
+        fs.writeFileSync(mixWav, mixSoundtrack(decodeTrack(MUSIC), Buffer.from(wavBase64, "base64"), flip, duration));
 
         const encoder = spawn("ffmpeg", [
             "-y", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${WIDTH}x${HEIGHT}`, "-framerate", String(FPS), "-i", "-",
-            "-i", normWav,
+            "-i", mixWav,
             "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p", "-profile:v", "high",
-            "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
+            "-af", MASTER_FILTER, "-ar", "48000", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart",
             "-f", "mp4", outFile
         ], { stdio: ["pipe", "inherit", "inherit"] });
         const encoded = new Promise<number | null>((resolve, reject) => {
