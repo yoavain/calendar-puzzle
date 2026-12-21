@@ -29,6 +29,7 @@ import { TooltipDisabledWrapper } from "../../components/TooltipDisabledWrapper"
 import { SAVING_COPY } from "../../copy/savingCopy";
 import { UserMenu } from "../../components/UserMenu";
 import { DatePicker } from "../../components/DatePicker";
+import { PuzzleDateLabel } from "../../components/PuzzleDateLabel";
 import { SolutionButton } from "../../components/SolutionButton";
 import { HintButton } from "../../components/HintButton";
 import { TokenMenuBadge } from "../../components/TokenMenuBadge";
@@ -131,7 +132,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({ game, orientation 
                     <ThemeToggle showIcons={false} />
                     {!game.userLoading && (game.user
                         // The paused icon takes the place of Hall of Fame, which the drawer also offers
-                        ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} hideHallOfFameButton={game.savingPaused} />
+                        ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} hideHallOfFameButton={game.savingPaused || !game.modeConfig.hasProgressViews} />
                         : <LoginButton />)}
                     <SavingPausedButton />
                 </ToolbarLeft>
@@ -188,19 +189,25 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({ game, orientation 
 
                     {/* Date & Navigation Section */}
                     <DrawerSection>
-                        <DatePicker
-                            currentDate={game.gameState.currentDate}
-                            onDateChange={(date) => handleAction(() => game.handleDateChange(date))}
-                            fullWidth
-                            sx={drawerButtonSx}
-                        />
-                        <ReasonedDrawerButton
-                            startIcon={<EmojiEventsIcon />}
-                            onClick={() => handleSignedInAction(() => setIsHallOfFameOpen(true))}
-                            disabledReason={needsSignIn ? SIGN_IN_COPY.hallOfFameTooltip : ""}
-                        >
-                            Hall of Fame
-                        </ReasonedDrawerButton>
+                        {game.modeConfig.hasDatePicker
+                            ? (
+                                <DatePicker
+                                    currentDate={game.gameState.currentDate}
+                                    onDateChange={(date) => handleAction(() => game.handleDateChange(date))}
+                                    fullWidth
+                                    sx={drawerButtonSx}
+                                />
+                            )
+                            : <PuzzleDateLabel puzzle={game.gameState.currentDate} sx={{ alignSelf: "center" }} />}
+                        {game.modeConfig.hasProgressViews && (
+                            <ReasonedDrawerButton
+                                startIcon={<EmojiEventsIcon />}
+                                onClick={() => handleSignedInAction(() => setIsHallOfFameOpen(true))}
+                                disabledReason={needsSignIn ? SIGN_IN_COPY.hallOfFameTooltip : ""}
+                            >
+                                Hall of Fame
+                            </ReasonedDrawerButton>
+                        )}
                     </DrawerSection>
 
                     <Divider />
@@ -216,13 +223,15 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({ game, orientation 
                         >
                             How to play
                         </DrawerButton>
-                        <ReasonedDrawerButton
-                            startIcon={<BarChartIcon />}
-                            onClick={() => handleSignedInAction(game.modals.stats.open)}
-                            disabledReason={needsSignIn ? SIGN_IN_COPY.statsTooltip : statsPaused ? SAVING_COPY.statsTooltip : ""}
-                        >
-                            Statistics
-                        </ReasonedDrawerButton>
+                        {game.modeConfig.hasProgressViews && (
+                            <ReasonedDrawerButton
+                                startIcon={<BarChartIcon />}
+                                onClick={() => handleSignedInAction(game.modals.stats.open)}
+                                disabledReason={needsSignIn ? SIGN_IN_COPY.statsTooltip : statsPaused ? SAVING_COPY.statsTooltip : ""}
+                            >
+                                Statistics
+                            </ReasonedDrawerButton>
+                        )}
                         <ReasonedDrawerButton
                             startIcon={<BugReportIcon />}
                             onClick={() => handleSignedInAction(game.modals.issue.open)}

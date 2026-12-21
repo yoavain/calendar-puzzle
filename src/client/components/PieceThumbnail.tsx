@@ -1,5 +1,5 @@
 import type React from "react";
-import { PIECE_IDS, getPieceShape, type PieceId } from "../../common/pieceData";
+import { getPieceShape, type PieceId } from "../../common/pieceData";
 import type { Piece } from "../../common/types";
 import { useCumulativeRotation } from "../hooks/useCumulativeRotation";
 import { getPieceColor } from "../utils/pieceColors";
@@ -16,6 +16,10 @@ interface PieceThumbnailProps {
     isActive: boolean;
     /** The piece is on the board, so the carousel does not hold it. */
     isPlaced: boolean;
+    /** The place of the piece in the piece list of the mode, counted from 1. Piece ids have gaps in the hard mode. */
+    number: number;
+    /** The number of pieces in the mode. */
+    total: number;
     onSelect: (pieceId: PieceId) => void;
 }
 
@@ -27,7 +31,7 @@ interface PieceThumbnailProps {
  * The thumbnail draws the base shape and turns it with the same CSS transform and
  * transition as the piece in the carousel (see `Piece`), so both turn together.
  */
-export const PieceThumbnail: React.FC<PieceThumbnailProps> = ({ piece, isActive, isPlaced, onSelect }) => {
+export const PieceThumbnail: React.FC<PieceThumbnailProps> = ({ piece, isActive, isPlaced, number, total, onSelect }) => {
     const shape = getPieceShape(piece.id);
     const color = getPieceColor(piece.id);
     const cumulativeRotation = useCumulativeRotation(piece.rotation);
@@ -48,7 +52,7 @@ export const PieceThumbnail: React.FC<PieceThumbnailProps> = ({ piece, isActive,
             role="tab"
             isActive={isActive}
             isPlaced={isPlaced}
-            aria-label={`Piece ${piece.id} of ${PIECE_IDS.length}${isPlaced ? ", placed" : ""}`}
+            aria-label={`Piece ${number} of ${total}${isPlaced ? ", placed" : ""}`}
             aria-selected={isActive}
             aria-disabled={isPlaced || undefined}
             tabIndex={isPlaced ? -1 : 0}

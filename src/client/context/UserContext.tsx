@@ -1,6 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { PuzzleDate } from "../../common/types.js";
+import type { Mode } from "../../common/modes/types.js";
+import { isSamePuzzle, type Puzzle } from "../../common/puzzle.js";
 import type { AccountUser, MeResponse, UserSettings } from "../../common/restTypes.js";
 import type { SavingNoticeKind } from "../copy/savingCopy";
 import { useSavingPause } from "./useSavingPause";
@@ -12,15 +13,31 @@ import { API_AUTH_ME, AUTH_LOGOUT, SIGN_IN_ERROR } from "../../common/restPaths.
 
 export type User = AccountUser;
 
+/** What an account has done in one mode. */
+export interface ModeProgress {
+    completed: Puzzle[];
+    played: Puzzle[];
+}
+
+const NO_PROGRESS: Readonly<Record<Mode, ModeProgress>> = {
+    normal: { completed: [], played: [] },
+    hard: { completed: [], played: [] }
+};
+
 interface UserContextValue {
     user: User | null;
-    completedDates: PuzzleDate[];
-    playedDates: PuzzleDate[];
+    /** The normal mode dates. The year screens read them. */
+    completedDates: Puzzle[];
+    playedDates: Puzzle[];
+    /** The progress of each mode */
+    progress: Readonly<Record<Mode, ModeProgress>>;
+    /** The real days (YYYY-MM-DD) of the hard mode streak */
+    streakDays: string[];
     loading: boolean;
     logout: () => Promise<void>;
     refreshUser: () => Promise<void>;
-    addCompletedDate: (date: PuzzleDate) => void;
-    addPlayedDate: (date: PuzzleDate) => void;
+    addCompletedDate: (puzzle: Puzzle) => void;
+    addPlayedDate: (puzzle: Puzzle) => void;
     tokenBalance: number;
     settings: UserSettings;
     setTokenBalance: (balance: number) => void;
@@ -28,7 +45,7 @@ interface UserContextValue {
     updateSettings: (patch: UserSettings) => Promise<void>;
     /** The database does not answer: account features wait */
     savingPaused: boolean;
-    sentSolves: PuzzleDate[];
+    sentSolves: Puzzle[];
     savingNotice: SavingNoticeKind | null;
     showSavingNotice: (notice: SavingNoticeKind) => void;
     dismissSavingNotice: () => void;
@@ -38,8 +55,8 @@ export const UserContext = createContext<UserContextValue | null>(null);
 
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
-    const [completedDates, setCompletedDates] = useState<PuzzleDate[]>([]);
-    const [playedDates, setPlayedDates] = useState<PuzzleDate[]>([]);
+    const [progress, setProgress] = useState<Readonly<Record<Mode, ModeProgress>>>(NO_PROGRESS);
+    const [streakDays, setStreakDays] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
     const [tokenBalance, setTokenBalance] = useState(0);
     const [settings, setSettings] = useState<UserSettings>({});
@@ -52,8 +69,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     const clearAccountData = useCallback(() => {
         dataOwnerRef.current = null;
-        setCompletedDates([]);
-        setPlayedDates([]);
+        setProgress(NO_PROGRESS);
+        setStreakDays([]);
         setTokenBalance(0);
         setSettings({});
     }, []);
@@ -95,8 +112,18 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
             }
             else {
                 dataOwnerRef.current = data.user.id;
-                setCompletedDates(data.completedDates || []);
-                setPlayedDates(data.playedDates || []);
+                // A server without hard mode sends no hard lists
+                setProgress({
+                    normal: {
+                        completed: (data.completedDates || []).map(date => ({ mode: "normal", ...date })),
+                        played: (data.playedDates || []).map(date => ({ mode: "normal", ...date }))
+                    },
+                    hard: {
+                        completed: (data.hard?.completed ?? []).map(puzzle => ({ mode: "hard", ...puzzle })),
+                        played: (data.hard?.played ?? []).map(puzzle => ({ mode: "hard", ...puzzle }))
+                    }
+                });
+                setStreakDays(data.hard?.streakDays ?? []);
                 setTokenBalance(data.tokenBalance ?? 0);
                 setSettings(data.settings ?? {});
                 setPausedRef.current(false);
@@ -178,25 +205,19 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         clearUser();
     }, [clearUser]);
 
-    const addCompletedDate = useCallback((date: PuzzleDate) => {
-        setCompletedDates(prev => {
+    // A puzzle goes into the list of its own mode, and never into another
+    const addToProgress = useCallback((puzzle: Puzzle, list: keyof ModeProgress) => {
+        setProgress(prev => {
             // Avoid duplicates
-            if (prev.some(d => d.month === date.month && d.day === date.day)) {
+            if (prev[puzzle.mode][list].some(other => isSamePuzzle(other, puzzle))) {
                 return prev;
             }
-            return [...prev, date];
+            return { ...prev, [puzzle.mode]: { ...prev[puzzle.mode], [list]: [...prev[puzzle.mode][list], puzzle] } };
         });
     }, []);
 
-    const addPlayedDate = useCallback((date: PuzzleDate) => {
-        setPlayedDates(prev => {
-            // Avoid duplicates
-            if (prev.some(d => d.month === date.month && d.day === date.day)) {
-                return prev;
-            }
-            return [...prev, date];
-        });
-    }, []);
+    const addCompletedDate = useCallback((puzzle: Puzzle) => addToProgress(puzzle, "completed"), [addToProgress]);
+    const addPlayedDate = useCallback((puzzle: Puzzle) => addToProgress(puzzle, "played"), [addToProgress]);
 
     const adjustTokenBalance = useCallback((delta: number) => {
         setTokenBalance(prev => prev + delta);
@@ -237,8 +258,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     const contextValue = useMemo(() => ({
         user,
-        completedDates,
-        playedDates,
+        completedDates: progress.normal.completed,
+        playedDates: progress.normal.played,
+        progress,
+        streakDays,
         loading,
         logout,
         refreshUser: fetchUser,
@@ -254,7 +277,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         savingNotice,
         showSavingNotice,
         dismissSavingNotice
-    }), [user, completedDates, playedDates, loading, logout, fetchUser, addCompletedDate, addPlayedDate, tokenBalance, settings, adjustTokenBalance, updateSettings,
+    }), [user, progress, streakDays, loading, logout, fetchUser, addCompletedDate, addPlayedDate, tokenBalance, settings, adjustTokenBalance, updateSettings,
         savingPaused, sentSolves, savingNotice, showSavingNotice, dismissSavingNotice]);
 
     return (

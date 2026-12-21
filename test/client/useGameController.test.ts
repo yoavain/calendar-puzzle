@@ -7,6 +7,7 @@ import { act, renderHook } from "@testing-library/react";
 import confetti from "canvas-confetti";
 import { useGameController } from "../../src/client/layouts/common/useGameController";
 import { MockUserProvider } from "../../src/client/storybook/MockUserProvider";
+import { ModeProvider } from "../../src/client/modes/ModeContext";
 import type { Piece } from "../../src/common/types";
 import solution0101 from "../common/resources/01-01.json";
 import { getHint, getHintState, HintRequestError, recordCompletion, recordStart } from "../../src/client/service/puzzleService";
@@ -31,8 +32,11 @@ const SESSION_KEY = "calendar-puzzle-session";
 const solvedPieces = solution0101.pieces as Piece[];
 const lastPiece = solvedPieces[solvedPieces.length - 1];
 
-const wrapper = ({ children }: { children: ReactNode }) =>
-    React.createElement(MockUserProvider, null, children);
+/** The game needs a mode, and the mode needs no user. The tests play the normal mode. */
+const withModeProvider = (props: React.ComponentProps<typeof MockUserProvider>) =>
+    React.createElement(ModeProvider, { initialMode: "normal", children: React.createElement(MockUserProvider, props) });
+
+const wrapper = ({ children }: { children: ReactNode }) => withModeProvider({ children });
 
 /** Start on Jan 1 with every piece placed as in the solution except the last one. */
 const renderWithOnePieceLeft = () => {
@@ -137,7 +141,7 @@ describe("useGameController hint tokens", () => {
             mockGetHintState.mockResolvedValueOnce(serverHints);
         }
         const signedInWrapper = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, {
+            withModeProvider({
                 user,
                 tokenBalance: options.tokenBalance,
                 settings: options.settings ?? {},
@@ -179,7 +183,7 @@ describe("useGameController hint tokens", () => {
             await result.current.handleHint();
         });
 
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 1);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 1);
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
         expect(setTokenBalance).toHaveBeenCalledWith(0);
     });
@@ -205,7 +209,7 @@ describe("useGameController hint tokens", () => {
         });
 
         expect(updateSettings).toHaveBeenCalledWith({ skipTokenConfirm: true });
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 2);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 2);
         expect(result.current.modals.tokenConfirm.isOpen).toBe(false);
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id, solvedPieces[1].id]);
         expect(setTokenBalance).toHaveBeenCalledWith(0);
@@ -220,7 +224,7 @@ describe("useGameController hint tokens", () => {
         });
 
         expect(result.current.modals.tokenConfirm.isOpen).toBe(false);
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 2);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 2);
     });
 
     it("does nothing with no tokens left", async () => {
@@ -268,7 +272,7 @@ describe("useGameController hint tokens", () => {
             await result.current.handleHint();
         });
 
-        expect(addCompletedDate).toHaveBeenCalledWith({ month: 0, day: 1 });
+        expect(addCompletedDate).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 });
         expect(result.current.hintMessage).toBe(HINT_TOKEN_COPY.errors.ALREADY_SOLVED);
     });
 
@@ -276,7 +280,7 @@ describe("useGameController hint tokens", () => {
         // Hints #2 and #3 were used on another device; this device restores a board with hint #1
         const { result } = await renderSignedIn({ tokenBalance: 0, hints: 1, serverHints: solvedPieces.slice(0, 3) });
 
-        expect(mockGetHintState).toHaveBeenCalledWith({ month: 0, day: 1 });
+        expect(mockGetHintState).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual(solvedPieces.slice(0, 3).map(p => p.id));
         expect(result.current.hintMessage).toBeNull(); // no user pieces were cleared
         expect(result.current.canUndo).toBe(false); // the adopted hints cannot be undone
@@ -327,7 +331,7 @@ describe("useGameController hint tokens", () => {
             result.current.handleDateChange({ month: 0, day: 2 });
         });
 
-        expect(mockGetHintState.mock.calls).toEqual([[{ month: 0, day: 2 }]]);
+        expect(mockGetHintState.mock.calls).toEqual([[{ mode: "normal", month: 0, day: 2 }]]);
     });
 
     it("date change: restores the hints the user has for the new date", async () => {
@@ -338,7 +342,7 @@ describe("useGameController hint tokens", () => {
             result.current.handleDateChange({ month: 0, day: 2 });
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
     });
 
@@ -509,7 +513,7 @@ describe("useGameController hint tokens", () => {
             await serverHints;
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([]);
     });
 
@@ -569,7 +573,7 @@ describe("useGameController hint tokens", () => {
             await pending;
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([]);
     });
 
@@ -595,7 +599,7 @@ describe("useGameController post-solve timing", () => {
         const pieces = solvedPieces.map(p => (p.id === lastPiece.id ? { ...p, position: null } : p));
         localStorage.setItem(SESSION_KEY, JSON.stringify({ date: { month: 0, day: 1 }, pieces, isSolved: false }));
         const signedInWrapper = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, { user, completedDates, children });
+            withModeProvider({ user, completedDates, children });
         return renderHook(() => useGameController(), { wrapper: signedInWrapper });
     };
 
@@ -642,7 +646,7 @@ describe("useGameController post-solve timing", () => {
         const pieces = solvedPieces.map(p => (p.id === lastPiece.id ? { ...p, position: null } : p));
         localStorage.setItem(SESSION_KEY, JSON.stringify({ date: { month: 0, day: 1 }, pieces, isSolved: false }));
         const wrapper3 = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, { user, completedDates: [], tokenBalance: 3, adjustTokenBalance, children });
+            withModeProvider({ user, completedDates: [], tokenBalance: 3, adjustTokenBalance, children });
         const { result } = renderHook(() => useGameController(), { wrapper: wrapper3 });
 
         act(() => result.current.handlePieceDrop(lastPiece.position!, { pieceId: lastPiece.id }));

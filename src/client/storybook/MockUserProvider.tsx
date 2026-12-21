@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { UserContext } from "../context/UserContext";
 import type { User } from "../context/UserContext";
 import type { PuzzleDate } from "../../common/types";
+import type { Puzzle } from "../../common/puzzle";
 import type { UserSettings } from "../../common/restTypes";
 
 export const MOCK_USER_REGULAR: User = {
@@ -58,26 +59,32 @@ export const MockUserProvider = ({
     addCompletedDate = noop,
     savingPaused = false
 }: Props) => {
-    const value = useMemo(() => ({
-        user,
-        completedDates,
-        playedDates,
-        loading,
-        logout: async () => {},
-        refreshUser: async () => {},
-        addCompletedDate,
-        addPlayedDate: () => {},
-        tokenBalance,
-        settings,
-        setTokenBalance,
-        adjustTokenBalance,
-        updateSettings,
-        savingPaused,
-        sentSolves: NO_COMPLETED_DATES,
-        savingNotice: null,
-        showSavingNotice: noop,
-        dismissSavingNotice: noop
-    }), [user, completedDates, playedDates, loading, tokenBalance, settings, setTokenBalance, adjustTokenBalance, updateSettings, addCompletedDate, savingPaused]);
+    const value = useMemo(() => {
+        const completed = completedDates.map((date): Puzzle => ({ mode: "normal", ...date }));
+        const played = playedDates.map((date): Puzzle => ({ mode: "normal", ...date }));
+        return {
+            user,
+            completedDates: completed,
+            playedDates: played,
+            progress: { normal: { completed, played }, hard: { completed: [], played: [] } },
+            streakDays: [],
+            loading,
+            logout: async () => {},
+            refreshUser: async () => {},
+            addCompletedDate,
+            addPlayedDate: () => {},
+            tokenBalance,
+            settings,
+            setTokenBalance,
+            adjustTokenBalance,
+            updateSettings,
+            savingPaused,
+            sentSolves: [],
+            savingNotice: null,
+            showSavingNotice: noop,
+            dismissSavingNotice: noop
+        };
+    }, [user, completedDates, playedDates, loading, tokenBalance, settings, setTokenBalance, adjustTokenBalance, updateSettings, addCompletedDate, savingPaused]);
 
     return (
         <UserContext.Provider value={value}>

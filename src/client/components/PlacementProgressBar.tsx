@@ -10,15 +10,16 @@ import { Segment, SEGMENT_GROW_MS, SegmentLabel, SegmentLabelPill, SegmentTrack 
 interface PlacementProgressBarProps {
     /** Ids of the pieces on the board, in placement order (oldest first). */
     order: PieceId[];
+    /** The pieces of the puzzle. The normal mode has 8. */
+    total?: number;
 }
 
 /**
  * One colored segment per placed piece, left to right in placement order,
  * so the bar tells the story of the solve.
  */
-export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ order }) => {
+export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ order, total = PIECE_IDS.length }) => {
     const theme = useTheme();
-    const total = PIECE_IDS.length;
     const percentage = (order.length / total) * 100;
 
     // Grow-in delay per segment, fixed when the segment first appears. Segments
@@ -49,7 +50,7 @@ export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ orde
                         key={id}
                         pieceColor={getPieceColor(id)}
                         data-segment-piece-id={id}
-                        style={{ "--segment-delay": `${delays.get(id) ?? 0}ms` } as React.CSSProperties}
+                        style={{ "--segment-delay": `${delays.get(id) ?? 0}ms`, "--segment-count": total } as React.CSSProperties}
                     />
                 ))}
                 <SegmentLabel labelColor={theme.game.colors.onPieceText} aria-hidden="true">

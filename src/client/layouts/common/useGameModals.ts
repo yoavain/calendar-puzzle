@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PuzzleDate } from "../../../common/types";
-import { toPuzzleDate } from "../../../common/types";
+import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
 import { findLastUnsolvedDate } from "../../../common/streakUtils";
+import { clientModeOf } from "../../modes/clientModes";
 import type { User } from "../../context/UserContext";
 import type { UserSettings } from "../../../common/restTypes";
 
@@ -11,7 +12,8 @@ export interface SolveResult {
     nextDate: PuzzleDate | null;
 }
 
-const isSameDate = (a: PuzzleDate, b: PuzzleDate) => a.month === b.month && a.day === b.day;
+/** Today's puzzle in the mode of the given puzzle */
+const todayOf = (puzzle: Puzzle): Puzzle => puzzleOfDate(puzzle.mode, new Date());
 
 /**
  * Manages all modal open/close state and what follows a solve.
@@ -29,12 +31,12 @@ export function useGameModals({
 }: {
     user: User | null;
     userLoading: boolean;
-    completedDates: PuzzleDate[];
-    currentDate: PuzzleDate;
+    completedDates: Puzzle[];
+    currentDate: Puzzle;
     settings: UserSettings;
     onTokenIntroSeen: () => void;
     savingPaused: boolean;
-    sentSolves: PuzzleDate[];
+    sentSolves: Puzzle[];
     isSavingNoticeOpen: boolean;
 }) {
     const [isStatsOpen, setIsStatsOpen] = useState(false);
@@ -48,19 +50,21 @@ export function useGameModals({
     const [isYearCompleteOpen, setIsYearCompleteOpen] = useState(false);
     const [isTokenConfirmOpen, setIsTokenConfirmOpen] = useState(false);
 
-    const pendingSolveRef = useRef<PuzzleDate | null>(null);
+    const pendingSolveRef = useRef<Puzzle | null>(null);
     const hasCheckedTodayRef = useRef(false);
     const statsAutoOpenTimeoutRef = useRef<number | null>(null);
 
     // The stats timer outlives several renders, so it reads the latest dates from here.
     const completedDatesRef = useRef(completedDates);
     completedDatesRef.current = completedDates;
+    const currentDateRef = useRef(currentDate);
+    currentDateRef.current = currentDate;
 
-    const noteSolve = useCallback((solvedDate: PuzzleDate) => {
+    const noteSolve = useCallback((solvedDate: Puzzle) => {
         pendingSolveRef.current = solvedDate;
         setIsSolvedNoticeRequested(false);
         // The solve reaches completedDates soon after, and must not read as "already solved".
-        if (isSameDate(solvedDate, toPuzzleDate(new Date()))) {
+        if (isSamePuzzle(solvedDate, todayOf(solvedDate))) {
             hasCheckedTodayRef.current = true;
         }
     }, []);
@@ -85,14 +89,16 @@ export function useGameModals({
     }, []);
 
     // On page load or after login, say so if today is already solved.
+    // A mode without progress views has no notice, and no next date to offer.
+    const hasProgressViews = clientModeOf(currentDate).hasProgressViews;
     useEffect(() => {
-        if (!userLoading && user && !savingPaused && !hasCheckedTodayRef.current) {
-            const today = toPuzzleDate(new Date());
+        if (hasProgressViews && !userLoading && user && !savingPaused && !hasCheckedTodayRef.current) {
+            const today = todayOf(currentDateRef.current);
             // A solve that was sent late is this player's recent solve, not old news
-            if (sentSolves.some(d => isSameDate(d, today))) {
+            if (sentSolves.some(solved => isSamePuzzle(solved, today))) {
                 hasCheckedTodayRef.current = true;
             }
-            else if (completedDates.some(d => isSameDate(d, today))) {
+            else if (completedDates.some(solved => isSamePuzzle(solved, today))) {
                 hasCheckedTodayRef.current = true;
                 const nextDate = findLastUnsolvedDate(completedDates, today);
                 if (nextDate) {
@@ -105,13 +111,13 @@ export function useGameModals({
                 }
             }
         }
-    }, [userLoading, user, completedDates, savingPaused, sentSolves]);
+    }, [hasProgressViews, userLoading, user, completedDates, savingPaused, sentSolves]);
 
     // The notice is about the date the player just left, so it closes with a date change.
     // The game history copies the date on every move, so this compares the values.
     const noticeDateRef = useRef(currentDate);
     useEffect(() => {
-        if (!isSameDate(noticeDateRef.current, currentDate)) {
+        if (!isSamePuzzle(noticeDateRef.current, currentDate)) {
             setIsSolvedNoticeRequested(false);
         }
         noticeDateRef.current = currentDate;

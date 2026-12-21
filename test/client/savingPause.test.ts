@@ -10,7 +10,7 @@ import { SERVER_FAILURE_EVENT } from "../../src/client/service/serverStatus";
 
 jest.mock("../../src/client/service/logService", () => ({ logToServer: jest.fn() }));
 
-const JUN_10 = { month: 5, day: 10 };
+const JUN_10 = { mode: "normal", month: 5, day: 10 } as const;
 const user = { id: "u1", isAdmin: false };
 const unavailable = { user, accountDataAvailable: false };
 const available = (completedDates: unknown[] = []) =>

@@ -1,15 +1,14 @@
-import type { EncryptedPayload, Piece, PuzzleDate } from "../../common/types";
+import type { EncryptedPayload, Piece } from "../../common/types";
+import { puzzleFields, type Puzzle } from "../../common/puzzle";
+import { clientModeOf } from "../modes/clientModes";
 import type {
-    CompletePuzzleRequest,
     CompletePuzzleResponse,
     ErrorResponse,
     HintErrorResponse,
-    HintRequest,
     HintResponse,
     HintStateResponse,
     IssueRequest,
     SolutionResponse,
-    StartPuzzleRequest,
     UserActivity,
     UserDataResponse,
     UserSettings,
@@ -23,14 +22,9 @@ import { SERVER_FAILURE_EVENT, USER_CHANGED_EVENT } from "./serverStatus.js";
 import {
     API_AUTH_PUBLIC_KEY,
     API_HALL_OF_FAME,
-    API_HINT,
     API_ISSUE,
     EXPECTED_USER_HEADER,
-    API_STATS_COMPLETE,
-    API_STATS_START,
-    API_USER_SETTINGS,
-    getAdminSolutionPath,
-    getHintStatePath
+    API_USER_SETTINGS
 } from "../../common/restPaths.js";
 
 let cachedPublicKey: string | null = null;
@@ -153,10 +147,10 @@ export class HintRequestError extends Error {
 }
 
 /**
- * Get the full puzzle solution for a specific date (Admin only)
+ * Get the full puzzle solution for a puzzle (Admin only)
  */
-export const getSolution = async (date: PuzzleDate): Promise<Piece[]> => {
-    const response = await apiFetch(getAdminSolutionPath(date), {
+export const getSolution = async (puzzle: Puzzle): Promise<Piece[]> => {
+    const response = await apiFetch(clientModeOf(puzzle).paths.adminSolution(puzzle), {
         credentials: "include"
     });
     
@@ -170,13 +164,13 @@ export const getSolution = async (date: PuzzleDate): Promise<Piece[]> => {
 };
 
 /**
- * Request hint #hintNumber for a date. Hint #2 and later spend a token.
+ * Request hint #hintNumber for a puzzle. Hint #2 and later spend a token.
  * Returns every hint so far, in order, and the new balance.
  */
-export const getHint = async (date: PuzzleDate, hintNumber: number): Promise<HintResponse> => {
-    const { body, headers } = await prepareWrite<HintRequest>({ month: date.month, day: date.day, hintNumber });
+export const getHint = async (puzzle: Puzzle, hintNumber: number): Promise<HintResponse> => {
+    const { body, headers } = await prepareWrite({ ...puzzleFields(puzzle), hintNumber });
 
-    const response = await apiFetch(API_HINT, {
+    const response = await apiFetch(clientModeOf(puzzle).paths.hint, {
         method: "PUT",
         headers,
         body: JSON.stringify(body),
@@ -197,11 +191,11 @@ export const getHint = async (date: PuzzleDate, hintNumber: number): Promise<Hin
 };
 
 /**
- * Every hint the user has already used for a date ([] if none).
+ * Every hint the user has already used for a puzzle ([] if none).
  * Throws on failure: callers must never read an error as "no hints".
  */
-export const getHintState = async (date: PuzzleDate): Promise<Piece[]> => {
-    const response = await apiFetch(getHintStatePath(date), {
+export const getHintState = async (puzzle: Puzzle): Promise<Piece[]> => {
+    const response = await apiFetch(clientModeOf(puzzle).paths.hintState(puzzle), {
         credentials: "include"
     });
 
@@ -216,8 +210,8 @@ export const getHintState = async (date: PuzzleDate): Promise<Piece[]> => {
 /**
  * Record that a user started a puzzle
  */
-export const recordStart = async (date: PuzzleDate, userId: string): Promise<SaveOutcome> => {
-    let body: StartPuzzleRequest | EncryptedPayload = { month: date.month, day: date.day };
+export const recordStart = async (puzzle: Puzzle, userId: string): Promise<SaveOutcome> => {
+    let body: object | EncryptedPayload = puzzleFields(puzzle);
     const headers: Record<string, string> = { "Content-Type": "application/json", [EXPECTED_USER_HEADER]: userId };
 
     const publicKey = await getPublicKey();
@@ -231,7 +225,7 @@ export const recordStart = async (date: PuzzleDate, userId: string): Promise<Sav
         headers["X-CSRF-Token"] = csrfToken;
     }
 
-    const response = await apiFetch(API_STATS_START, {
+    const response = await apiFetch(clientModeOf(puzzle).paths.statsStart, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
@@ -242,14 +236,13 @@ export const recordStart = async (date: PuzzleDate, userId: string): Promise<Sav
 };
 
 /**
- * Record that a user completed a puzzle
+ * Record that a user completed a puzzle.
+ * `solvedOn` is the date on the device at the solve. Only the hard mode reads it, for the streak day.
  */
-export const recordCompletion = async (date: PuzzleDate, pieces: Piece[], userId: string): Promise<{ outcome: SaveOutcome; tokenGranted: boolean }> => {
-    let body: CompletePuzzleRequest | EncryptedPayload = { 
-        month: date.month, 
-        day: date.day,
-        pieces 
-    };
+export const recordCompletion = async (
+    puzzle: Puzzle, pieces: Piece[], userId: string, solvedOn?: string
+): Promise<{ outcome: SaveOutcome; tokenGranted: boolean }> => {
+    let body: object | EncryptedPayload = { ...puzzleFields(puzzle), pieces, ...(solvedOn !== undefined && { solvedOn }) };
     const headers: Record<string, string> = { "Content-Type": "application/json", [EXPECTED_USER_HEADER]: userId };
 
     const publicKey = await getPublicKey();
@@ -263,7 +256,7 @@ export const recordCompletion = async (date: PuzzleDate, pieces: Piece[], userId
         headers["X-CSRF-Token"] = csrfToken;
     }
 
-    const response = await apiFetch(API_STATS_COMPLETE, {
+    const response = await apiFetch(clientModeOf(puzzle).paths.statsComplete, {
         method: "POST",
         headers,
         body: JSON.stringify(body),

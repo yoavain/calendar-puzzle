@@ -42,3 +42,16 @@ export const parsePuzzleKey = (mode: Mode, key: string): Puzzle | null => {
     }
     return mode === "hard" ? { mode, ...date, weekday } : { mode, ...date };
 };
+
+/** The puzzle of a mode on a calendar day, by the local date of the device. */
+export const puzzleOfDate = (mode: Mode, date: Date): Puzzle => {
+    const day = { month: date.getMonth(), day: date.getDate() };
+    return mode === "hard" ? { mode, ...day, weekday: date.getDay() } : { mode, ...day };
+};
+
+/** The fields that name a puzzle in a request: month and day, and the weekday of a hard puzzle. */
+export const puzzleFields = (puzzle: Puzzle): { month: number; day: number; weekday?: number } =>
+    puzzle.mode === "hard" ? { month: puzzle.month, day: puzzle.day, weekday: puzzle.weekday } : { month: puzzle.month, day: puzzle.day };
+
+/** True when both name the same puzzle of the same mode. */
+export const isSamePuzzle = (a: Puzzle, b: Puzzle): boolean => puzzleKey(a) === puzzleKey(b) && a.mode === b.mode;

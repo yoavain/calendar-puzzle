@@ -43,6 +43,8 @@ export const Strip: Story = {
                     piece={p.id === 4 ? { ...p, rotation: 90 } : p}
                     isActive={p.id === 3}
                     isPlaced={[2, 5, 7].includes(p.id)}
+                    number={p.id}
+                    total={pieces.length}
                     onSelect={() => {}}
                 />
             ))}

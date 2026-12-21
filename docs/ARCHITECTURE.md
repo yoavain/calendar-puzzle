@@ -71,6 +71,7 @@ src/
 │     └─ shapeHelpers.ts       # Pure shape analysis utilities
 │
 ├─ client/                      # UI layer (React, DOM)
+│  ├─ modes/                   # Mode switch: ModeContext (remembered mode), clientModes (keys, paths, screens of a mode), ModeSwitch
 │  ├─ components/              # React components
 │  │  ├─ Board.tsx             # Game board component
 │  │  ├─ Piece.tsx             # Piece component
@@ -519,10 +520,11 @@ React hooks and components tested with Jest + Testing Library:
 | `test/client/dragDrop.test.ts` | Drag-and-drop logic |
 | `test/client/initialize.test.ts` | Game initialization |
 | `test/client/useGameHistory.test.ts` | Undo/redo hook |
-| `test/client/useGameSession.test.ts` | Saved game hook |
+| `test/client/useGameSession.test.ts` | Saved game hook, one saved game for each mode |
+| `test/client/ModeContext.test.ts` | The remembered mode, and the storage keys of each mode |
 | `test/client/useGameController.test.ts` | Solve detection, hint token flow, post-solve timing |
 | `test/client/useGameModals.test.ts` | Token intro gating, the solve result, the solved-today notice |
-| `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent |
+| `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent; hard solve date and replay |
 | `test/client/puzzleService.test.ts` | Hint, completion and settings API calls |
 | `test/client/pendingSaves.test.ts`, `savingPause.test.ts` | Saves kept during an outage; entering and leaving "saving paused" |
 | `test/client/HintButton.test.ts`, `TokenFlight.test.ts` | Hint token components |

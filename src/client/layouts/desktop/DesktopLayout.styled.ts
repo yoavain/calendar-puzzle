@@ -10,11 +10,28 @@ export const BASELINE_SIZE = 1200;
 export const BASELINE_HEIGHT = 1252;
 export const MIN_HEIGHT = 800;
 
+/** The piece pool always has two rows. A mode with more pieces has more columns (8 pieces: 4 x 2, 10 pieces: 5 x 2). */
+const POOL_ROWS = 2;
+/** One piece wrapper: 5 cells of 50 px. The gap and the padding are the pool grid spacing (16 px each). */
+const POOL_WRAPPER_WIDTH = 250;
+const POOL_GAP = 16;
+const POOL_PADDING = 16;
+/** The side gutter of the page container. */
+const PAGE_GUTTER = 24;
+
+export const getPoolColumns = (pieceCount: number): number => Math.ceil(pieceCount / POOL_ROWS);
+
+const getPoolWidth = (columns: number): number =>
+    columns * POOL_WRAPPER_WIDTH + (columns - 1) * POOL_GAP + 2 * POOL_PADDING;
+
+/** The width that the layout is designed for. A wide pool makes it wider than the base size. */
+export const getBaselineWidth = (columns: number): number =>
+    Math.max(BASELINE_SIZE, getPoolWidth(columns) + 2 * PAGE_GUTTER);
+
 // Responsive layout constants
 // These values are tuned for the responsive scaling system to ensure proper spacing and sizing
 const PIECES_CONTAINER_GAP_MULTIPLIER = 2; // Increased from 1 for better spacing in responsive layout
 const PIECES_CONTAINER_MIN_HEIGHT = 600; // Minimum height for the pieces grid container
-const PIECES_CONTAINER_MAX_WIDTH = 1080; // Maximum width for the pieces grid container
 
 /**
  * Main wrapper for the entire app.
@@ -118,7 +135,9 @@ export const toolbarResetSx = (theme: Theme) => ({
  * Container that applies responsive scaling to its contents.
  * Uses CSS transform to scale the game to fit the viewport.
  */
-export const ScaleContainer = styled(Box)<{ scale: number }>(({ scale }) => {
+export const ScaleContainer = styled(Box, {
+    shouldForwardProp: (prop) => prop !== "baselineWidth"
+})<{ scale: number; baselineWidth?: number }>(({ scale, baselineWidth = BASELINE_SIZE }) => {
     // Calculate negative margin to compensate for scaled-down content
     // Clamp scale to prevent excessive negative margins on very small screens
     const clampedScale = Math.max(scale, 0.3);
@@ -129,7 +148,7 @@ export const ScaleContainer = styled(Box)<{ scale: number }>(({ scale }) => {
     const marginValue = preciseScale < 1 ? `calc(${BASELINE_HEIGHT}px * (${preciseScale} - 1))` : 0;
     
     return {
-        width: BASELINE_SIZE,
+        width: baselineWidth,
         height: "auto",
         minHeight: BASELINE_HEIGHT,
         transform: `scale(${preciseScale})`,
@@ -162,19 +181,21 @@ export const GameTitle = styled(Typography)(({ theme }) => ({
 })) as typeof Typography;
 
 /**
- * Container for the pieces grid (4x2 layout on desktop).
+ * Container for the pieces grid (two rows on desktop).
  * Holds all unplaced pieces.
  */
-export const PiecesContainer = styled(Box)(({ theme }) => ({
+export const PiecesContainer = styled(Box, {
+    shouldForwardProp: (prop) => prop !== "columns"
+})<{ columns?: number }>(({ theme, columns = 4 }) => ({
     display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
+    gridTemplateColumns: `repeat(${columns}, 1fr)`,
     gap: theme.spacing(PIECES_CONTAINER_GAP_MULTIPLIER),
     marginTop: theme.spacing(2),
     padding: theme.spacing(2),
     backgroundColor: theme.palette.background.paper,
     borderRadius: theme.game.radius.md,
     justifyItems: "center",
-    maxWidth: PIECES_CONTAINER_MAX_WIDTH,
+    maxWidth: getPoolWidth(columns),
     marginLeft: "auto",
     marginRight: "auto",
     height: "auto",

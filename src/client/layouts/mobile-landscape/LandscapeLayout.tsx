@@ -10,6 +10,7 @@ import { HintErrorToast } from "../../components/HintErrorToast";
 import { TokenIntroDialog } from "../../components/TokenIntroDialog";
 import { PlacementProgressBar } from "../../components/PlacementProgressBar";
 import { GoalHint } from "../../components/GoalHint";
+import { ModeSwitchRow } from "../../modes/ModeSwitch";
 
 import { useGameController } from "../common/useGameController";
 import { useDndAdapters } from "../common/useDndAdapters";
@@ -58,6 +59,7 @@ export const LandscapeLayout: React.FC = () => {
             onDragStart={handleDndDragStart}
             onDragEnd={handleDndDragEnd}
             boardScale={boardScale}
+            boardSize={game.modeDefinition}
         >
             <LandscapeContainer>
                 <ToolbarColumn>
@@ -67,9 +69,10 @@ export const LandscapeLayout: React.FC = () => {
                 <MainColumn>
                     <ContentRow>
                         <BoardColumn>
-                            <GoalHint placedCount={game.placementOrder.length} sx={{ pt: 0.5 }} />
+                            <ModeSwitchRow />
+                            <GoalHint placedCount={game.placementOrder.length} sentence={game.goalSentence} sx={{ pt: 0.5 }} />
                             <ProgressArea>
-                                <PlacementProgressBar order={game.placementOrder} />
+                                <PlacementProgressBar order={game.placementOrder} total={game.gameState.pieces.length} />
                             </ProgressArea>
                             <BoardArea>
                                 <BoardScaleWrapper scale={boardScale}>
@@ -138,7 +141,7 @@ export const LandscapeLayout: React.FC = () => {
                 <TokenIntroDialog
                     open={game.modals.tokenIntro.isOpen}
                     tokenBalance={game.tokenBalance}
-                    solvedCount={game.completedDates.length}
+                    solvedCount={game.solvedCount}
                     isFirstView={game.modals.tokenIntro.isFirstView}
                     onClose={game.modals.tokenIntro.close}
                 />

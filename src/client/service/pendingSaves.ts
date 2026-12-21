@@ -1,13 +1,23 @@
 /**
- * Starts and solves that the server has not confirmed. They stay in localStorage, so they survive
- * a reload and midnight. Each one carries its user, so another account on this browser gets no credit.
+ * Starts and solves that the server has not confirmed. They stay in localStorage, one list for each mode,
+ * so they survive a reload and midnight. Each one carries its user, so another account on this browser gets no credit.
  */
-import type { Piece, PuzzleDate } from "../../common/types";
+import type { Piece } from "../../common/types";
+import type { Mode } from "../../common/modes/types";
+import { puzzleKey, type Puzzle } from "../../common/puzzle";
+import { CLIENT_MODES, MODE_LIST } from "../modes/clientModes";
 import { recordCompletion, recordStart, type SaveOutcome } from "./puzzleService.js";
 
-const STORAGE_KEY = "calendar-puzzle-pending-saves";
-
-export type PendingSave = { userId: string; date: PuzzleDate } & ({ kind: "start" } | { kind: "complete"; pieces: Piece[] });
+/** `date` is the puzzle. Its name is the one that older stored saves already use. */
+export type PendingSave = { userId: string; date: Puzzle } & (
+    | { kind: "start" }
+    | {
+        kind: "complete";
+        pieces: Piece[];
+        /** The device date at the solve (YYYY-MM-DD), for a mode with streak days. Read once, so a late send keeps it. */
+        solvedOn?: string;
+    }
+);
 
 export interface SaveResult {
     outcome: SaveOutcome;
@@ -15,35 +25,61 @@ export interface SaveResult {
 }
 
 export interface FlushResult {
-    started: PuzzleDate[];
-    solved: PuzzleDate[];
+    started: Puzzle[];
+    solved: Puzzle[];
     tokensGranted: number;
 }
 
-const keyOf = (save: Pick<PendingSave, "userId" | "kind" | "date">) => `${save.userId}|${save.kind}|${save.date.month}-${save.date.day}`;
+const keyOf = (save: Pick<PendingSave, "userId" | "kind" | "date">) => `${save.userId}|${save.kind}|${save.date.mode}|${puzzleKey(save.date)}`;
 
-// Storage can hold anything: an older format, or a damaged entry
-const isPendingSave = (value: unknown): value is PendingSave => {
-    const entry = value as { userId?: unknown; kind?: unknown; date?: { month?: unknown; day?: unknown }; pieces?: unknown } | null;
-    return typeof entry?.userId === "string"
-        && typeof entry.date?.month === "number"
-        && typeof entry.date.day === "number"
-        && (entry.kind === "start" || (entry.kind === "complete" && Array.isArray(entry.pieces)));
+const isNumber = (value: unknown): value is number => typeof value === "number";
+
+/**
+ * Storage can hold anything: an older format, or a damaged entry.
+ * A save from before the modes has no mode field. The list that holds it tells the mode.
+ */
+const readSave = (mode: Mode, value: unknown): PendingSave | null => {
+    const entry = value as { userId?: unknown; kind?: unknown; date?: Record<string, unknown>; pieces?: unknown; solvedOn?: unknown } | null;
+    const { month, day, weekday } = entry?.date ?? {};
+    if (typeof entry?.userId !== "string" || !isNumber(month) || !isNumber(day)) {
+        return null;
+    }
+    const date: Puzzle | null = mode === "hard"
+        ? (isNumber(weekday) ? { mode, month, day, weekday } : null)
+        : { mode, month, day };
+    if (!date) {
+        return null;
+    }
+    if (entry.kind === "start") {
+        return { userId: entry.userId, date, kind: "start" };
+    }
+    if (entry.kind === "complete" && Array.isArray(entry.pieces)) {
+        return {
+            userId: entry.userId,
+            date,
+            kind: "complete",
+            pieces: entry.pieces as Piece[],
+            ...(typeof entry.solvedOn === "string" && { solvedOn: entry.solvedOn })
+        };
+    }
+    return null;
 };
 
-const load = (): PendingSave[] => {
+const loadMode = (mode: Mode): PendingSave[] => {
     try {
-        const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-        return Array.isArray(stored) ? stored.filter(isPendingSave) : [];
+        const stored: unknown = JSON.parse(localStorage.getItem(CLIENT_MODES[mode].pendingSavesKey) ?? "[]");
+        return Array.isArray(stored) ? stored.flatMap(value => readSave(mode, value) ?? []) : [];
     }
     catch {
         return [];
     }
 };
 
-const store = (saves: PendingSave[]): void => {
+const load = (): PendingSave[] => MODE_LIST.flatMap(({ id }) => loadMode(id));
+
+const storeMode = (mode: Mode, saves: PendingSave[]): void => {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+        localStorage.setItem(CLIENT_MODES[mode].pendingSavesKey, JSON.stringify(saves));
     }
     catch {
         // Without storage, a save is still sent once
@@ -51,11 +87,17 @@ const store = (saves: PendingSave[]): void => {
 };
 
 export const addPendingSave = (save: PendingSave): void => {
-    store([...load().filter(other => keyOf(other) !== keyOf(save)), save]);
+    const { mode } = save.date;
+    storeMode(mode, [...loadMode(mode).filter(other => keyOf(other) !== keyOf(save)), save]);
 };
 
-export const hasPendingSave = (userId: string, kind: PendingSave["kind"], date: PuzzleDate): boolean =>
-    load().some(save => keyOf(save) === keyOf({ userId, kind, date }));
+const removePendingSave = (save: PendingSave): void => {
+    const { mode } = save.date;
+    storeMode(mode, loadMode(mode).filter(other => keyOf(other) !== keyOf(save)));
+};
+
+export const hasPendingSave = (userId: string, kind: PendingSave["kind"], puzzle: Puzzle): boolean =>
+    loadMode(puzzle.mode).some(save => keyOf(save) === keyOf({ userId, kind, date: puzzle }));
 
 export const hasPendingSaves = (userId: string): boolean => load().some(save => save.userId === userId);
 
@@ -66,7 +108,7 @@ const send = async (save: PendingSave): Promise<SaveResult> => {
     try {
         result = save.kind === "start"
             ? { outcome: await recordStart(save.date, save.userId), tokenGranted: false }
-            : await recordCompletion(save.date, save.pieces, save.userId);
+            : await recordCompletion(save.date, save.pieces, save.userId, save.solvedOn);
     }
     catch {
         result = { outcome: "failed", tokenGranted: false };
@@ -74,7 +116,7 @@ const send = async (save: PendingSave): Promise<SaveResult> => {
 
     // A rejected save can never succeed. Anything else that failed is sent again later.
     if (result.outcome === "saved" || result.outcome === "rejected") {
-        store(load().filter(other => keyOf(other) !== keyOf(save)));
+        removePendingSave(save);
     }
     return result;
 };
@@ -90,7 +132,7 @@ export const sendPendingSave = (save: PendingSave): Promise<SaveResult> => {
     return request;
 };
 
-/** Sends every pending save of the user, starts before solves. */
+/** Sends every pending save of the user, in every mode, starts before solves. */
 export const flushPendingSaves = async (userId: string): Promise<FlushResult> => {
     const result: FlushResult = { started: [], solved: [], tokensGranted: 0 };
     const saves = load()

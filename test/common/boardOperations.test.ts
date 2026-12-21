@@ -3,7 +3,7 @@ import { initializeBoard, initializePieces } from "../../src/common/initialize";
 import type { Piece, PuzzleDate } from "../../src/common/types";
 
 describe("boardOperations", () => {
-    const testDate: PuzzleDate = { month: 0, day: 1 }; // January 1st
+    const testDate = { mode: "normal", month: 0, day: 1 } as const; // January 1st
 
     describe("rebuildGameState", () => {
         it("should create initial state with empty board when no pieces are placed", () => {
@@ -421,7 +421,7 @@ describe("boardOperations", () => {
 });
 
 describe("applyHintPieces", () => {
-    const date = { month: 0, day: 1 };
+    const date = { mode: "normal", month: 0, day: 1 } as const;
     const hint = (id: number, x: number, y: number): Piece => ({
         id: id as Piece["id"], position: { x, y }, isFlippedH: false, isFlippedV: false, rotation: 0
     });

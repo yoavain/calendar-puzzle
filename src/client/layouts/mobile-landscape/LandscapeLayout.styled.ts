@@ -1,6 +1,7 @@
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import { CAROUSEL_WIDTH } from "../common/PieceCarousel.styled";
+import { MODE_SWITCH_ROW_HEIGHT } from "../../modes/ModeSwitch";
 
 /** Width of the left toolbar column (vertical strip). Fits "Sign in"/avatar and icons. */
 export const TOOLBAR_COLUMN_WIDTH = 140;
@@ -121,6 +122,7 @@ export function getAvailableBoardHeight(viewportHeight: number): number {
     return (
         viewportHeight -
         BETA_BANNER_HEIGHT -
+        MODE_SWITCH_ROW_HEIGHT -
         PROGRESS_BAR_HEIGHT -
         PADDING * 2
     );

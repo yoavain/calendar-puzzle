@@ -64,15 +64,23 @@ const cellAnimation = (isLanding?: boolean, isCelebrating?: boolean): string => 
     ...(isCelebrating ? [`${winSweepAnim} 560ms ease-out var(--win-delay, 0ms)`] : [])
 ].join(", ");
 
+/**
+ * The frame has the same size for every board: 7 cells across and 9 cells down, margins included.
+ * A board with more rows takes the extra rows out of the top and bottom margins.
+ */
+const FRAME_ROWS = 9;
+
 // Board container
-export const BoardContainer = styled("div")(({ theme }) => ({
+export const BoardContainer = styled("div", {
+    shouldForwardProp: (prop) => prop !== "rows"
+})<{ rows?: number }>(({ theme, rows = 7 }) => ({
     position: "relative",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     gap: 0,
     backgroundColor: theme.game.backgroundTertiary,
-    padding: theme.game.cellSizePx,
+    padding: `calc(${theme.game.cellSizePx} * ${(FRAME_ROWS - rows) / 2}) ${theme.game.cellSizePx}`,
     border: `4px solid ${theme.game.boardBorderColor}`,
     borderRadius: theme.game.radius.board,
     boxShadow: "0 4px 16px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.08)",

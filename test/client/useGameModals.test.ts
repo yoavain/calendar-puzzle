@@ -5,19 +5,20 @@ import { act, renderHook } from "@testing-library/react";
 import { useGameModals } from "../../src/client/layouts/common/useGameModals";
 import type { UserSettings } from "../../src/common/restTypes";
 import { DAYS_IN_MONTH } from "../../src/common/consts";
+import type { Puzzle } from "../../src/common/puzzle";
 
 const user = { id: "u1", isAdmin: false };
 
-const NO_DATES: { month: number; day: number }[] = [];
+const NO_DATES: Puzzle[] = [];
 
-const renderModals = (settings: UserSettings, options: { completedDates?: { month: number; day: number }[]; savingPaused?: boolean; sentSolves?: { month: number; day: number }[]; isSavingNoticeOpen?: boolean } = {}) => {
+const renderModals = (settings: UserSettings, options: { completedDates?: Puzzle[]; savingPaused?: boolean; sentSolves?: Puzzle[]; isSavingNoticeOpen?: boolean } = {}) => {
     const onTokenIntroSeen = jest.fn();
     const completedDates = options.completedDates ?? [];
     const hook = renderHook(() => useGameModals({
         user,
         userLoading: false,
         completedDates,
-        currentDate: { month: 5, day: 10 },
+        currentDate: { mode: "normal", month: 5, day: 10 },
         settings,
         onTokenIntroSeen,
         savingPaused: options.savingPaused ?? false,
@@ -62,7 +63,7 @@ describe("useGameModals token intro", () => {
 
     it("shows before the solved-today notice, which waits for it to close", () => {
         // Today (Jun 10) is solved, so the notice is requested on load
-        const { result } = renderModals({}, { completedDates: [{ month: 5, day: 10 }] });
+        const { result } = renderModals({}, { completedDates: [{ mode: "normal", month: 5, day: 10 }] });
         expect(result.current.modals.tokenIntro.isOpen).toBe(true);
         expect(result.current.modals.solvedNotice.isOpen).toBe(false);
 
@@ -90,25 +91,25 @@ describe("useGameModals token intro", () => {
     });
 
     it("shows no solved-today notice while saving is paused", () => {
-        const { result } = renderModals({ tokenIntroSeen: true }, { savingPaused: true, completedDates: [{ month: 5, day: 10 }] });
+        const { result } = renderModals({ tokenIntroSeen: true }, { savingPaused: true, completedDates: [{ mode: "normal", month: 5, day: 10 }] });
         expect(result.current.modals.solvedNotice.isOpen).toBe(false);
     });
 
     it("holds the solved-today notice while a saving notice is open", () => {
-        const { result } = renderModals({ tokenIntroSeen: true }, { completedDates: [{ month: 5, day: 10 }], isSavingNoticeOpen: true });
+        const { result } = renderModals({ tokenIntroSeen: true }, { completedDates: [{ mode: "normal", month: 5, day: 10 }], isSavingNoticeOpen: true });
         expect(result.current.modals.solvedNotice.isOpen).toBe(false);
     });
 
     it("does not call a solve that was sent late 'already solved'", () => {
-        const today = { month: 5, day: 10 };
+        const today: Puzzle = { mode: "normal", month: 5, day: 10 };
         const { result } = renderModals({ tokenIntroSeen: true }, { completedDates: [today], sentSolves: [today] });
         expect(result.current.modals.solvedNotice.isOpen).toBe(false);
     });
 });
 
 describe("useGameModals after a solve", () => {
-    const JUN_10 = { month: 5, day: 10 };
-    const JUN_9 = { month: 5, day: 9 };
+    const JUN_10: Puzzle = { mode: "normal", month: 5, day: 10 };
+    const JUN_9: Puzzle = { mode: "normal", month: 5, day: 9 };
     const settings = { tokenIntroSeen: true };
 
     beforeEach(() => {
@@ -119,8 +120,8 @@ describe("useGameModals after a solve", () => {
         jest.useRealTimers();
     });
 
-    const renderFlow = (completedDates: { month: number; day: number }[] = []) => renderHook(
-        (props: { completedDates: { month: number; day: number }[]; currentDate: { month: number; day: number } }) => useGameModals({
+    const renderFlow = (completedDates: Puzzle[] = []) => renderHook(
+        (props: { completedDates: Puzzle[]; currentDate: Puzzle }) => useGameModals({
             user, userLoading: false, settings, onTokenIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false, ...props
         }),
         { initialProps: { completedDates, currentDate: JUN_10 } }
@@ -133,7 +134,7 @@ describe("useGameModals after a solve", () => {
             result.current.openStatsAfterSolve();
         });
         expect(result.current.modals.stats.isOpen).toBe(true);
-        expect(result.current.modals.stats.solveResult).toEqual({ solvedDate: JUN_10, nextDate: JUN_9 });
+        expect(result.current.modals.stats.solveResult).toEqual({ solvedDate: JUN_10, nextDate: { month: 5, day: 9 } });
     });
 
     it("keeps the solved date when the date changes before stats opens", () => {
@@ -192,7 +193,7 @@ describe("useGameModals after a solve", () => {
     it("shows the notice with the next date when today was solved earlier", () => {
         const { result } = renderFlow([JUN_10]);
         expect(result.current.modals.solvedNotice.isOpen).toBe(true);
-        expect(result.current.modals.solvedNotice.nextDate).toEqual(JUN_9);
+        expect(result.current.modals.solvedNotice.nextDate).toEqual({ month: 5, day: 9 });
         expect(result.current.modals.stats.isOpen).toBe(false);
     });
 
@@ -231,12 +232,12 @@ describe("useGameModals after a solve", () => {
 });
 
 /** Every calendar date (a leap year, as the game has 366) except the given one. */
-function allDatesExcept(excluded: { month: number; day: number }) {
-    const dates: { month: number; day: number }[] = [];
+function allDatesExcept(excluded: Puzzle) {
+    const dates: Puzzle[] = [];
     for (let month = 0; month < 12; month++) {
         for (let day = 1; day <= DAYS_IN_MONTH[month]; day++) {
             if (month !== excluded.month || day !== excluded.day) {
-                dates.push({ month, day });
+                dates.push({ mode: "normal", month, day });
             }
         }
     }

@@ -399,6 +399,7 @@ export const Board = React.memo<BoardProps>(({
 
     return (
         <BoardContainer
+            rows={board.length}
             data-token-source="true"
             onDragLeave={handleDragLeave}
             onDrop={handleBoardAreaDrop}
@@ -422,16 +423,11 @@ export const Board = React.memo<BoardProps>(({
                     {row.map((cell, x) => {
                         const piece = getPieceAtCell(x, y);
 
-                        // Check for hidden cells (6 redundant cells)
-                        const isHiddenCell =
-                            (y === 0 && x === 6) ||
-                            (y === 1 && x === 6) ||
-                            (y === 6 && x >= 3 && x <= 6);
+                        // A position off the board is hidden
+                        const isHiddenCell = !cell.isPlayable;
 
-                        // Identify styled cells (month/day labels)
-                        const isMonthCell = y < 2 && x < 6;
-                        const isDayCell = y >= 2 && cell.isPlayable && !!cell.content;
-                        const isStyledCell = isMonthCell || isDayCell;
+                        // A cell with a label (month, day, weekday) is styled
+                        const isStyledCell = cell.isPlayable && !!cell.content;
 
                         // Check if the piece is locked (hint piece)
                         const isLocked = piece?.isLocked ?? false;

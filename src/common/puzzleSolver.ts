@@ -267,7 +267,7 @@ export const findSolution = (initialBoard: Board, initialPieces: Piece[], date: 
             board: finalBoard,
             pieces: finalPieces.sort((a, b) => a.id - b.id),
             selectedPieceId: null,
-            currentDate: date,
+            currentDate: { mode: "normal", ...date },
             isSolved: true,
             solutionRevealed: false
         };

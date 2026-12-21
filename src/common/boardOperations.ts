@@ -5,9 +5,10 @@
  * All functions are side-effect-free and testable.
  */
 
-import type { Board, Piece, Position, PuzzleDate } from "./types";
+import type { Board, Piece, Position } from "./types";
+import type { Puzzle } from "./puzzle";
 import { getTransformedShape, clearPieceFromBoard } from "./gameLogic";
-import { initializeBoard } from "./initialize";
+import { initializePuzzleBoard } from "./initialize";
 
 /**
  * Rebuild game state from saved pieces.
@@ -17,12 +18,12 @@ import { initializeBoard } from "./initialize";
  * Used when restoring from session storage or applying hints/solutions.
  *
  * @param pieces - Array of pieces with their positions
- * @param date - The puzzle date (determines which cells are highlighted)
+ * @param puzzle - The puzzle (determines the board and which cells are highlighted)
  * @param isSolved - Whether the puzzle is in a solved state
  * @returns Complete game state with reconstructed board
  */
-export const rebuildGameState = (pieces: Piece[], date: PuzzleDate, isSolved: boolean) => {
-    const board = initializeBoard(date);
+export const rebuildGameState = (pieces: Piece[], puzzle: Puzzle, isSolved: boolean) => {
+    const board = initializePuzzleBoard(puzzle);
 
     // Place each piece on the board
     for (const piece of pieces) {
@@ -46,7 +47,7 @@ export const rebuildGameState = (pieces: Piece[], date: PuzzleDate, isSolved: bo
         board,
         pieces: pieces.map((p) => ({ ...p, isLocked: p.isLocked ?? false })),
         selectedPieceId: null,
-        currentDate: date,
+        currentDate: puzzle,
         isSolved,
         solutionRevealed: false
     };
@@ -73,7 +74,7 @@ export const boardMatchesHints = (pieces: readonly Piece[], hintPieces: readonly
  * other piece goes back to the pool. Used when a hint arrives and when the
  * hints for a date are restored from the server.
  */
-export const applyHintPieces = (date: PuzzleDate, pieces: Piece[], hintPieces: Piece[]) => {
+export const applyHintPieces = (puzzle: Puzzle, pieces: Piece[], hintPieces: Piece[]) => {
     const hintOrder = new Map(hintPieces.map((hint, index) => [hint.id, { hint, seq: index + 1 }]));
 
     const nextPieces = pieces.map((piece): Piece => {
@@ -92,7 +93,7 @@ export const applyHintPieces = (date: PuzzleDate, pieces: Piece[], hintPieces: P
         };
     });
 
-    const { board, pieces: rebuilt } = rebuildGameState(nextPieces, date, false);
+    const { board, pieces: rebuilt } = rebuildGameState(nextPieces, puzzle, false);
     return { board, pieces: rebuilt };
 };
 

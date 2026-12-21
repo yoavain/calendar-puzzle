@@ -26,18 +26,20 @@ const GoalText = styled(Typography, {
 interface GoalHintProps {
     /** Number of pieces on the board. The first placement hides the sentence. */
     placedCount: number;
+    /** The sentence of the mode. The normal goal by default. */
+    sentence?: string;
     sx?: SxProps<Theme>;
 }
 
 /** Tells a new player the goal, until the first piece lands on the board. */
-export const GoalHint: React.FC<GoalHintProps> = ({ placedCount, sx }) => {
+export const GoalHint: React.FC<GoalHintProps> = ({ placedCount, sentence = GOAL_SENTENCE, sx }) => {
     const { hasSlot, shown } = useFirstVisitGoal(placedCount);
     if (!hasSlot) {
         return null;
     }
     return (
         <GoalText variant="body2" shown={shown} sx={sx} data-testid="goal-hint">
-            {GOAL_SENTENCE}
+            {sentence}
         </GoalText>
     );
 };

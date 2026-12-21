@@ -45,6 +45,7 @@ export function findVisualPieceRect(
  * @param boardElement - The board DOM element
  * @param scale - Board scale factor
  * @param cellSize - Base cell size (before scaling)
+ * @param boardSize - Cells across and down. The normal board is 7 x 7, the hard board 7 x 8.
  * @param gridOrigin - Optional pre-computed origin of cell (0,0). When supplied,
  *                     the pointer is measured relative to this origin instead of
  *                     the board container edge. This is important because the
@@ -58,7 +59,8 @@ export function calculateCellFromPointer(
     boardElement: HTMLElement,
     scale: number,
     cellSize: number,
-    gridOrigin?: { left: number; top: number }
+    gridOrigin?: { left: number; top: number },
+    boardSize: { width: number; height: number } = { width: 7, height: 7 }
 ): Position | null {
     // Use the grid origin (cell 0,0 position) when available, otherwise
     // fall back to the board container rect (less accurate if padding exists).
@@ -85,8 +87,8 @@ export function calculateCellFromPointer(
     const cellX = Math.floor(relativeX / scaledCellSize);
     const cellY = Math.floor(relativeY / scaledCellSize);
 
-    // Validate bounds (board is 7x7 playable area)
-    if (cellX < 0 || cellX > 6 || cellY < 0 || cellY > 6) {
+    // Validate bounds
+    if (cellX < 0 || cellX >= boardSize.width || cellY < 0 || cellY >= boardSize.height) {
         return null;
     }
 

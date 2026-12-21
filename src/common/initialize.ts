@@ -60,21 +60,19 @@ export const initializePieces = (): Piece[] => {
     }));
 };
 
-/**
- * Initialize the game state
- * Converts JavaScript Date to PuzzleDate once at initialization.
- * From this point forward, only PuzzleDate is used.
- */
-export const initializeGame = (date: Date = new Date()): GameState => {
-    // Convert to PuzzleDate once - this is the only place we use JavaScript Date
-    const puzzleDate = toPuzzleDate(date);
+/** The empty game of a puzzle of any mode. */
+export const initializePuzzleGame = (puzzle: Puzzle): GameState => ({
+    board: initializePuzzleBoard(puzzle),
+    pieces: initializeModePieces(modeOf(puzzle)),
+    selectedPieceId: null,
+    currentDate: puzzle,
+    isSolved: false,
+    solutionRevealed: false
+});
 
-    return {
-        board: initializeBoard(puzzleDate),
-        pieces: initializePieces(),
-        selectedPieceId: null,
-        currentDate: puzzleDate,
-        isSolved: false,
-        solutionRevealed: false
-    };
-};
+/**
+ * Initialize the game state of the normal mode.
+ * Converts JavaScript Date to PuzzleDate once at initialization.
+ */
+export const initializeGame = (date: Date = new Date()): GameState =>
+    initializePuzzleGame({ mode: "normal", ...toPuzzleDate(date) });

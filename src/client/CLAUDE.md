@@ -11,7 +11,7 @@
 
 - The thumbnail strip (`PieceThumbnail`, `IndicatorContainer`) sits outside the Embla viewport. Touches on it never reach Embla's drag handler. Keep it outside.
 - `CAROUSEL_HEIGHT` (portrait) and `CAROUSEL_WIDTH` (landscape) feed `getAvailableBoardHeight` and `getAvailableBoardWidth`. A larger value shrinks the board and the pieces on phones where that side limits the board.
-- The strip has one fixed tile per piece, in id order. A placed piece keeps its tile, dimmed, in its board orientation. The e2e tab index is the piece id minus one.
+- The strip has one fixed tile per piece, in id order. A placed piece keeps its tile, dimmed, in its board orientation. The e2e tab index is the position of the piece in the mode's piece list. The normal ids 1-8 give the id minus one. The hard ids have gaps.
 - A tile turns and flips like the carousel piece. Both use `useCumulativeRotation`, `buildPieceTransform` and `PIECE_TRANSFORM_TRANSITION`. Change them together.
 - The landscape strip needs a fixed width. Without it the column grows to its intrinsic width and squeezes the slide. The landscape controls form a 2 x 2 grid.
 
