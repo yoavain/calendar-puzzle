@@ -90,6 +90,7 @@ src/
 │  │  ├─ TokenMenuBadge.tsx    # Token balance badge on the mobile menu button
 │  │  ├─ TokenConfirmDialog.tsx # Confirm before spending a token
 │  │  ├─ TokenIntroDialog.tsx  # Explains hint tokens (once per user, reopened from the user menu)
+│  │  ├─ HardIntroDialog.tsx   # Announces the hard mode once (animated board; Try Hard or Not now)
 │  │  ├─ TokenFlight.tsx       # Token flies from the board to the balance on a first solve
 │  │  ├─ HintErrorToast.tsx    # Hint error toast (all layouts)
 │  │  ├─ SolutionButton.tsx    # Reveal solution (auth-gated)
@@ -560,6 +561,7 @@ Playwright tests for core flows only. The drag and solve specs prove that the ga
 | `test/e2e/drag-drop.spec.ts` | Happy path and failing path drag-and-drop |
 | `test/e2e/drag-stale-rect.spec.ts` | Rotated piece and empty-cell snap regressions |
 | `test/e2e/solve.spec.ts` | Full signed-in solve, by hand, through to the next date |
+| `test/e2e/solve-hard.spec.ts` | Full hard solve of Sat Dec 5, by hand, in every layout (helpers in `helpers/solveHelpers.ts`) |
 | `test/e2e/undo-and-reset.spec.ts` | Reset, Undo and Redo in each layout's toolbar |
 | `test/e2e/carousel-swipe.spec.ts` | A swipe moves the carousel, and a drag still starts (touch layouts) |
 | `test/e2e/hint-tokens.spec.ts` | Free hint, confirmed token hint, no tokens left (desktop) |

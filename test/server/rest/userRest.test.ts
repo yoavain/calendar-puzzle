@@ -58,6 +58,13 @@ describe("userRest", () => {
         expect(set).toHaveBeenCalledTimes(1);
     });
 
+    it("saves the hard mode announcement flag", async () => {
+        const res = await patchSettings(authServer, { hardIntroSeen: true });
+
+        expect(res.statusCode).toBe(200);
+        expect(set).toHaveBeenCalledTimes(1);
+    });
+
     it("returns 400 when no known setting is sent (unknown keys are stripped)", async () => {
         const res = await patchSettings(authServer, { isAdmin: true });
 

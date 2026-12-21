@@ -36,6 +36,7 @@ import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
 import { LazyYearCompleteDialog } from "../../components/LazyYearCompleteDialog";
 import { TokenFlight } from "../../components/TokenFlight";
 import { HintErrorToast } from "../../components/HintErrorToast";
+import { HardIntroDialog } from "../../components/HardIntroDialog";
 import { TokenIntroDialog } from "../../components/TokenIntroDialog";
 import { LazyShareDialog } from "../../components/LazyShareDialog";
 import { TooltipDisabledWrapper } from "../../components/TooltipDisabledWrapper";
@@ -296,6 +297,11 @@ export const DesktopLayout: React.FC = () => {
                             alsoPlay={game.offeredPuzzle}
                             onPlayAlso={game.handlePlayOtherMode}
                             onClose={game.modals.solvedNotice.close}
+                        />
+                        <HardIntroDialog
+                            open={game.modals.hardIntro.isOpen}
+                            onTry={game.handleTryOtherMode}
+                            onClose={game.modals.hardIntro.close}
                         />
                         <TokenIntroDialog
                             open={game.modals.tokenIntro.isOpen}

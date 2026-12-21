@@ -25,7 +25,6 @@ import { useServerSync } from "./useServerSync";
 import { useSessionPersistence } from "./useSessionPersistence";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { HINT_TOKEN_COPY } from "../../copy/hintTokenCopy";
-import { GOAL_SENTENCE, HARD_GOAL_SENTENCE } from "../../copy/goalCopy";
 
 // Type for invalid drop feedback
 export interface InvalidDropCell {
@@ -167,6 +166,10 @@ export function useGameController() {
         updateSettings({ tokenIntroSeen: true }).catch(() => {});
     }, [updateSettings]);
 
+    const markHardIntroSeen = useCallback(() => {
+        updateSettings({ hardIntroSeen: true }).catch(() => {});
+    }, [updateSettings]);
+
     // Modal state and what follows a solve
     const {
         noteSolve,
@@ -184,6 +187,7 @@ export function useGameController() {
         currentDate: gameState.currentDate,
         settings,
         onTokenIntroSeen: markTokenIntroSeen,
+        onHardIntroSeen: markHardIntroSeen,
         savingPaused,
         sentSolves,
         isSavingNoticeOpen: savingNotice !== null
@@ -726,6 +730,15 @@ export function useGameController() {
         setMode(puzzle.mode, puzzle);
     }, [setIsSolvedNoticeRequested, setMode]);
 
+    // "Try Hard" in the announcement. Closing it first marks it seen, before the switch restarts the layout.
+    const closeHardIntro = modals.hardIntro.close;
+    const handleTryOtherMode = useCallback(() => {
+        closeHardIntro();
+        if (clientMode.offersMode) {
+            setMode(clientMode.offersMode, CLIENT_MODES[clientMode.offersMode].puzzleOnDate(gameState.currentDate, new Date()));
+        }
+    }, [closeHardIntro, clientMode.offersMode, gameState.currentDate, setMode]);
+
     // Offered once every date is solved: there is no "next" puzzle to suggest,
     // so any date other than the current one will do.
     const handlePlayRandomDate = useCallback(() => {
@@ -865,7 +878,7 @@ export function useGameController() {
         // The mode of this game: what the board has, and which screens the mode offers
         modeDefinition,
         modeConfig: clientMode,
-        goalSentence: mode === "hard" ? HARD_GOAL_SENTENCE : GOAL_SENTENCE,
+        goalSentence: clientMode.goalSentence,
 
         // User state
         user,
@@ -908,6 +921,7 @@ export function useGameController() {
         handlePlayRandomDate,
         offeredPuzzle,
         handlePlayOtherMode,
+        handleTryOtherMode,
         handleReset,
         handlePieceSelect,
         handleCellClick,

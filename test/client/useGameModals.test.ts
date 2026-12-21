@@ -6,6 +6,13 @@ import { useGameModals } from "../../src/client/layouts/common/useGameModals";
 import type { UserSettings } from "../../src/common/restTypes";
 import { DAYS_IN_MONTH } from "../../src/common/consts";
 import type { Puzzle } from "../../src/common/puzzle";
+import { forgetHardIntroFlagAtLoad, HARD_INTRO_KEY } from "../../src/client/hooks/hardIntroFlag";
+
+// The announcement of the hard mode has its own tests. Here it stays out of the way.
+beforeEach(() => {
+    forgetHardIntroFlagAtLoad();
+    localStorage.setItem(HARD_INTRO_KEY, "seen");
+});
 
 const user = { id: "u1", isAdmin: false };
 
@@ -21,6 +28,7 @@ const renderModals = (settings: UserSettings, options: { completedDates?: Puzzle
         currentDate: { mode: "normal", month: 5, day: 10 },
         settings,
         onTokenIntroSeen,
+        onHardIntroSeen: jest.fn(),
         savingPaused: options.savingPaused ?? false,
         sentSolves: options.sentSolves ?? NO_DATES,
         isSavingNoticeOpen: options.isSavingNoticeOpen ?? false
@@ -122,7 +130,7 @@ describe("useGameModals after a solve", () => {
 
     const renderFlow = (completedDates: Puzzle[] = []) => renderHook(
         (props: { completedDates: Puzzle[]; currentDate: Puzzle }) => useGameModals({
-            user, userLoading: false, settings, onTokenIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false, ...props
+            user, userLoading: false, settings, onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false, ...props
         }),
         { initialProps: { completedDates, currentDate: JUN_10 } }
     );
@@ -259,7 +267,7 @@ describe("useGameModals in the hard mode", () => {
 
     const renderHard = (completedDates: Puzzle[] = []) => renderHook(() => useGameModals({
         user, userLoading: false, completedDates, currentDate: TODAY, settings: { tokenIntroSeen: true },
-        onTokenIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
+        onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
     }));
 
     it("offers yesterday, with its weekday, after a solve", () => {
@@ -303,5 +311,56 @@ describe("useGameModals in the hard mode", () => {
         });
         act(() => result.current.modals.stats.close());
         expect(result.current.modals.yearComplete.isOpen).toBe(false);
+    });
+});
+
+describe("useGameModals hard mode announcement", () => {
+    beforeEach(() => {
+        jest.useFakeTimers({ now: new Date(2024, 5, 10, 12) });
+        forgetHardIntroFlagAtLoad();
+        localStorage.setItem(HARD_INTRO_KEY, "visited");
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    const settings = { tokenIntroSeen: true };
+    const renderAnnouncement = (completedDates: Puzzle[] = []) => renderHook(() => useGameModals({
+        user, userLoading: false, completedDates, currentDate: { mode: "normal", month: 5, day: 10 }, settings,
+        onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
+    }));
+
+    it("opens on the second visit", () => {
+        const { result } = renderAnnouncement();
+        expect(result.current.modals.hardIntro.isOpen).toBe(true);
+    });
+
+    it("waits while another dialog is open, then shows", () => {
+        const { result } = renderAnnouncement();
+        act(() => result.current.modals.help.open());
+        expect(result.current.modals.hardIntro.isOpen).toBe(false);
+
+        act(() => result.current.modals.help.close());
+        expect(result.current.modals.hardIntro.isOpen).toBe(true);
+    });
+
+    it("waits for the saving notice", () => {
+        const { result } = renderHook(() => useGameModals({
+            user, userLoading: false, completedDates: [], currentDate: { mode: "normal", month: 5, day: 10 }, settings,
+            onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: true
+        }));
+        expect(result.current.modals.hardIntro.isOpen).toBe(false);
+    });
+
+    it("goes before the solved notice, which then opens after the announcement closes", () => {
+        const { result } = renderAnnouncement([{ mode: "normal", month: 5, day: 10 }]);
+        expect(result.current.modals.hardIntro.isOpen).toBe(true);
+        expect(result.current.modals.solvedNotice.isOpen).toBe(false);
+
+        act(() => result.current.modals.hardIntro.close());
+
+        expect(result.current.modals.hardIntro.isOpen).toBe(false);
+        expect(result.current.modals.solvedNotice.isOpen).toBe(true);
     });
 });

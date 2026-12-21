@@ -172,6 +172,8 @@ export interface LogRequest {
 export interface UserSettings {
     tokenIntroSeen?: boolean;
     skipTokenConfirm?: boolean;
+    /** The player closed the announcement of the hard mode. */
+    hardIntroSeen?: boolean;
 }
 
 // PATCH /api/user/settings — body is a partial UserSettings

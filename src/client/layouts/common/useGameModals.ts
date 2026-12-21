@@ -3,6 +3,7 @@ import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle"
 import { clientModeOf } from "../../modes/clientModes";
 import type { User } from "../../context/UserContext";
 import type { UserSettings } from "../../../common/restTypes";
+import { useHardIntro } from "./useHardIntro";
 
 /** What a solve shows in the stats dialog. Without a next puzzle, every puzzle is solved. */
 export interface SolveResult {
@@ -23,6 +24,7 @@ export function useGameModals({
     currentDate,
     settings,
     onTokenIntroSeen,
+    onHardIntroSeen,
     savingPaused,
     sentSolves,
     isSavingNoticeOpen
@@ -33,6 +35,7 @@ export function useGameModals({
     currentDate: Puzzle;
     settings: UserSettings;
     onTokenIntroSeen: () => void;
+    onHardIntroSeen: () => void;
     savingPaused: boolean;
     sentSolves: Puzzle[];
     isSavingNoticeOpen: boolean;
@@ -142,6 +145,18 @@ export function useGameModals({
         || isYearCompleteOpen || isTokenConfirmOpen;
     const isTokenIntroOpen = isTokenIntroRequested && !isAnyOtherModalOpen;
 
+    // The announcement of the hard mode waits for every other dialog, so it never stacks on one.
+    // The solved notice and the saving notice wait for it in turn.
+    const hardIntro = useHardIntro({
+        user,
+        userLoading,
+        settings,
+        savingPaused,
+        offersHardMode: clientModeOf(currentDate).offersMode !== null,
+        onSeen: onHardIntroSeen
+    });
+    const isHardIntroOpen = hardIntro.isRequested && !isAnyOtherModalOpen && !isTokenIntroOpen && !isSavingNoticeOpen;
+
     const closeTokenIntro = useCallback(() => {
         setIsTokenIntroRequested(false);
         if (!settings.tokenIntroSeen) {
@@ -188,7 +203,7 @@ export function useGameModals({
             solvedNotice: {
                 // It waits for any dialog and for a saving notice, which takes the same place,
                 // so its time doesn't run out unseen behind one.
-                isOpen: isSolvedNoticeRequested && !isAnyOtherModalOpen && !isTokenIntroOpen && !isSavingNoticeOpen,
+                isOpen: isSolvedNoticeRequested && !isAnyOtherModalOpen && !isTokenIntroOpen && !isHardIntroOpen && !isSavingNoticeOpen,
                 nextDate: solvedNoticeNextDate,
                 close: () => setIsSolvedNoticeRequested(false)
             },
@@ -206,6 +221,10 @@ export function useGameModals({
                 isOpen: isTokenConfirmOpen,
                 open: () => setIsTokenConfirmOpen(true),
                 close: () => setIsTokenConfirmOpen(false)
+            },
+            hardIntro: {
+                isOpen: isHardIntroOpen,
+                close: hardIntro.close
             },
             tokenIntro: {
                 isOpen: isTokenIntroOpen,

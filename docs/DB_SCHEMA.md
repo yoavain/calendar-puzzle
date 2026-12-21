@@ -63,7 +63,7 @@ Stores pre-calculated solutions for each day of the year.
 Stores user information from Google OAuth.
 - `id`: Unique Google ID string.
 - `is_admin`: Flag for administrative access.
-- `settings`: Per-user UI settings (`UserSettings` in `src/common/restTypes.ts`), e.g. `tokenIntroSeen`, `skipTokenConfirm`. Defaults to `{}`.
+- `settings`: Per-user UI settings (`UserSettings` in `src/common/restTypes.ts`), e.g. `tokenIntroSeen`, `skipTokenConfirm`, `hardIntroSeen`. Defaults to `{}`.
 
 ### user_puzzle_stats
 Tracks user progress and statistics for individual puzzles.

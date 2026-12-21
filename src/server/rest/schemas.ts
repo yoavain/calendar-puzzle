@@ -79,11 +79,13 @@ export const userSettingsSchema = {
     additionalProperties: false,
     anyOf: [
         { required: ["tokenIntroSeen"] },
-        { required: ["skipTokenConfirm"] }
+        { required: ["skipTokenConfirm"] },
+        { required: ["hardIntroSeen"] }
     ],
     properties: {
         tokenIntroSeen: { type: "boolean" },
-        skipTokenConfirm: { type: "boolean" }
+        skipTokenConfirm: { type: "boolean" },
+        hardIntroSeen: { type: "boolean" }
     }
 };
 

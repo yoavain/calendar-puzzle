@@ -17,6 +17,8 @@ interface SessionData {
 Each mode keeps its own saved game. LocalStorage keys: `calendar-puzzle-session` (normal) and `calendar-puzzle-session-hard` (hard).
 A saved game from before the modes has no `mode` field. The key tells its mode, so it still loads.
 The chosen mode is stored under `calendar-puzzle-mode`.
+The hard mode announcement keeps its state under `calendar-puzzle-hard-intro`: `visited` after a first visit, `seen` once it was closed.
+This page load keeps the value that it found, so a second copy of the app on the page or a rotation does not read its own write.
 
 Saves that the server has not confirmed use the same split: `calendar-puzzle-pending-saves` and `calendar-puzzle-pending-saves-hard`.
 A hard solve keeps the device date (`solvedOn`) that it had at the solve, so a late send keeps the streak day.

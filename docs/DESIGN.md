@@ -110,7 +110,7 @@ Design a relational schema to track users and their puzzle completion history.
 > - `PUT /api/hint` takes `{ month, day, hintNumber }` (1–7) and returns `{ pieces, tokenBalance }`: every hint so far, in a fixed order per date, plus the new balance. Hint #1 is free; each later hint costs one token. A `hintNumber` the user already has is a free replay. Refusals are `409` with `{ error, code, tokenBalance }`, `code` one of `STALE_HINT_NUMBER`, `ALREADY_SOLVED`, `NO_TOKENS`.
 > - `GET /api/hint/:date/state` returns `{ pieces }`: every hint used for the date.
 > - The balance is derived, never stored: solved dates minus every hint after the first on each date (`src/common/hintTokens.ts`). `POST /api/stats/complete` returns `tokenGranted: true` only for the first solve of a date. `GET /api/auth/me` returns `tokenBalance` and `settings`.
-> - `PATCH /api/user/settings` stores the per-user `tokenIntroSeen` and `skipTokenConfirm` flags.
+> - `PATCH /api/user/settings` stores the per-user `tokenIntroSeen`, `skipTokenConfirm` and `hardIntroSeen` flags.
 
 Move the puzzle solver to the server and expose it through authenticated endpoints.
 
@@ -289,7 +289,7 @@ Persist game state locally for all players (logged in or not) to prevent progres
 
 **Low-level design:**
 
-**Storage key:** `calendar-puzzle-session`
+**Storage key:** `calendar-puzzle-session` for the normal mode. The hard mode and the other keys are in [SAVED_GAME.md](SAVED_GAME.md).
 
 **Implemented data structure** (see `src/client/hooks/useGameSession.ts`):
 ```typescript
@@ -401,6 +401,11 @@ All player-facing strings live in `src/client/copy/hintTokenCopy.ts`.
   (`users.settings.skipTokenConfirm`). The user menu then offers "Ask before spending a token", which clears the flag.
 - **Intro dialog**: shown once per player (`users.settings.tokenIntroSeen`), only when no other dialog is
   open. The user menu reopens it.
+- **Hard mode announcement** (`HardIntroDialog.tsx`, rules in `useHardIntro.ts`): shown once per player, from the
+  second visit of a browser on. A first visit never shows it. A signed-in player sees it when the browser flag
+  and `users.settings.hardIntroSeen` are both unset, and after the token introduction. Either one set keeps it closed.
+  It waits for every other dialog, and the solved notice waits for it. It does not show in a frame on another site
+  or in the hard mode. Closing it by any means sets both flags. **Try Hard** also switches to the hard mode.
 - **Token flight** (`TokenFlight.tsx`): on a first solve, a 26px coin pops at the board center (scale 0 to
   1.2 in the first 18%) and flies straight to the balance (`[data-token-target]`), ending at scale 0.6.
   It takes 850 ms, `ease-in-out`. The balance count then pulses (scale 1.4, 320 ms). With reduced motion,
