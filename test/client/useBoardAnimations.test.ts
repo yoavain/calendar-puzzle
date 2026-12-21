@@ -49,7 +49,7 @@ describe("useBoardAnimations", () => {
 
     it("starts with nothing landing and no celebration", () => {
         const { result } = renderHook(() => useBoardAnimations(pool, false));
-        expect(result.current).toEqual({ landingPieceId: null, celebrating: false });
+        expect(result.current).toEqual({ landingPieceId: null, celebrating: false, finale: false });
     });
 
     it("marks the piece that was just placed", () => {
@@ -68,6 +68,24 @@ describe("useBoardAnimations", () => {
         expect(result.current.celebrating).toBe(true);
         rerender({ solved: false });
         expect(result.current.celebrating).toBe(false);
+    });
+
+    it("plays the finale when one placed piece solves the board", () => {
+        const { result, rerender } = renderHook(({ pieces, solved }) => useBoardAnimations(pieces, solved), {
+            initialProps: { pieces: pool, solved: false }
+        });
+        rerender({ pieces: place(pool, 5, { position: { x: 2, y: 3 } }), solved: true });
+        expect(result.current.finale).toBe(true);
+    });
+
+    it("plays no finale when a solved board arrives whole, as on a change of date", () => {
+        const { result, rerender } = renderHook(({ pieces, solved }) => useBoardAnimations(pieces, solved), {
+            initialProps: { pieces: pool, solved: false }
+        });
+        const solvedBoard = place(place(pool, 1, { position: { x: 0, y: 0 } }), 2, { position: { x: 3, y: 3 } });
+        rerender({ pieces: solvedBoard, solved: true });
+        expect(result.current.celebrating).toBe(true);
+        expect(result.current.finale).toBe(false);
     });
 
     it("does not celebrate a board that loads already solved", () => {

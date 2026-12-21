@@ -57,6 +57,7 @@ import {
     toolbarInfoSx,
     toolbarResetSx,
     GameTitle,
+    WordmarkWord,
     PiecesContainer,
     PiecePoolWrapper,
     BASELINE_HEIGHT,
@@ -253,8 +254,8 @@ export const DesktopLayout: React.FC = () => {
                             component="h1" 
                             align="center" 
                         >
-                            <img src={calendarImg} alt="Calendar" />
-                            <img src={puzzleImg} alt="Puzzle" />
+                            <WordmarkWord role="img" aria-label="Calendar" src={calendarImg} ratio={680 / 141} />
+                            <WordmarkWord role="img" aria-label="Puzzle" src={puzzleImg} ratio={515 / 141} />
                         </GameTitle>
 
                         {/* Progress Bar */}

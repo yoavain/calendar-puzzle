@@ -14,6 +14,7 @@ const TILE_SIZE = 256;
 const GRAIN_CONTRAST = 0.5;
 const GRAIN_VAR_H = "--wood-grain-h";
 const GRAIN_VAR_V = "--wood-grain-v";
+const FELT_VAR = "--felt-noise";
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const mod = (n: number, m: number): number => ((n % m) + m) % m;
@@ -64,7 +65,19 @@ export const grainTileLevels = (alongX: boolean): Uint8Array => {
     return levels;
 };
 
-const drawGrain = (alongX: boolean): string => {
+/** The grayscale cloth tile of the felt surfaces, as one level (0 to 255) for each pixel. */
+const feltTileLevels = (): Uint8Array => {
+    const levels = new Uint8Array(TILE_SIZE * TILE_SIZE);
+    for (let y = 0; y < TILE_SIZE; y++) {
+        for (let x = 0; x < TILE_SIZE; x++) {
+            const value = 0.5 + (noise(x / 2, y / 2, 128, 128, 5) - 0.5) * 0.28 + (hash(x, y, 9) - 0.5) * 0.14;
+            levels[y * TILE_SIZE + x] = Math.round(value * 255);
+        }
+    }
+    return levels;
+};
+
+const drawTile = (levels: Uint8Array): string => {
     const canvas = document.createElement("canvas");
     canvas.width = TILE_SIZE;
     canvas.height = TILE_SIZE;
@@ -73,14 +86,14 @@ const drawGrain = (alongX: boolean): string => {
         return "";
     }
     const image = context.createImageData(TILE_SIZE, TILE_SIZE);
-    grainTileLevels(alongX).forEach((level, index) => {
+    levels.forEach((level, index) => {
         image.data.set([level, level, level, 255], index * 4);
     });
     context.putImageData(image, 0, 0);
     return canvas.toDataURL("image/png");
 };
 
-/** Draws the grain tiles and publishes them on the root element. Call once, before the first render. */
+/** Draws the grain and felt tiles and publishes them on the root element. Call once, before the first render. */
 export const installWoodGrain = (): void => {
     if (typeof document === "undefined") {
         return;
@@ -89,16 +102,21 @@ export const installWoodGrain = (): void => {
     if (root.style.getPropertyValue(GRAIN_VAR_H)) {
         return;
     }
-    const horizontal = drawGrain(true);
-    const vertical = drawGrain(false);
-    if (horizontal && vertical) {
+    const horizontal = drawTile(grainTileLevels(true));
+    const vertical = drawTile(grainTileLevels(false));
+    const felt = drawTile(feltTileLevels());
+    if (horizontal && vertical && felt) {
         root.style.setProperty(GRAIN_VAR_H, `url("${horizontal}")`);
         root.style.setProperty(GRAIN_VAR_V, `url("${vertical}")`);
+        root.style.setProperty(FELT_VAR, `url("${felt}")`);
     }
 };
 
 /** The grain layer. It is absent where the tile is not installed, so the surface stays a flat colour. */
 export const woodGrain = (vertical = false): string => `var(${vertical ? GRAIN_VAR_V : GRAIN_VAR_H}, none)`;
+
+/** The cloth layer. Like the grain, it is absent where the tile is not installed. */
+export const feltNoise = (): string => `var(${FELT_VAR}, none)`;
 
 /** Colours of the wooden board and of its tiles. Both themes use the same set: they are physical objects. */
 export interface GameWoodTokens {
@@ -111,6 +129,8 @@ export interface GameWoodTokens {
     tileText: string;
     dateTile: string;
     dateTileText: string;
+    /** Focus, hover and drop marks on the board. Brass in both themes, so it shows on the dark tiles. */
+    accent: string;
 }
 
 export const woodTokens: GameWoodTokens = {
@@ -122,7 +142,8 @@ export const woodTokens: GameWoodTokens = {
     tile: "#2a2723",
     tileText: "#f2e0bd",
     dateTile: "#f6c32c",
-    dateTileText: "#2a1d05"
+    dateTileText: "#2a1d05",
+    accent: "#e8c48a"
 };
 
 /** Which sides of a piece cell touch another cell of the same piece. */

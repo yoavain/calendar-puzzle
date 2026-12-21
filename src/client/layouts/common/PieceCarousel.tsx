@@ -28,7 +28,13 @@ import {
 const MIN_SLIDES_FOR_LOOP = 3;
 
 /** Shared sx for the four piece-control IconButtons (rotate CW/CCW, flip H/V). */
-const controlButtonSx = { border: 1, borderColor: "divider", bgcolor: "background.paper" } as const;
+const controlButtonSx = {
+    // Dark buttons on the felt, the same in both themes
+    bgcolor: "rgba(20,14,10,0.6)",
+    color: "game.wood.tileText",
+    borderRadius: "50%",
+    "&:hover": { bgcolor: "rgba(20,14,10,0.8)" }
+} as const;
 
 /**
  * Embla `watchDrag` callback: yields touch gestures on the active carousel slide's

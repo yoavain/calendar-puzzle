@@ -10,9 +10,11 @@ import { getScaledCellSize } from "../utils/measureUtils";
 import type { InvalidDropCell } from "../layouts/common/useGameController";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
 import { woodNeighbours, woodPieceCellCss } from "../theme/wood";
-import { cellWoodProps, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
+import { cellWoodProps, lockCells, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
+import { LockMark } from "./LockMark";
 import { BoardCell, BoardContainer, BoardRow, StyledCellText, winSweepDelay } from "./Board.styled";
 import { BoardRecess } from "./BoardRecess";
+import { BoardFinale } from "./BoardFinale";
 
 interface BoardProps {
     board: BoardType;
@@ -48,7 +50,7 @@ export const Board = React.memo<BoardProps>(({
 }) => {
     const theme = useTheme();
     const revealDelay = useRevealDelay(REVEAL_STAGGER_MS);
-    const { landingPieceId, celebrating } = useBoardAnimations(pieces, isSolved);
+    const { landingPieceId, celebrating, finale } = useBoardAnimations(pieces, isSolved);
     const [dragOverCell, setDragOverCell] = useState<{ x: number; y: number } | null>(null);
     // Store the anchor offset (in piece coordinates) set during handleDragStart.
     // getData() is unavailable during dragover in HTML5 DnD, so we persist the
@@ -255,6 +257,7 @@ export const Board = React.memo<BoardProps>(({
 
     // The placed piece on each cell
     const pieceGrid = usePieceGrid(board, pieces);
+    const locks = lockCells(pieces, solutionRevealed);
 
     // Function to check if a cell is part of a placed piece
     const getPieceAtCell = useCallback((x: number, y: number): PieceType | undefined => pieceGrid[y]?.[x], [pieceGrid]);
@@ -418,6 +421,7 @@ export const Board = React.memo<BoardProps>(({
             data-testid="board"
         >
             <BoardRecess board={board} />
+            {finale && !solutionRevealed && <BoardFinale board={board} />}
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => {
@@ -488,6 +492,7 @@ export const Board = React.memo<BoardProps>(({
                                     <StyledCellText>{cell.content.toUpperCase()}</StyledCellText>
                                 )}
                                 {!piece && !isStyledCell && cell.content}
+                                {locks.has(`${x},${y}`) && <LockMark />}
                             </BoardCell>
                         );
                     })}

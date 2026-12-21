@@ -412,11 +412,13 @@ All player-facing strings live in `src/client/copy/hintTokenCopy.ts`.
   or with no visible target, the token lands at once.
 - **Balance during the flight**: the token counts in the balance from the grant. The shown balance holds it
   back until the landing.
-- **Post-solve timing**: the win sweep runs 0 to about 1020 ms and confetti fires at 400 ms. The flight
-  starts no earlier than 1050 ms. When a token is expected, the stats dialog waits for the server to answer
-  the save. With a token it opens 250 ms after the landing (3000 ms if a granted token never lands).
-  Without one it opens at 1500 ms, or at the answer if that comes later. A failed save opens no dialog.
-  When no token is expected, stats opens at 1500 ms. That dialog names the solved date and offers the next
+- **Post-solve timing**: the win sweep runs 0 to about 1020 ms. The finale (`BoardFinale.tsx`) runs over it
+  and ends at 3000 ms. Confetti, shaped like the pieces, fires at 1500 ms. The flight starts no earlier than
+  2600 ms. When a token is expected, the stats dialog waits for the server to answer the save. With a token
+  it opens 250 ms after the landing (4500 ms if a granted token never lands). Without one it opens at
+  3000 ms, or at the answer if that comes later. A failed save opens no dialog. When no token is expected,
+  stats opens at 3000 ms. With reduced motion there is no finale: plain confetti fires at 400 ms, the flight
+  starts from 1050 ms, stats opens at 1500 ms, and the fallback is 3000 ms. That dialog names the solved date and offers the next
   unsolved one.
 - **Today already solved**: on load, a notice offers the next unsolved date, without blocking the board.
   It waits for any open dialog, gives way to a hint error, and closes after 8 s or on a date change.

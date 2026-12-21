@@ -63,7 +63,7 @@ export const HardIntroDialog: React.FC<HardIntroDialogProps> = ({ open, onTry, o
 
     return (
         <BaseDialog open={open} onClose={onClose} aria-labelledby="hard-intro-title" aria-describedby="hard-intro-description">
-            <DialogTitle id="hard-intro-title" sx={{ fontWeight: "bold" }}>{HARD_INTRO_COPY.title}</DialogTitle>
+            <DialogTitle id="hard-intro-title">{HARD_INTRO_COPY.title}</DialogTitle>
             <DialogContent>
                 <IntroLayout>
                     <Typography id="hard-intro-description" variant="body1" sx={{ gridArea: "intro" }}>{HARD_INTRO_COPY.intro}</Typography>

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import type confetti from "canvas-confetti";
 import type { DragItem, GameState, Piece as PieceType, Position } from "../../../common/types";
 import { isDragItem } from "../../../common/types";
-import type { PieceId } from "../../../common/pieceData";
+import { getPieceShape, type PieceId } from "../../../common/pieceData";
+import { getPieceColor } from "../../utils/pieceColors";
+import { prefersReducedMotion } from "../../utils/motion";
 import type { Mode } from "../../../common/modes/types";
 import { MODES, modeOf } from "../../../common/modes/index";
 import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
@@ -54,8 +56,38 @@ const getInitialGameState = (mode: Mode, startPuzzle: Puzzle | null): { state: G
 // The first placement starts the download. The win then fires without a wait.
 const loadConfetti = () => import("canvas-confetti");
 
-const fireConfetti = async () => {
+type Confetti = typeof confetti;
+
+/** One confetti shape for each piece of the puzzle, in the colour of the piece, and a gold share of all shapes. */
+const firePieceConfetti = (confettiFn: Confetti, pieceIds: readonly PieceId[]) => {
+    const perPiece = Math.floor(160 / pieceIds.length);
+    const burst = (particleCount: number, shapes: confetti.Shape[], colors: string[]) => {
+        confettiFn({ origin: { y: 0.7 }, zIndex: 2000, spread: 110, startVelocity: 48, scalar: 2.4, particleCount, shapes, colors })
+            ?.catch(() => {});
+    };
+    const allShapes = pieceIds.map(id => {
+        // One square for each cell, with a thin gap
+        const path = getPieceShape(id)
+            .flatMap((row, y) => row.map((filled, x) => (filled ? `M${x * 10} ${y * 10}h9v9h-9z` : "")))
+            .join("");
+        const shape = confettiFn.shapeFromPath({ path });
+        burst(perPiece, [shape], [getPieceColor(id)]);
+        return shape;
+    });
+    burst(40, allShapes, ["#ffd700", "#ffe9a8"]);
+};
+
+const fireConfetti = async (pieceIds: readonly PieceId[]) => {
     const { default: confetti } = await loadConfetti();
+    if (!prefersReducedMotion()) {
+        try {
+            firePieceConfetti(confetti, pieceIds);
+            return;
+        }
+        catch {
+            // A browser without custom shapes gets the plain confetti
+        }
+    }
     const count = 400;
     const defaults = { origin: { y: 0.7 }, zIndex: 2000, scalar: 1.4 };
     const fire = (particleRatio: number, opts: confetti.Options) => {
@@ -69,10 +101,24 @@ const fireConfetti = async () => {
 };
 
 // Post-solve timing: docs/DESIGN.md, Hint Tokens
-const STATS_DELAY_MS = 1500; // earliest stats dialog after a solve that earns no token
-const TOKEN_FLIGHT_EARLIEST_MS = 1050; // the flight waits for the win sweep
 const STATS_AFTER_LANDING_MS = 250; // stats dialog after the token lands
-const STATS_SAFETY_MS = 3000; // stats dialog if a granted token never lands
+
+interface SolveTiming {
+    confettiMs: number;
+    /** The token flight waits for the board to finish. */
+    flightEarliestMs: number;
+    /** Earliest stats dialog after a solve that earns no token. */
+    statsDelayMs: number;
+    /** Stats dialog if a granted token never lands. */
+    statsSafetyMs: number;
+}
+
+/** The board plays the win sweep and then the finale (`BoardFinale`). */
+const FINALE_TIMING: SolveTiming = { confettiMs: 1500, flightEarliestMs: 2600, statsDelayMs: 3000, statsSafetyMs: 4500 };
+/** With reduced motion there is no finale, so nothing waits for it. */
+const QUIET_TIMING: SolveTiming = { confettiMs: 400, flightEarliestMs: 1050, statsDelayMs: 1500, statsSafetyMs: 3000 };
+
+const solveTiming = (): SolveTiming => (prefersReducedMotion() ? QUIET_TIMING : FINALE_TIMING);
 
 /** The player-facing text for a known hint failure, or "" to fall back to the raw message. */
 const hintErrorCopy = (error: unknown): string => {
@@ -385,19 +431,19 @@ export function useGameController() {
                 window.clearTimeout(confettiTimeoutRef.current);
             }
             confettiTimeoutRef.current = window.setTimeout(() => {
-                fireConfetti().catch(() => {});
+                fireConfetti(modeOf(gameState.currentDate).pieceIds).catch(() => {});
                 confettiTimeoutRef.current = null;
-            }, 400);
+            }, solveTiming().confettiMs);
             // Automatically show stats on completion after a short delay. A first
             // solve earns a token: then stats waits for the token flight to land.
             if (user && !savingPaused) {
                 const expectsToken = !completedDates.some(done => isSamePuzzle(done, gameState.currentDate));
                 statsAfterFlightRef.current = expectsToken;
-                setTokenFlightNotBefore(Date.now() + TOKEN_FLIGHT_EARLIEST_MS);
+                setTokenFlightNotBefore(Date.now() + solveTiming().flightEarliestMs);
                 solvedAtRef.current = Date.now();
                 // A solve that gets sent has no timer yet: a failed save must not end up behind the dialog
                 if (!expectsToken) {
-                    scheduleStatsOpen(STATS_DELAY_MS);
+                    scheduleStatsOpen(solveTiming().statsDelayMs);
                 }
                 else if (statsAutoOpenTimeoutRef.current !== null) {
                     window.clearTimeout(statsAutoOpenTimeoutRef.current);
@@ -780,7 +826,7 @@ export function useGameController() {
         setPendingTokenFlights(n => n + 1);
         if (statsAfterFlightRef.current) {
             // The landing opens stats; this only covers a flight that never lands
-            scheduleStatsOpen(STATS_SAFETY_MS);
+            scheduleStatsOpen(solveTiming().statsSafetyMs);
         }
     }, [adjustTokenBalance, scheduleStatsOpen]);
 
@@ -803,7 +849,7 @@ export function useGameController() {
             return;
         }
         statsAfterFlightRef.current = false;
-        scheduleStatsOpen(Math.max(solvedAtRef.current + STATS_DELAY_MS - Date.now(), 0));
+        scheduleStatsOpen(Math.max(solvedAtRef.current + solveTiming().statsDelayMs - Date.now(), 0));
     }, [scheduleStatsOpen]);
 
     // The paused notice replaces a hint error that the outage caused, and takes the same place on screen
@@ -828,6 +874,14 @@ export function useGameController() {
         onSolveWithoutToken: handleSolveWithoutToken,
         onSignInNeeded: handleSignInNeeded
     });
+
+    // A board that stops being solved before the confetti starts takes the confetti with it
+    useEffect(() => {
+        if (!gameState.isSolved && confettiTimeoutRef.current !== null) {
+            window.clearTimeout(confettiTimeoutRef.current);
+            confettiTimeoutRef.current = null;
+        }
+    }, [gameState.isSolved]);
 
     useEffect(() => () => {
         if (confettiTimeoutRef.current !== null) {

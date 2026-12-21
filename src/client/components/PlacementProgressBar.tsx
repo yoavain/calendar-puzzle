@@ -45,10 +45,12 @@ export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ orde
                 aria-valuenow={percentage}
                 aria-valuetext={`${order.length} of ${total} pieces placed`}
             >
-                {order.map(id => (
+                {order.map((id, slot) => (
                     <Segment
                         key={id}
                         pieceColor={getPieceColor(id)}
+                        pieceId={id}
+                        grainSlot={slot}
                         data-segment-piece-id={id}
                         style={{ "--segment-delay": `${delays.get(id) ?? 0}ms`, "--segment-count": total } as React.CSSProperties}
                     />

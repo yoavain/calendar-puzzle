@@ -65,7 +65,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose }) => {
     return (
         <>
             <BaseDialog open={open} onClose={onClose}>
-                <DialogTitle sx={{ m: 0, p: 2, textAlign: "center", fontWeight: "bold" }}>
+                <DialogTitle>
                     Share
                 </DialogTitle>
                 <DialogContent>

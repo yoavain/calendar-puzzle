@@ -84,7 +84,7 @@ describe("useGameController solve detection", () => {
         act(() => result.current.handleCellClick(lastPiece.position!));
         // The confetti library loads on demand, so the call lands after the dynamic import settles.
         await act(async () => {
-            jest.advanceTimersByTime(400);
+            jest.advanceTimersByTime(1500);
         });
 
         expect(confetti).toHaveBeenCalled();
@@ -667,14 +667,14 @@ describe("useGameController post-solve timing", () => {
         expect(result.current.tokenBalance).toBe(3);
     });
 
-    it("opens stats at 1500 ms when the date was already solved", async () => {
+    it("opens stats at 3000 ms, after the finale, when the date was already solved", async () => {
         (recordCompletion as jest.Mock).mockResolvedValue({ outcome: "saved", tokenGranted: false });
         const { result } = renderSolvable([{ month: 0, day: 1 }]);
         await act(async () => {}); // let the load-time hint fetch settle
 
         act(() => result.current.handlePieceDrop(lastPiece.position!, { pieceId: lastPiece.id }));
         act(() => {
-            jest.advanceTimersByTime(1500);
+            jest.advanceTimersByTime(3000);
         });
 
         expect(result.current.modals.stats.isOpen).toBe(true);
@@ -689,7 +689,7 @@ describe("useGameController post-solve timing", () => {
             await Promise.resolve();
         });
         act(() => {
-            jest.advanceTimersByTime(2500);
+            jest.advanceTimersByTime(3000);
         });
 
         expect(result.current.modals.stats.isOpen).toBe(true);

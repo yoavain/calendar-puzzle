@@ -53,7 +53,7 @@ export const TokenIntroDialog: React.FC<TokenIntroDialogProps> = ({ open, tokenB
 
     return (
         <BaseDialog open={open} onClose={onClose} aria-describedby="token-intro-description">
-            <DialogTitle sx={{ fontWeight: "bold" }}>{firstView ? copy.title : copy.reopenedTitle}</DialogTitle>
+            <DialogTitle>{firstView ? copy.title : copy.reopenedTitle}</DialogTitle>
             <DialogContent>
                 <Stack id="token-intro-description" spacing={2}>
                     <Steps>

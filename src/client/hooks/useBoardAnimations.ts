@@ -25,11 +25,13 @@ export const findLandedPiece = (prev: Piece[], next: Piece[]): number | null => 
 };
 
 /**
- * Drives the board's two one-shot animations.
+ * Drives the board's one-shot animations.
  *
  * - `landingPieceId`: the piece whose cells play the landing animation.
  * - `celebrating`: true from the moment the board becomes solved in this
  *   mount. A board that loads already solved does not celebrate.
+ * - `finale`: true when the last piece was placed just now. A change of date to
+ *   a solved board changes several pieces at once, so it plays no finale.
  *
  * Both values stay set after their animation ends. The cells keep the
  * finished animation in their `animation` list, which is harmless, and the
@@ -40,6 +42,7 @@ export function useBoardAnimations(pieces: Piece[], isSolved: boolean) {
     const [landingPieceId, setLandingPieceId] = useState<number | null>(null);
     const [prevSolved, setPrevSolved] = useState(isSolved);
     const [celebrating, setCelebrating] = useState(false);
+    const [finale, setFinale] = useState(false);
 
     // Adjust state during render when a prop changes (React's documented
     // alternative to an effect), so the first paint of the new placement
@@ -51,7 +54,9 @@ export function useBoardAnimations(pieces: Piece[], isSolved: boolean) {
     if (isSolved !== prevSolved) {
         setPrevSolved(isSolved);
         setCelebrating(isSolved);
+        // Both values are still the previous ones in this render, so this is the change that solved the board
+        setFinale(isSolved && findLandedPiece(prevPieces, pieces) !== null);
     }
 
-    return { landingPieceId, celebrating };
+    return { landingPieceId, celebrating, finale };
 }

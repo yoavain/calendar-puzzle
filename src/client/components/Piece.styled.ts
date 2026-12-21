@@ -4,6 +4,7 @@ import { keyframes } from "@emotion/react";
 import { getPieceColor } from "../utils/pieceColors";
 import { woodPieceCell, type WoodNeighbours } from "../theme/wood";
 import { PIECE_TRANSFORM_TRANSITION } from "../utils/pieceTransform";
+import { RESTING_PIECE_SHADOW } from "../theme/table";
 
 // Animations
 export const pieceDropIn = keyframes`
@@ -30,7 +31,7 @@ export const PieceWrapper = styled(Box, {
     border: "none",
     margin: 0,
     padding: 0,
-    transition: "box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1), outline 0.2s ease, outline-offset 0.2s ease",
+    transition: "box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), filter 0.25s ease, transform 0.25s cubic-bezier(0.4,0,0.2,1), outline 0.2s ease, outline-offset 0.2s ease",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -53,10 +54,11 @@ export const PieceWrapper = styled(Box, {
 
     // Hover effect for non-placed pieces
     ...(!isPlaced && {
+        filter: RESTING_PIECE_SHADOW,
         "&:hover": {
             cursor: "grab",
-            boxShadow: "0 4px 16px rgba(0,123,255,0.18), 0 2px 8px rgba(0,0,0,0.14)",
-            transform: "translateY(-2px) scale(1.04)",
+            filter: "drop-shadow(0 3px 2px rgba(0,0,0,0.4)) drop-shadow(8px 18px 14px rgba(0,0,0,0.4))",
+            transform: "translateY(-4px) scale(1.04)",
             zIndex: 3
         },
         "&:active": {
@@ -100,15 +102,9 @@ export const PieceGrid = styled("div", {
         borderRadius: theme.game.radius.sm,
         // Prevent sub-pixel gaps between cells during transforms
         backfaceVisibility: "hidden",
-        // Default shadow for depth perception
-        filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.15)) drop-shadow(0 1px 2px rgba(0,0,0,0.1))",
 
         "&:active": {
             cursor: "grabbing"
-        },
-
-        "&:hover": {
-            filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.2)) drop-shadow(0 2px 4px rgba(0,0,0,0.12))"
         }
     };
 });

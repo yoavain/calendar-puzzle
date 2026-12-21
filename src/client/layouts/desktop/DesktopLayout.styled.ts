@@ -4,11 +4,13 @@ import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import { flipFade } from "../../modes/flip.styled";
+import { woodGrain } from "../../theme/wood";
+import { trayBox } from "../../theme/table";
 
 // Scaling constants for desktop layout. The toolbar sits outside the scaled
 // area, so BASELINE_HEIGHT covers only the title, board and pieces.
 export const BASELINE_SIZE = 1200;
-export const BASELINE_HEIGHT = 1252;
+export const BASELINE_HEIGHT = 1264;
 export const MIN_HEIGHT = 800;
 
 /** The piece pool always has two rows. A mode with more pieces has more columns (8 pieces: 4 x 2, 10 pieces: 5 x 2). */
@@ -17,6 +19,8 @@ const POOL_ROWS = 2;
 const POOL_WRAPPER_WIDTH = 250;
 const POOL_GAP = 16;
 const POOL_PADDING = 16;
+/** The wooden rim of the tray. It lies inside the padding, so the pool keeps its size. */
+const POOL_RIM = 14;
 /** The side gutter of the page container. */
 const PAGE_GUTTER = 24;
 
@@ -162,9 +166,50 @@ export const ScaleContainer = styled(Box, {
     };
 });
 
+/** Height of the wordmark in the game title, in px. */
+const WORDMARK_HEIGHT = 48;
+
+/**
+ * One word of the pixel wordmark, cut from stained wood. The image is the mask and the colour; the grain and a
+ * light from the top lie over it. The shadows give the letters thickness, so they sit on the outer element:
+ * a mask on the same element would cut them off. `ratio` is the width of the image over its height.
+ */
+/** The thickness under the letters. On the dark table it is lighter wood with a lit top, so the brown letters show. */
+const WORDMARK_EDGE = {
+    light: "drop-shadow(0 1px 0 #3a2314) drop-shadow(0 1px 0 #3a2314) drop-shadow(0 1px 0 #2a180d) drop-shadow(0 6px 6px rgba(0,0,0,0.35))",
+    dark: [
+        "drop-shadow(0 -1px 0 rgba(255,226,190,0.45))",
+        "drop-shadow(0 1px 0 #8a6440)",
+        "drop-shadow(0 1px 0 #6b4a2e)",
+        "drop-shadow(0 6px 6px rgba(0,0,0,0.55))"
+    ].join(" ")
+};
+
+export const WordmarkWord = styled("span", {
+    shouldForwardProp: (prop) => prop !== "src" && prop !== "ratio"
+})<{ src: string; ratio: number }>(({ theme, src, ratio }) => ({
+    display: "block",
+    width: Math.round(WORDMARK_HEIGHT * ratio),
+    height: WORDMARK_HEIGHT,
+    filter: WORDMARK_EDGE[theme.palette.mode],
+    "&::before": {
+        content: "\"\"",
+        display: "block",
+        width: "100%",
+        height: "100%",
+        backgroundImage: `${woodGrain()}, linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0) 45%, rgba(0,0,0,0.45)), url("${src}")`,
+        backgroundSize: "256px 256px, 100% 100%, 100% 100%",
+        backgroundBlendMode: "soft-light, soft-light, normal",
+        maskImage: `url("${src}")`,
+        maskSize: "100% 100%",
+        WebkitMaskImage: `url("${src}")`,
+        WebkitMaskSize: "100% 100%"
+    }
+}));
+
 /**
  * Game title: the CALENDAR / PUZZLE pixel wordmark from the landing page,
- * set on one line. The images carry the accessible name via their alt text.
+ * set on one line. Each word carries its accessible name.
  */
 export const GameTitle = styled(Typography)(({ theme }) => ({
     marginBottom: theme.spacing(2),
@@ -172,11 +217,6 @@ export const GameTitle = styled(Typography)(({ theme }) => ({
     justifyContent: "center",
     alignItems: "flex-end",
     gap: theme.spacing(1.5),
-    "& img": {
-        height: 36,
-        width: "auto",
-        display: "block"
-    },
     userSelect: "none",
     WebkitUserSelect: "none",
     MozUserSelect: "none",
@@ -194,9 +234,10 @@ export const PiecesContainer = styled(Box, {
     gridTemplateColumns: `repeat(${columns}, 1fr)`,
     gap: theme.spacing(PIECES_CONTAINER_GAP_MULTIPLIER),
     marginTop: theme.spacing(2),
-    padding: theme.spacing(2),
-    backgroundColor: theme.palette.background.paper,
-    borderRadius: theme.game.radius.md,
+    padding: POOL_PADDING - POOL_RIM,
+    ...trayBox(theme.game.table),
+    borderWidth: POOL_RIM,
+    borderRadius: theme.game.radius.board,
     justifyItems: "center",
     maxWidth: getPoolWidth(columns),
     marginLeft: "auto",
@@ -206,8 +247,6 @@ export const PiecesContainer = styled(Box, {
     minHeight: PIECES_CONTAINER_MIN_HEIGHT,
     overflowY: "visible",
     marginBottom: theme.spacing(2),
-    // Ensure symmetric padding at the bottom by adding a specific bottom padding
-    paddingBottom: theme.spacing(2),
     cursor: "default",
     userSelect: "none",
     WebkitUserSelect: "none",
@@ -226,8 +265,6 @@ export const PiecesContainer = styled(Box, {
 export const PiecePoolWrapper = styled(Box)(({ theme }) => ({
     position: "relative",
     padding: theme.spacing(1),
-    backgroundColor: theme.palette.background.default,
-    borderRadius: theme.game.radius.md,
     width: `calc(${theme.game.cellSizePx} * 5)`,
     height: `calc(${theme.game.cellSizePx} * 6)`,
     display: "flex",
