@@ -67,7 +67,8 @@ export function isDragItem(obj: unknown): obj is DragItem {
     return (
         (typeof obj === "object") &&
         (obj !== null) &&
-        (Object.keys(PIECE_DATA).includes(String((obj as DragItem).pieceId)))
+        (typeof (obj as DragItem).pieceId === "number") &&
+        ((obj as DragItem).pieceId in PIECE_DATA)
     );
 }
 

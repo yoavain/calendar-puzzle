@@ -3,15 +3,16 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import type { SxProps, Theme } from "@mui/material/styles";
 import type { Puzzle } from "../../common/puzzle";
-import { CLIENT_MODES, MODE_LIST } from "./clientModes";
+import { MODE_LIST } from "./clientModes";
 import { useMode } from "./ModeContext";
+import { puzzleForSwitch } from "./switchPuzzle";
 
 /** Height of the switch row on a phone. The board area gives this height up. */
 export const MODE_SWITCH_ROW_HEIGHT = 36;
 
 /**
  * Chooses between the normal and the hard puzzle. The layout restarts with the mode that is chosen.
- * The new mode opens the same month and day. A hard puzzle takes the weekday of the latest time that the date occurred.
+ * The new mode opens the same month and day, see `puzzleForSwitch`.
  * Each mode keeps its own saved board, and it comes back when the board is for the puzzle that opens.
  */
 export const ModeSwitch: React.FC<{ currentDate: Puzzle; sx?: SxProps<Theme> }> = ({ currentDate, sx }) => {
@@ -26,7 +27,7 @@ export const ModeSwitch: React.FC<{ currentDate: Puzzle; sx?: SxProps<Theme> }> 
             // A tap on the chosen mode gives null: it stays chosen
             onChange={(_, next: typeof mode | null) => {
                 if (next !== null) {
-                    setMode(next, CLIENT_MODES[next].puzzleOnDate(currentDate, new Date()));
+                    setMode(next, puzzleForSwitch(next, currentDate, new Date()));
                 }
             }}
             role="radiogroup"

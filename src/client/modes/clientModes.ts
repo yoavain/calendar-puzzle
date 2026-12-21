@@ -55,6 +55,12 @@ export interface ClientMode {
     hasYearScreens: boolean;
     /** The mode that the solved notice offers for today's puzzle, or null. */
     offersMode: Mode | null;
+    /** The weekday that names a puzzle of this mode, 0-6 with Sunday as 0. Null when the mode has no weekdays. */
+    weekdayOf: (puzzle: Puzzle) => number | null;
+    /** The puzzle of a date and a weekday. A mode without weekdays ignores the weekday. */
+    puzzleWith: (date: PuzzleDate, weekday: number) => Puzzle;
+    /** The puzzle in the fields of a stored board or save. Null when a field is missing. */
+    readPuzzle: (stored: Record<string, unknown> | undefined) => Puzzle | null;
     /** The puzzle that a calendar date opens in this mode. */
     puzzleOnDate: (date: PuzzleDate, now: Date) => Puzzle;
     /** The most recent puzzle before `from` that is not solved. Null when every puzzle is solved. */
@@ -65,6 +71,8 @@ export interface ClientMode {
 
 const hardOnly = (puzzles: readonly Puzzle[]): HardPuzzle[] =>
     puzzles.filter((puzzle): puzzle is HardPuzzle => puzzle.mode === "hard");
+
+const isNumber = (value: unknown): value is number => typeof value === "number";
 
 // The normal keys are the ones that stored boards and saves already use. They never change.
 export const CLIENT_MODES: Readonly<Record<Mode, ClientMode>> = {
@@ -88,6 +96,12 @@ export const CLIENT_MODES: Readonly<Record<Mode, ClientMode>> = {
         hasWeekdays: false,
         hasYearScreens: true,
         offersMode: "hard",
+        weekdayOf: () => null,
+        puzzleWith: ({ month, day }) => ({ mode: "normal", month, day }),
+        readPuzzle: stored => {
+            const { month, day } = stored ?? {};
+            return isNumber(month) && isNumber(day) ? { mode: "normal", month, day } : null;
+        },
         // Only the month and day: the date may be a puzzle of another mode, which carries its own mode and weekday
         puzzleOnDate: ({ month, day }) => ({ mode: "normal", month, day }),
         nextUnsolved: (solved, from) => {
@@ -117,6 +131,12 @@ export const CLIENT_MODES: Readonly<Record<Mode, ClientMode>> = {
         hasWeekdays: true,
         hasYearScreens: false,
         offersMode: null,
+        weekdayOf: puzzle => (puzzle.mode === "hard" ? puzzle.weekday : null),
+        puzzleWith: ({ month, day }, weekday) => ({ mode: "hard", month, day, weekday }),
+        readPuzzle: stored => {
+            const { month, day, weekday } = stored ?? {};
+            return isNumber(month) && isNumber(day) && isNumber(weekday) ? { mode: "hard", month, day, weekday } : null;
+        },
         puzzleOnDate: (date, now) => hardPuzzleOf(date, now),
         nextUnsolved: (solved, _from, now) => findLastUnsolvedHardPuzzle(hardOnly(solved), now),
         streaks: (_solved, streakDays, now) => calculateHardStreaks(streakDays, now)

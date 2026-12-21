@@ -19,6 +19,7 @@ import { logToServer } from "../../service/logService";
 import { useUser } from "../../context/UserContext";
 import { useMode } from "../../modes/ModeContext";
 import { CLIENT_MODES } from "../../modes/clientModes";
+import { puzzleForSwitch } from "../../modes/switchPuzzle";
 import { debugLogger } from "../../utils/debugLogger";
 import { useGameModals } from "./useGameModals";
 import { useServerSync } from "./useServerSync";
@@ -89,7 +90,7 @@ const hintErrorCopy = (error: unknown): string => {
  * This is the main controller for the game logic, independent of layout.
  */
 export function useGameController() {
-    const { mode, startPuzzle, setMode, clearStartPuzzle } = useMode();
+    const { mode, startPuzzle, setMode, checkedToday, clearStartPuzzle } = useMode();
     const clientMode = CLIENT_MODES[mode];
     const modeDefinition = MODES[mode];
 
@@ -190,7 +191,8 @@ export function useGameController() {
         onHardIntroSeen: markHardIntroSeen,
         savingPaused,
         sentSolves,
-        isSavingNoticeOpen: savingNotice !== null
+        isSavingNoticeOpen: savingNotice !== null,
+        checkedToday
     });
 
     // Post-solve: when stats should wait for the token flight, and when the flight may start
@@ -304,7 +306,8 @@ export function useGameController() {
 
     // Format current date as DD/MM, and add the weekday of a hard puzzle
     const dayAndMonth = `${String(gameState.currentDate.day).padStart(2, "0")}/${String(gameState.currentDate.month + 1).padStart(2, "0")}`;
-    const formattedDate = gameState.currentDate.mode === "hard" ? `${dayAndMonth} ${WEEKDAYS[gameState.currentDate.weekday]}` : dayAndMonth;
+    const weekday = clientMode.weekdayOf(gameState.currentDate);
+    const formattedDate = weekday === null ? dayAndMonth : `${dayAndMonth} ${WEEKDAYS[weekday]}`;
 
     // === HANDLERS ===
 
@@ -735,7 +738,7 @@ export function useGameController() {
     const handleTryOtherMode = useCallback(() => {
         closeHardIntro();
         if (clientMode.offersMode) {
-            setMode(clientMode.offersMode, CLIENT_MODES[clientMode.offersMode].puzzleOnDate(gameState.currentDate, new Date()));
+            setMode(clientMode.offersMode, puzzleForSwitch(clientMode.offersMode, gameState.currentDate, new Date()));
         }
     }, [closeHardIntro, clientMode.offersMode, gameState.currentDate, setMode]);
 

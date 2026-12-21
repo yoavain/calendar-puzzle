@@ -17,7 +17,7 @@ import type { PuzzleDate } from "../../common/types";
 import { DAYS_IN_MONTH, MONTHS, TOTAL_DATES, WEEKDAYS } from "../../common/consts";
 import { MODES } from "../../common/modes/index";
 import { latestWeekdayOf } from "../../common/progress/hard";
-import { isSamePuzzle, puzzleOfDate } from "../../common/puzzle";
+import { isSamePuzzle } from "../../common/puzzle";
 import type { Puzzle } from "../../common/puzzle";
 import { CLIENT_MODES } from "../modes/clientModes";
 import { WeekdayRow } from "../modes/hard/WeekdayRow";
@@ -46,7 +46,8 @@ const DAY_GRID_CELLS = 35;
 const formatDate = (puzzle: Puzzle): string => {
     const day = String(puzzle.day).padStart(2, "0");
     const month = String(puzzle.month + 1).padStart(2, "0");
-    return puzzle.mode === "hard" ? `${WEEKDAYS[puzzle.weekday]} ${day}/${month}` : `${day}/${month}`;
+    const weekday = CLIENT_MODES[puzzle.mode].weekdayOf(puzzle);
+    return weekday === null ? `${day}/${month}` : `${WEEKDAYS[weekday]} ${day}/${month}`;
 };
 
 const describeDay = (month: number, day: number, isToday: boolean, status: DayStatus): string => {
@@ -82,14 +83,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
     const [isOpen, setIsOpen] = useState(false);
     const [selectedMonth, setSelectedMonth] = useState(currentDate.month);
     const [selectedDay, setSelectedDay] = useState(currentDate.day);
-    const [selectedWeekday, setSelectedWeekday] = useState(currentDate.mode === "hard" ? currentDate.weekday : 0);
+    const [selectedWeekday, setSelectedWeekday] = useState(clientMode.weekdayOf(currentDate) ?? 0);
 
     // The weekday that a date opens with: the one on the board for the date on the board, else its latest weekday
     const weekdayFor = (month: number, day: number): number => {
-        if (currentDate.mode === "hard" && currentDate.month === month && currentDate.day === day) {
-            return currentDate.weekday;
-        }
-        return latestWeekdayOf({ month, day }, new Date());
+        const onBoard = currentDate.month === month && currentDate.day === day ? clientMode.weekdayOf(currentDate) : null;
+        return onBoard ?? latestWeekdayOf({ month, day }, new Date());
     };
 
     // A date is solved when all of its puzzles are, and started when any of them is
@@ -107,7 +106,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
     const handleOpen = () => {
         setSelectedMonth(currentDate.month);
         setSelectedDay(currentDate.day);
-        setSelectedWeekday(currentDate.mode === "hard" ? currentDate.weekday : 0);
+        setSelectedWeekday(clientMode.weekdayOf(currentDate) ?? 0);
         setIsOpen(true);
     };
 
@@ -130,14 +129,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
 
     const handleConfirm = () => {
         const date = { month: selectedMonth, day: selectedDay };
-        onDateChange(clientMode.hasWeekdays
-            ? { mode: "hard", ...date, weekday: selectedWeekday }
-            : { mode: "normal", ...date });
+        onDateChange(clientMode.puzzleWith(date, selectedWeekday));
         setIsOpen(false);
     };
 
     const today = toPuzzleDate(new Date());
-    const todayPuzzle = puzzleOfDate("hard", new Date());
 
     // Generate days array
     const daysInMonth = DAYS_IN_MONTH[selectedMonth];
@@ -270,7 +266,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                         })}
                         {emptyCells.map(cell => <EmptyTile key={cell} aria-hidden="true" />)}
                     </DayFelt>
-                    {clientMode.hasWeekdays && todayPuzzle.mode === "hard" && (
+                    {clientMode.hasWeekdays && (
                         <WeekdayRow
                             month={selectedMonth}
                             day={selectedDay}
@@ -278,7 +274,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                             onSelect={setSelectedWeekday}
                             completed={completedDates}
                             played={playedDates}
-                            today={todayPuzzle}
                         />
                     )}
                     <Legend>

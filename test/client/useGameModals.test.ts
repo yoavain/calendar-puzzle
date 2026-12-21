@@ -18,9 +18,10 @@ const user = { id: "u1", isAdmin: false };
 
 const NO_DATES: Puzzle[] = [];
 
-const renderModals = (settings: UserSettings, options: { completedDates?: Puzzle[]; savingPaused?: boolean; sentSolves?: Puzzle[]; isSavingNoticeOpen?: boolean } = {}) => {
+const renderModals = (settings: UserSettings, options: { completedDates?: Puzzle[]; savingPaused?: boolean; sentSolves?: Puzzle[]; isSavingNoticeOpen?: boolean; checkedToday?: Set<string> } = {}) => {
     const onTokenIntroSeen = jest.fn();
     const completedDates = options.completedDates ?? [];
+    const checkedToday = options.checkedToday ?? new Set<string>();
     const hook = renderHook(() => useGameModals({
         user,
         userLoading: false,
@@ -31,7 +32,8 @@ const renderModals = (settings: UserSettings, options: { completedDates?: Puzzle
         onHardIntroSeen: jest.fn(),
         savingPaused: options.savingPaused ?? false,
         sentSolves: options.sentSolves ?? NO_DATES,
-        isSavingNoticeOpen: options.isSavingNoticeOpen ?? false
+        isSavingNoticeOpen: options.isSavingNoticeOpen ?? false,
+        checkedToday
     }));
     return { ...hook, onTokenIntroSeen };
 };
@@ -67,6 +69,17 @@ describe("useGameModals token intro", () => {
 
         act(() => result.current.modals.stats.close());
         expect(result.current.modals.tokenIntro.isOpen).toBe(true);
+    });
+
+    it("says that today is solved once, also when the layout restarts after a mode switch", () => {
+        const checkedToday = new Set<string>();
+        const options = { completedDates: [{ mode: "normal" as const, month: 5, day: 10 }], checkedToday };
+
+        const first = renderModals({ tokenIntroSeen: true }, options);
+        expect(first.result.current.modals.solvedNotice.isOpen).toBe(true);
+        first.unmount();
+
+        expect(renderModals({ tokenIntroSeen: true }, options).result.current.modals.solvedNotice.isOpen).toBe(false);
     });
 
     it("shows before the solved-today notice, which waits for it to close", () => {
@@ -128,9 +141,9 @@ describe("useGameModals after a solve", () => {
         jest.useRealTimers();
     });
 
-    const renderFlow = (completedDates: Puzzle[] = []) => renderHook(
+    const renderFlow = (completedDates: Puzzle[] = [], checkedToday = new Set<string>()) => renderHook(
         (props: { completedDates: Puzzle[]; currentDate: Puzzle }) => useGameModals({
-            user, userLoading: false, settings, onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false, ...props
+            user, userLoading: false, settings, onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false, checkedToday, ...props
         }),
         { initialProps: { completedDates, currentDate: JUN_10 } }
     );
@@ -265,7 +278,8 @@ describe("useGameModals in the hard mode", () => {
         jest.useRealTimers();
     });
 
-    const renderHard = (completedDates: Puzzle[] = []) => renderHook(() => useGameModals({
+    const renderHard = (completedDates: Puzzle[] = [], checkedToday = new Set<string>()) => renderHook(() => useGameModals({
+        checkedToday,
         user, userLoading: false, completedDates, currentDate: TODAY, settings: { tokenIntroSeen: true },
         onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
     }));
@@ -326,7 +340,8 @@ describe("useGameModals hard mode announcement", () => {
     });
 
     const settings = { tokenIntroSeen: true };
-    const renderAnnouncement = (completedDates: Puzzle[] = []) => renderHook(() => useGameModals({
+    const renderAnnouncement = (completedDates: Puzzle[] = [], checkedToday = new Set<string>()) => renderHook(() => useGameModals({
+        checkedToday,
         user, userLoading: false, completedDates, currentDate: { mode: "normal", month: 5, day: 10 }, settings,
         onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: false
     }));
@@ -348,7 +363,8 @@ describe("useGameModals hard mode announcement", () => {
     it("waits for the saving notice", () => {
         const { result } = renderHook(() => useGameModals({
             user, userLoading: false, completedDates: [], currentDate: { mode: "normal", month: 5, day: 10 }, settings,
-            onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: true
+            onTokenIntroSeen: jest.fn(), onHardIntroSeen: jest.fn(), savingPaused: false, sentSolves: NO_DATES, isSavingNoticeOpen: true,
+            checkedToday: new Set<string>()
         }));
         expect(result.current.modals.hardIntro.isOpen).toBe(false);
     });

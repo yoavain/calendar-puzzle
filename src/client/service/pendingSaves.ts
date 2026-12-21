@@ -34,22 +34,14 @@ export interface FlushResult {
 
 const keyOf = (save: Pick<PendingSave, "userId" | "kind" | "date">) => `${save.userId}|${save.kind}|${save.date.mode}|${puzzleKey(save.date)}`;
 
-const isNumber = (value: unknown): value is number => typeof value === "number";
-
 /**
  * Storage can hold anything: an older format, or a damaged entry.
  * A save from before the modes has no mode field. The list that holds it tells the mode.
  */
 const readSave = (mode: Mode, value: unknown): PendingSave | null => {
     const entry = value as { userId?: unknown; kind?: unknown; date?: Record<string, unknown>; pieces?: unknown; solvedOn?: unknown } | null;
-    const { month, day, weekday } = entry?.date ?? {};
-    if (typeof entry?.userId !== "string" || !isNumber(month) || !isNumber(day)) {
-        return null;
-    }
-    const date: Puzzle | null = mode === "hard"
-        ? (isNumber(weekday) ? { mode, month, day, weekday } : null)
-        : { mode, month, day };
-    if (!date) {
+    const date = CLIENT_MODES[mode].readPuzzle(entry?.date);
+    if (typeof entry?.userId !== "string" || !date) {
         return null;
     }
     if (entry.kind === "start") {

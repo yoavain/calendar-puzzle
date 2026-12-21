@@ -66,9 +66,9 @@ export const ShortcutKey = styled("kbd")(({ theme }) => ({
     whiteSpace: "nowrap"
 }));
 
-export const ScaledBoardWrapper = styled(Box)(({ theme }) => {
-    // Nine cells tall (seven rows plus the one-cell padding), plus the border.
-    const boardSize = theme.game.cellSize * 9 + 8;
+export const ScaledBoardWrapper = styled(Box, { shouldForwardProp: prop => prop !== "rows" })<{ rows: number }>(({ theme, rows }) => {
+    // The rows of the board plus the one-cell padding on each side, plus the border.
+    const boardSize = theme.game.cellSize * (rows + 2) + 8;
 
     return {
         display: "flex",

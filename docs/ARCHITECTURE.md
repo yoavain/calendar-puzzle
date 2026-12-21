@@ -71,7 +71,7 @@ src/
 │     └─ shapeHelpers.ts       # Pure shape analysis utilities
 │
 ├─ client/                      # UI layer (React, DOM)
-│  ├─ modes/                   # Mode switch: ModeContext (remembered mode, start puzzle), clientModes (keys, paths, rules and screens of a mode), ModeSwitch, hard/WeekdayRow
+│  ├─ modes/                   # Mode switch: ModeContext (remembered mode, start puzzle), clientModes (keys, paths, rules and screens of a mode), ModeSwitch, switchPuzzle (the puzzle that a switch opens), hard/WeekdayRow
 │  ├─ theme/                   # MUI theme, colour mode, and wood.ts (the wooden look: grain tiles, tokens, piece cell style)
 │  ├─ components/              # React components
 │  │  ├─ Board.tsx             # Game board component
@@ -525,6 +525,7 @@ React hooks and components tested with Jest + Testing Library:
 | `test/client/useGameHistory.test.ts` | Undo/redo hook |
 | `test/client/useGameSession.test.ts` | Saved game hook, one saved game for each mode |
 | `test/client/ModeContext.test.ts` | The remembered mode, the start puzzle of a switch, and the rules in `clientModes` |
+| `test/client/switchPuzzle.test.ts` | The puzzle that the mode switch opens |
 | `test/client/useGameController.test.ts` | Solve detection, hint token flow, post-solve timing |
 | `test/client/useGameModals.test.ts` | Token intro gating, the solve result, the solved-today notice |
 | `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent; hard solve date and replay |

@@ -10,9 +10,10 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { Board as BoardComponent } from "./Board";
-import { initializeBoard } from "../../common/initialize";
+import { initializePuzzleBoard } from "../../common/initialize";
+import { MODES } from "../../common/modes/index";
 import type { PieceId } from "../../common/pieceData";
-import { getPieceShape, PIECE_IDS } from "../../common/pieceData";
+import { getPieceShape } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
 import { woodNeighbours, woodPieceCell } from "../theme/wood";
 import { HARD_HELP_COPY } from "../copy/hardIntroCopy";
@@ -74,18 +75,19 @@ interface HelpModalProps {
 }
 
 export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
-    const board = useMemo(() => initializeBoard(BOARD_DATE), []);
     const { mode } = useMode();
+    const { pieceIds } = MODES[mode];
+    const board = useMemo(() => initializePuzzleBoard(CLIENT_MODES[mode].puzzleOnDate(BOARD_DATE, new Date())), [mode]);
     
     // Pick a random piece ID when the modal opens
-    const [randomPieceId, setRandomPieceId] = useState<PieceId>(1);
+    const [randomPieceId, setRandomPieceId] = useState<PieceId>(pieceIds[0]);
 
     useEffect(() => {
         if (open) {
-            const randomIndex = Math.floor(Math.random() * PIECE_IDS.length);
-            setRandomPieceId(PIECE_IDS[randomIndex]);
+            const randomIndex = Math.floor(Math.random() * pieceIds.length);
+            setRandomPieceId(pieceIds[randomIndex]);
         }
-    }, [open]);
+    }, [open, pieceIds]);
 
     // Target cell is "4" (row 2, col 3)
     const targetX = 3;
@@ -164,7 +166,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         </Box>
                     )}
 
-                    <ScaledBoardWrapper>
+                    <ScaledBoardWrapper rows={board.length}>
                         <Box className="scaling-container">
                             <BoardComponent
                                 board={board}

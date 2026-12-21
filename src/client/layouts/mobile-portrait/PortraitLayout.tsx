@@ -146,7 +146,7 @@ export const PortraitLayout: React.FC = () => {
                 <TokenIntroDialog
                     open={game.modals.tokenIntro.isOpen}
                     tokenBalance={game.tokenBalance}
-                    solvedCount={game.completedDates.length}
+                    solvedCount={game.solvedCount}
                     isFirstView={game.modals.tokenIntro.isFirstView}
                     onClose={game.modals.tokenIntro.close}
                 />

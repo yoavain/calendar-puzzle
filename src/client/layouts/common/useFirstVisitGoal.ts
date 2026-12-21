@@ -32,7 +32,8 @@ const markGoalSeen = (): void => {
  * a returning player, so a player from before this flag never sees the sentence.
  */
 export function useFirstVisitGoal(placedCount: number): { hasSlot: boolean; shown: boolean } {
-    const { loading, completedDates, playedDates } = useUser();
+    const { loading, progress } = useUser();
+    const hasHistory = Object.values(progress).some(({ completed, played }) => completed.length > 0 || played.length > 0);
     const [isNewPlayer] = useState(() => !hasSeenGoal() && placedCount === 0);
     const [hasPlaced, setHasPlaced] = useState(false);
     const [isReturningAccount, setIsReturningAccount] = useState(false);
@@ -41,8 +42,8 @@ export function useFirstVisitGoal(placedCount: number): { hasSlot: boolean; show
         setHasPlaced(true);
     }
     // Only history from before the first placement counts: that placement adds
-    // to playedDates, and the slot must not collapse in response.
-    if (!hasPlaced && placedCount === 0 && !isReturningAccount && (completedDates.length > 0 || playedDates.length > 0)) {
+    // to the played dates, and the slot must not collapse in response.
+    if (!hasPlaced && placedCount === 0 && !isReturningAccount && hasHistory) {
         setIsReturningAccount(true);
     }
 

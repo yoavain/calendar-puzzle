@@ -13,27 +13,12 @@ export interface SessionData {
     isSolved: boolean;
 }
 
-const isNumber = (value: unknown): value is number => typeof value === "number";
-
-/**
- * A stored board names its puzzle by month and day, and the hard mode adds the weekday.
- * A board from before the modes has no mode field: the key it sits under tells the mode.
- */
+/** A board from before the modes has no mode field: the key it sits under tells the mode. */
 const readSession = (mode: Mode, stored: unknown): SessionData | null => {
     const data = stored as { date?: Record<string, unknown>; pieces?: unknown; isSolved?: unknown } | null;
-    const { month, day, weekday } = data?.date ?? {};
-    if (!isNumber(month) || !isNumber(day) || !Array.isArray(data?.pieces)) {
+    const date = CLIENT_MODES[mode].readPuzzle(data?.date);
+    if (!date || !Array.isArray(data?.pieces)) {
         return null;
-    }
-    let date: Puzzle;
-    if (mode === "hard") {
-        if (!isNumber(weekday)) {
-            return null;
-        }
-        date = { mode, month, day, weekday };
-    }
-    else {
-        date = { mode, month, day };
     }
     return { date, pieces: data.pieces as Piece[], isSolved: data.isSolved === true };
 };

@@ -20,6 +20,11 @@ interface ModeContextValue {
      * when the player asked for less motion, or where the browser cannot animate. A call during a flip does nothing.
      */
     setMode: (mode: Mode, startPuzzle?: Puzzle) => void;
+    /**
+     * The puzzles of today that the game already checked for "solved". It lives here because a switch
+     * restarts the layout, and the notice must not come back with it.
+     */
+    checkedToday: Set<string>;
     /** The game that opened the start puzzle says so, so a later restart of the layout (a rotation) does not open it again. */
     clearStartPuzzle: () => void;
 }
@@ -58,6 +63,7 @@ export const ModeProvider = ({ children, initialMode, initialStartPuzzle }: {
     const [startPuzzle, setStartPuzzle] = useState<Puzzle | null>(initialStartPuzzle ?? null);
 
     const [flip, setFlip] = useState<ModeFlip>("idle");
+    const [checkedToday] = useState(() => new Set<string>());
     // Refs, so `setMode` stays one function and sees the latest values
     const modeRef = useRef(mode);
     const flipRef = useRef<ModeFlip>("idle");
@@ -108,7 +114,10 @@ export const ModeProvider = ({ children, initialMode, initialStartPuzzle }: {
 
     const clearStartPuzzle = useCallback(() => setStartPuzzle(null), []);
 
-    const value = useMemo(() => ({ mode, flip, startPuzzle, setMode, clearStartPuzzle }), [mode, flip, startPuzzle, setMode, clearStartPuzzle]);
+    const value = useMemo(
+        () => ({ mode, flip, startPuzzle, setMode, checkedToday, clearStartPuzzle }),
+        [mode, flip, startPuzzle, setMode, checkedToday, clearStartPuzzle]
+    );
     return <ModeContext.Provider value={value}>{children}</ModeContext.Provider>;
 };
 

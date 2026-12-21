@@ -1,7 +1,7 @@
 import type React from "react";
 import Typography from "@mui/material/Typography";
 import { WEEKDAYS } from "../../../common/consts";
-import type { HardPuzzle, Puzzle } from "../../../common/puzzle";
+import { puzzleOfDate, type HardPuzzle, type Puzzle } from "../../../common/puzzle";
 import { formatDayName } from "../../copy/solveCopy";
 import { DayFelt, DayTile } from "../../components/DatePicker.styled";
 import type { DayStatus } from "../../components/DatePicker.styled";
@@ -14,8 +14,6 @@ interface WeekdayRowProps {
     onSelect: (weekday: number) => void;
     completed: readonly Puzzle[];
     played: readonly Puzzle[];
-    /** The puzzle of today, which gets the today colour */
-    today: HardPuzzle;
 }
 
 const hardOnly = (puzzles: readonly Puzzle[]): HardPuzzle[] =>
@@ -25,7 +23,9 @@ const hardOnly = (puzzles: readonly Puzzle[]): HardPuzzle[] =>
  * The seven weekdays of one date, each with its solved or started mark.
  * A hard puzzle is a date and a weekday, so the date picker needs this row after the day grid.
  */
-export const WeekdayRow: React.FC<WeekdayRowProps> = ({ month, day, selected, onSelect, completed, played, today }) => {
+export const WeekdayRow: React.FC<WeekdayRowProps> = ({ month, day, selected, onSelect, completed, played }) => {
+    // Gets the today colour
+    const today = puzzleOfDate("hard", new Date()) as HardPuzzle;
     const solved = hardOnly(completed);
     const started = hardOnly(played);
     const has = (list: readonly HardPuzzle[], weekday: number) =>
