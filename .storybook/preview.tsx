@@ -4,6 +4,9 @@ import { StoryThemeProvider } from "../src/client/storybook/StoryThemeProvider";
 import { MockUserProvider, MOCK_USER_REGULAR } from "../src/client/storybook/MockUserProvider";
 import { EmbeddedContext } from "../src/client/context/EmbeddedContext";
 import { ModeProvider } from "../src/client/modes/ModeContext";
+import { installWoodGrain } from "../src/client/theme/wood";
+
+installWoodGrain();
 
 const withProviders: Decorator = (Story, context) => {
     const mode = context.globals["theme"] === "light" ? "light" : "dark";

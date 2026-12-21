@@ -14,6 +14,7 @@ import { initializeBoard } from "../../common/initialize";
 import type { PieceId } from "../../common/pieceData";
 import { getPieceShape, PIECE_IDS } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
+import { woodNeighbours, woodPieceCell } from "../theme/wood";
 import { HARD_HELP_COPY } from "../copy/hardIntroCopy";
 import { CLIENT_MODES } from "../modes/clientModes";
 import { useMode } from "../modes/ModeContext";
@@ -51,9 +52,10 @@ const SimplePiece: React.FC<{ pieceId: PieceId }> = ({ pieceId }) => {
                         sx={{ 
                             width: 50, 
                             height: 50, 
-                            backgroundColor: filled ? color : "transparent",
                             visibility: filled ? "visible" : "hidden",
-                            boxShadow: filled ? `inset 0 0 0 1px ${color}` : "none"
+                            ...(filled
+                                ? woodPieceCell(color, pieceId, x, y, "50px", woodNeighbours((dx, dy) => !!shape[y + dy]?.[x + dx]))
+                                : { backgroundColor: "transparent" })
                         }} 
                     />
                 ))

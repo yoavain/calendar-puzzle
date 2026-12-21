@@ -10,8 +10,10 @@ import { LandingPage } from "./pages/LandingPage";
 import { debugLogger } from "./utils/debugLogger";
 import { isFramed } from "./context/EmbeddedContext";
 import { loadAnalytics } from "./service/analytics";
+import { installWoodGrain } from "./theme/wood";
 
 debugLogger.init();
+installWoodGrain();
 loadAnalytics(isFramed());
 
 const root = ReactDOM.createRoot(

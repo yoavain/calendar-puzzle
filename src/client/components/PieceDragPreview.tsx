@@ -2,7 +2,8 @@ import type React from "react";
 import { styled } from "@mui/material/styles";
 import type { Piece as PieceType } from "../../common/types";
 import { getTransformedShape } from "../../common/gameLogic";
-import { getPieceColor, PIECE_CELL_GRADIENT } from "../utils/pieceColors";
+import { getPieceColor } from "../utils/pieceColors";
+import { woodNeighbours, woodPieceCell, type WoodNeighbours } from "../theme/wood";
 
 interface PieceDragPreviewProps {
     piece: PieceType;
@@ -27,8 +28,10 @@ const PreviewGrid = styled("div")<{ columns: number; rows: number }>(
 /**
  * Individual cell in the drag preview.
  */
-const PreviewCell = styled("div")<{ isFilled: boolean; pieceId: number }>(
-    ({ theme, isFilled, pieceId }) => ({
+const PreviewCell = styled("div", {
+    shouldForwardProp: (prop) => !["x", "y", "neighbours", "verticalGrain"].includes(prop as string)
+})<{ isFilled: boolean; pieceId: number; x: number; y: number; neighbours: WoodNeighbours; verticalGrain: boolean }>(
+    ({ theme, isFilled, pieceId, x, y, neighbours, verticalGrain }) => ({
         width: theme.game.cellSizePx,
         height: theme.game.cellSizePx,
         border: "none",
@@ -36,12 +39,9 @@ const PreviewCell = styled("div")<{ isFilled: boolean; pieceId: number }>(
         padding: 0,
         boxSizing: "border-box",
         visibility: isFilled ? "visible" : "hidden",
-        backgroundColor: isFilled ? getPieceColor(pieceId) : "transparent",
-        backgroundImage: isFilled
-            ? PIECE_CELL_GRADIENT
-            : "none",
-        // Prevent sub-pixel gaps
-        boxShadow: isFilled ? `inset 0 0 0 1px ${getPieceColor(pieceId)}` : "none"
+        ...(isFilled
+            ? woodPieceCell(getPieceColor(pieceId), pieceId, x, y, theme.game.cellSizePx, neighbours, verticalGrain)
+            : { backgroundColor: "transparent", backgroundImage: "none", boxShadow: "none" })
     })
 );
 
@@ -63,6 +63,10 @@ export const PieceDragPreview: React.FC<PieceDragPreviewProps> = ({ piece }) => 
                         key={`${x}-${y}`}
                         isFilled={cell}
                         pieceId={piece.id}
+                        x={x}
+                        y={y}
+                        neighbours={woodNeighbours((dx, dy) => !!transformedShape[y + dy]?.[x + dx])}
+                        verticalGrain={piece.rotation % 180 !== 0}
                     />
                 ))
             )}

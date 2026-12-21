@@ -1,6 +1,7 @@
 import { alpha, styled } from "@mui/material/styles";
 import { keyframes } from "@emotion/react";
-import { getPieceColor, PIECE_CELL_GRADIENT } from "../utils/pieceColors";
+import { getPieceColor } from "../utils/pieceColors";
+import { woodPieceCell, woodSurface, type WoodNeighbours } from "../theme/wood";
 
 // Animations
 export const revealCellAnim = keyframes`
@@ -79,11 +80,21 @@ export const BoardContainer = styled("div", {
     flexDirection: "column",
     alignItems: "center",
     gap: 0,
-    backgroundColor: theme.game.backgroundTertiary,
+    // A walnut plate. The board is a physical object, so both themes draw it the same
+    ...woodSurface(theme.game.wood.plate),
+    backgroundSize: "256px 256px",
+    // A stacking context for the recess layer behind the cells. Not `isolation`: it would flatten the 3D scene of the landing page
+    zIndex: 0,
     padding: `calc(${theme.game.cellSizePx} * ${(FRAME_ROWS - rows) / 2}) ${theme.game.cellSizePx}`,
-    border: `4px solid ${theme.game.boardBorderColor}`,
+    border: `4px solid ${theme.game.wood.plateEdge}`,
     borderRadius: theme.game.radius.board,
-    boxShadow: "0 4px 16px rgba(0,0,0,0.10), 0 1.5px 4px rgba(0,0,0,0.08)",
+    boxShadow: [
+        "0 14px 32px rgba(0,0,0,0.5)",
+        "0 2px 5px rgba(0,0,0,0.45)",
+        `inset 0 0 0 1px ${theme.game.wood.plateLight}`,
+        "inset 0 3px 10px rgba(255,226,190,0.14)",
+        "inset 0 -5px 12px rgba(0,0,0,0.35)"
+    ].join(", "),
     boxSizing: "content-box",
     width: `calc(${theme.game.cellSizePx} * 7)`,
     minWidth: `calc(${theme.game.cellSizePx} * 7)`,
@@ -121,6 +132,13 @@ export interface BoardCellProps {
     isLanding?: boolean;
     /** Plays the win sweep (the board was just solved). */
     isCelebrating?: boolean;
+    /** Place of the cell on the board. The grain of a piece runs on across its cells. */
+    cellX?: number;
+    cellY?: number;
+    /** Sides of a piece cell that touch another cell of the same piece. */
+    neighbours?: WoodNeighbours;
+    /** The grain of the piece runs top to bottom. */
+    verticalGrain?: boolean;
 }
 
 // Board cell
@@ -139,7 +157,11 @@ export const BoardCell = styled("div", {
         "isSolved",
         "isKeyboardCursor",
         "isLanding",
-        "isCelebrating"
+        "isCelebrating",
+        "cellX",
+        "cellY",
+        "neighbours",
+        "verticalGrain"
     ].includes(prop as string)
 })<BoardCellProps>(({
     theme,
@@ -156,17 +178,26 @@ export const BoardCell = styled("div", {
     isSolved,
     isKeyboardCursor,
     isLanding,
-    isCelebrating
+    isCelebrating,
+    cellX = 0,
+    cellY = 0,
+    neighbours,
+    verticalGrain
 }) => ({
     width: theme.game.cellSizePx,
     height: theme.game.cellSizePx,
-    border: `1px solid ${theme.game.boardBorderColor}`,
+    // A tile sits in the recess with a thin gap round it. The gap is part of the cell, so the cell keeps its size
+    border: "2px solid transparent",
+    backgroundClip: "padding-box",
+    borderRadius: 6,
     display: isStyled ? "flex" : "block",
     alignItems: isStyled ? "center" : undefined,
     justifyContent: isStyled ? "center" : undefined,
     textAlign: isStyled ? "center" : undefined,
-    backgroundColor: theme.palette.background.default,
-    color: theme.palette.text.primary,
+    backgroundColor: theme.game.wood.tile,
+    backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0) 40%, rgba(0,0,0,0.22) 100%)",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.1), 0 1px 1px rgba(0,0,0,0.5)",
+    color: theme.game.wood.tileText,
     cursor: isSolved ? "default" : "pointer",
     margin: 0,
     padding: 0,
@@ -192,10 +223,11 @@ export const BoardCell = styled("div", {
 
     // Highlighted cell (current day and month)
     ...(isHighlighted && {
-        backgroundColor: theme.game.highlightColor,
-        color: theme.game.highlightTextColor,
+        backgroundColor: theme.game.wood.dateTile,
+        color: theme.game.wood.dateTileText,
         fontWeight: "bold",
-        boxShadow: "inset 0 0 8px rgba(255, 200, 0, 0.5)"
+        backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 45%, rgba(120,70,0,0.25) 100%)",
+        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 1px 1px rgba(0,0,0,0.5)"
     }),
 
     // Drag over feedback - enhanced visual cue for valid drop zones
@@ -228,17 +260,17 @@ export const BoardCell = styled("div", {
 
     // Piece cell styling
     ...(isPieceCell && {
-        backgroundColor: pieceId ? getPieceColor(pieceId) : getPieceColor(1),
+        ...woodPieceCell(getPieceColor(pieceId ?? 1), pieceId ?? 1, cellX, cellY, theme.game.cellSizePx, neighbours, verticalGrain),
         color: theme.game.colors.onPieceText,
         border: 0,
+        borderRadius: undefined,
+        backgroundClip: "border-box",
         outline: "none",
         cursor: isSolved ? "default" : (isLocked ? "not-allowed" : "move"),
         margin: 0,
         padding: 0,
         boxSizing: "border-box",
         display: "block",
-        // Subtle inset gradient for depth perception on placed pieces
-        backgroundImage: PIECE_CELL_GRADIENT,
         // Apply opacity for hinted pieces (30% faded) or solution revealed (15% faded)
         opacity: "var(--cell-opacity)",
         "--cell-opacity": isLocked ? theme.game.hintedOpacity : (solutionRevealed ? theme.game.solutionRevealedOpacity : 1),

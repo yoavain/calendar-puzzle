@@ -72,8 +72,10 @@ src/
 │
 ├─ client/                      # UI layer (React, DOM)
 │  ├─ modes/                   # Mode switch: ModeContext (remembered mode, start puzzle), clientModes (keys, paths, rules and screens of a mode), ModeSwitch, hard/WeekdayRow
+│  ├─ theme/                   # MUI theme, colour mode, and wood.ts (the wooden look: grain tiles, tokens, piece cell style)
 │  ├─ components/              # React components
 │  │  ├─ Board.tsx             # Game board component
+│  │  ├─ BoardRecess.tsx       # Sunken floor behind the board cells (one square for each playable cell)
 │  │  ├─ Piece.tsx             # Piece component
 │  │  ├─ DraggablePiece.tsx    # dnd-kit draggable wrapper
 │  │  ├─ PieceControls.tsx     # Rotate/flip controls

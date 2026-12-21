@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@mui/material/styles";
 import { isDragItem } from "../../common/types";
 import type { Board as BoardType, DragItem, GameState, Piece as PieceType, Position } from "../../common/types";
@@ -9,7 +9,9 @@ import { logToServer } from "../service/logService.js";
 import { getScaledCellSize } from "../utils/measureUtils";
 import type { InvalidDropCell } from "../layouts/common/useGameController";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
+import { woodNeighbours, woodPieceCellCss } from "../theme/wood";
 import { BoardCell, BoardContainer, BoardRow, StyledCellText, winSweepDelay } from "./Board.styled";
+import { BoardRecess } from "./BoardRecess";
 
 interface BoardProps {
     board: BoardType;
@@ -246,20 +248,25 @@ export const Board = React.memo<BoardProps>(({
         handleDragEnd();
     };
 
-    // Function to check if a cell is part of a placed piece
-    const getPieceAtCell = useCallback((x: number, y: number) => {
-        return pieces.find(piece => {
+    // The placed piece on each cell. Built once for each change of the pieces: a cell also asks for its neighbours.
+    const pieceGrid = useMemo(() => {
+        const grid: (PieceType | undefined)[][] = board.map(row => row.map(() => undefined));
+        for (const piece of pieces) {
             if (!piece.position) {
-                return false;
+                continue;
             }
-            const shape = getTransformedShape(piece);
-            const pieceX = x - piece.position.x;
-            const pieceY = y - piece.position.y;
-            return pieceY >= 0 && pieceY < shape.length &&
-                   pieceX >= 0 && pieceX < shape[0].length &&
-                   shape[pieceY][pieceX];
-        });
-    }, [pieces]);
+            getTransformedShape(piece).forEach((shapeRow, shapeY) => shapeRow.forEach((filled, shapeX) => {
+                const row = grid[piece.position!.y + shapeY];
+                if (filled && row) {
+                    row[piece.position!.x + shapeX] ??= piece;
+                }
+            }));
+        }
+        return grid;
+    }, [board, pieces]);
+
+    // Function to check if a cell is part of a placed piece
+    const getPieceAtCell = useCallback((x: number, y: number): PieceType | undefined => pieceGrid[y]?.[x], [pieceGrid]);
 
     // Function to check if a cell is in the invalid drop feedback zone
     const isInvalidDropCell = useCallback((x: number, y: number) => {
@@ -367,10 +374,10 @@ export const Board = React.memo<BoardProps>(({
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25)) drop-shadow(0 2px 4px rgba(0,0,0,0.15));
         `;
 
-        shape.forEach((row) => {
+        shape.forEach((row, rowIndex) => {
             const rowDiv = document.createElement("div");
             rowDiv.style.cssText = "display: flex; gap: 0;";
-            row.forEach((cell) => {
+            row.forEach((cell, columnIndex) => {
                 const cellDiv = document.createElement("div");
 
                 cellDiv.style.cssText = `
@@ -380,7 +387,8 @@ export const Board = React.memo<BoardProps>(({
                 `;
 
                 if (cell) {
-                    cellDiv.style.backgroundColor = getPieceColor(piece.id);
+                    const neighbours = woodNeighbours((dx, dy) => !!shape[rowIndex + dy]?.[columnIndex + dx]);
+                    cellDiv.style.cssText += `;${woodPieceCellCss(getPieceColor(piece.id), piece.id, columnIndex, rowIndex, `${scaledCellSize}px`, neighbours, piece.rotation % 180 !== 0)}`;
                 }
                 else {
                     cellDiv.style.visibility = "hidden";
@@ -418,6 +426,7 @@ export const Board = React.memo<BoardProps>(({
             onKeyDown={handleBoardKeyDown}
             data-testid="board"
         >
+            <BoardRecess board={board} />
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => {
@@ -466,6 +475,10 @@ export const Board = React.memo<BoardProps>(({
                                 isLanding={!!piece && piece.id === landingPieceId}
                                 isCelebrating={celebrating}
                                 pieceId={piece?.id}
+                                cellX={x}
+                                cellY={y}
+                                neighbours={piece ? woodNeighbours((dx, dy) => getPieceAtCell(x + dx, y + dy)?.id === piece.id) : undefined}
+                                verticalGrain={!!piece && piece.rotation % 180 !== 0}
                                 solutionRevealed={solutionRevealed}
                                 isSolved={isSolved}
                                 onClick={() => onCellClick({ x, y })}

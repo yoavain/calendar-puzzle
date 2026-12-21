@@ -7,6 +7,17 @@
 - `keyframes` always belong in the sibling `.styled.ts` (never inline in `.tsx`).
 - Prefer theme tokens (`theme.game.radius.*`, `theme.spacing()`, `theme.palette.*`) over raw px / hex values inside `.styled.ts` files.
 
+## Wooden Look
+
+- The board is a walnut plate with dark tiles. The pieces are stained wood. Both themes draw them the same: they are physical objects. Only the page and the pool cards follow the theme.
+- `theme/wood.ts` holds the whole look: the grain tiles, the tokens (`theme.game.wood`) and `woodPieceCell`, the one style of a piece cell. Use it for every surface that draws a piece.
+- `installWoodGrain()` draws two grayscale grain tiles on a canvas at start-up. It puts them in the custom properties `--wood-grain-h` and `--wood-grain-v` on the root. Call it before the first render (`index.tsx`, `.storybook/preview.tsx`). Without it the surfaces stay flat colours.
+- Blend the grain with `background-blend-mode`, never `mix-blend-mode`. The second one makes a compositing layer for each of about 60 cells.
+- A cell never changes its size or gets a margin. The tile gap, the seams and the rounded corners come from borders that are part of the cell, from inset shadows and from `border-radius`. The drop maths, `findVisualPieceRect` and the layout fit depend on the cell size.
+- Corners are round only where two free sides meet. A side that touches the same piece gets a seam. Pass the neighbours to `woodPieceCell` with `woodNeighbours`.
+- The grain runs along the long side of the base shape. A piece that is turned 90 or 270 degrees on the board uses the vertical tile (`piece.rotation % 180`). The pool turns the whole grid, so the grain turns with it.
+- The two plain DOM drag images (`Piece.tsx`, `Board.tsx`) use `woodPieceCellCss`. The thumbnail strip, the progress bar, the year mosaic and the share canvas stay flat: they are colour swatches.
+
 ## Piece Carousel
 
 - The thumbnail strip (`PieceThumbnail`, `IndicatorContainer`) sits outside the Embla viewport. Touches on it never reach Embla's drag handler. Keep it outside.

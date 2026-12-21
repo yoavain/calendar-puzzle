@@ -1,5 +1,6 @@
 import type { ThemeOptions } from "@mui/material/styles";
 import { createTheme } from "@mui/material/styles";
+import { woodTokens, type GameWoodTokens } from "./wood";
 
 // Extend MUI theme interface with custom game tokens
 // Note: Piece colors are now in src/common/pieceData.ts
@@ -87,6 +88,7 @@ declare module "@mui/material/styles" {
             fontSize: GameFontSizeTokens;
             radius: GameRadiusTokens;
             colors: GameColorTokens;
+            wood: GameWoodTokens;
         };
     }
     interface ThemeOptions {
@@ -113,6 +115,7 @@ declare module "@mui/material/styles" {
             fontSize?: GameFontSizeTokens;
             radius?: GameRadiusTokens;
             colors?: GameColorTokens;
+            wood?: GameWoodTokens;
         };
     }
 }
@@ -215,7 +218,8 @@ const lightGameTokens = {
     toolbarButtonHeight,
     fontSize: gameFontSizeTokens,
     radius: gameRadiusTokens,
-    colors: lightGameColorTokens
+    colors: lightGameColorTokens,
+    wood: woodTokens
 };
 
 // Dark theme game tokens
@@ -241,7 +245,8 @@ const darkGameTokens = {
     toolbarButtonHeight,
     fontSize: gameFontSizeTokens,
     radius: gameRadiusTokens,
-    colors: darkGameColorTokens
+    colors: darkGameColorTokens,
+    wood: woodTokens
 };
 
 // Light theme palette (matching existing CSS variables)

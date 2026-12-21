@@ -1,4 +1,5 @@
 import { keyframes, styled } from "@mui/material/styles";
+import { woodSurface } from "../theme/wood";
 
 /** One loop of the animation. The boards and the captions share it, so they stay in step. */
 const LOOP = "7s";
@@ -61,8 +62,10 @@ export const BoardGrid = styled("div", {
     gridTemplateRows: `repeat(${rows}, ${CELL}px)`,
     padding: theme.spacing(1),
     borderRadius: theme.game.radius.md,
-    border: `2px solid ${theme.game.boardBorderColor}`,
-    backgroundColor: theme.game.backgroundTertiary
+    border: `2px solid ${theme.game.wood.plateEdge}`,
+    // The same walnut plate as the board
+    ...woodSurface(theme.game.wood.plate),
+    backgroundSize: "256px 256px"
 }));
 
 export const BoardCellBox = styled("div", {
@@ -71,9 +74,11 @@ export const BoardCellBox = styled("div", {
     display: "grid",
     placeItems: "center",
     boxSizing: "border-box",
-    border: `1px solid ${theme.game.boardBorderLightColor}`,
-    backgroundColor: isOpen ? theme.game.highlightColor : theme.palette.background.paper,
-    color: isOpen ? theme.game.highlightTextColor : theme.palette.text.primary,
+    border: "1px solid transparent",
+    backgroundClip: "padding-box",
+    borderRadius: 2,
+    backgroundColor: isOpen ? theme.game.wood.dateTile : theme.game.wood.tile,
+    color: isOpen ? theme.game.wood.dateTileText : theme.game.wood.tileText,
     fontSize: 8,
     fontWeight: 700,
     lineHeight: 1,
