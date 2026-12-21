@@ -4,7 +4,9 @@ import { useDroppable } from "@dnd-kit/core";
 import type { Board as BoardType, Piece as PieceType, Position } from "../../common/types";
 import { getTransformedShape } from "../../common/gameLogic";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
+import { cellWoodProps, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
 import { BoardContainer, BoardRow, BoardCell, StyledCellText, winSweepDelay } from "./Board.styled";
+import { BoardRecess } from "./BoardRecess";
 import { useDragState } from "../layouts/common/DndProvider";
 import { DraggableBoardCell } from "./DraggableBoardCell";
 
@@ -35,6 +37,9 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     const boardRef = useRef<HTMLDivElement>(null);
     const { draggedPiece, hoverPosition, registerBoardElement } = useDragState();
     const { landingPieceId, celebrating } = useBoardAnimations(pieces, isSolved);
+    const pieceGrid = usePieceGrid(board, pieces);
+    // The cells of this board fade in together. A board that arrives by the flip between modes shows them at once.
+    const revealDelay = useRevealDelay(0);
 
     // Make the entire board a single droppable target
     const { setNodeRef } = useDroppable({
@@ -85,23 +90,7 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     }, [invalidDropCells]);
 
     // Get piece at position
-    const getPieceAtPosition = useCallback((x: number, y: number): PieceType | undefined => {
-        return pieces.find(piece => {
-            if (!piece.position) {
-                return false;
-            }
-            const shape = getTransformedShape(piece);
-            const relX = x - piece.position.x;
-            const relY = y - piece.position.y;
-            return (
-                relY >= 0 &&
-                relY < shape.length &&
-                relX >= 0 &&
-                relX < shape[0].length &&
-                shape[relY][relX]
-            );
-        });
-    }, [pieces]);
+    const getPieceAtPosition = useCallback((x: number, y: number): PieceType | undefined => pieceGrid[y]?.[x], [pieceGrid]);
 
     // Render a cell, optionally wrapped in DraggableBoardCell if it contains a piece
     const renderCell = (cell: typeof board[0][0], x: number, y: number) => {
@@ -117,7 +106,8 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
                 data-cell-x={x}
                 data-cell-y={y}
                 data-piece-id={piece?.id}
-                style={{ "--win-delay": winSweepDelay(x, y) } as React.CSSProperties}
+                style={{ "--win-delay": winSweepDelay(x, y), "--reveal-delay": revealDelay(x, y) } as React.CSSProperties}
+                {...cellWoodProps(pieceGrid, piece, x, y)}
                 isPlayable={isPlayable}
                 isPieceCell={isPieceCell}
                 isHidden={isHidden}
@@ -166,7 +156,8 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     };
 
     return (
-        <BoardContainer ref={setRefs} data-droppable-board="true" data-testid="board" data-token-source="true">
+        <BoardContainer rows={board.length} ref={setRefs} data-droppable-board="true" data-testid="board" data-token-source="true">
+            <BoardRecess board={board} />
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => renderCell(cell, x, y))}

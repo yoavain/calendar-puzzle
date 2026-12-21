@@ -10,11 +10,15 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { Board as BoardComponent } from "./Board";
-import { initializeBoard } from "../../common/initialize";
+import { initializePuzzleBoard } from "../../common/initialize";
+import { MODES } from "../../common/modes/index";
 import type { PieceId } from "../../common/pieceData";
-import { getPieceShape, PIECE_IDS } from "../../common/pieceData";
+import { getPieceShape } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
-import { GOAL_SENTENCE } from "../copy/goalCopy";
+import { woodNeighbours, woodPieceCell } from "../theme/wood";
+import { HARD_HELP_COPY } from "../copy/hardIntroCopy";
+import { CLIENT_MODES } from "../modes/clientModes";
+import { useMode } from "../modes/ModeContext";
 import { AnimatedPieceWrapper, ScaledBoardWrapper, ShortcutGrid, ShortcutKey } from "./HelpModal.styled";
 
 const SHORTCUTS: ReadonlyArray<{ keys: string; action: string }> = [
@@ -49,9 +53,10 @@ const SimplePiece: React.FC<{ pieceId: PieceId }> = ({ pieceId }) => {
                         sx={{ 
                             width: 50, 
                             height: 50, 
-                            backgroundColor: filled ? color : "transparent",
                             visibility: filled ? "visible" : "hidden",
-                            boxShadow: filled ? `inset 0 0 0 1px ${color}` : "none"
+                            ...(filled
+                                ? woodPieceCell(color, pieceId, x, y, "50px", woodNeighbours((dx, dy) => !!shape[y + dy]?.[x + dx]))
+                                : { backgroundColor: "transparent" })
                         }} 
                     />
                 ))
@@ -70,17 +75,19 @@ interface HelpModalProps {
 }
 
 export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
-    const board = useMemo(() => initializeBoard(BOARD_DATE), []);
+    const { mode } = useMode();
+    const { pieceIds } = MODES[mode];
+    const board = useMemo(() => initializePuzzleBoard(CLIENT_MODES[mode].puzzleOnDate(BOARD_DATE, new Date())), [mode]);
     
     // Pick a random piece ID when the modal opens
-    const [randomPieceId, setRandomPieceId] = useState<PieceId>(1);
+    const [randomPieceId, setRandomPieceId] = useState<PieceId>(pieceIds[0]);
 
     useEffect(() => {
         if (open) {
-            const randomIndex = Math.floor(Math.random() * PIECE_IDS.length);
-            setRandomPieceId(PIECE_IDS[randomIndex]);
+            const randomIndex = Math.floor(Math.random() * pieceIds.length);
+            setRandomPieceId(pieceIds[randomIndex]);
         }
-    }, [open]);
+    }, [open, pieceIds]);
 
     // Target cell is "4" (row 2, col 3)
     const targetX = 3;
@@ -121,7 +128,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
             <DialogContent sx={{ pb: 3 }}>
                 <Stack spacing={3} sx={{ mt: 1 }}>
                     <Typography id="help-goal" variant="h6" component="p" sx={{ lineHeight: 1.4 }}>
-                        {GOAL_SENTENCE}
+                        {CLIENT_MODES[mode].goalSentence}
                     </Typography>
                     <Typography
                         variant="subtitle1"
@@ -134,6 +141,17 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         <li>Every day has at least one solution!</li>
                         <li>{HINT_TOKEN_COPY.help}</li>
                     </Typography>
+                    <Box data-testid="help-hard-mode">
+                        <Typography variant="subtitle2" component="h3">{HARD_HELP_COPY.title}</Typography>
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            component="ul"
+                            sx={{ m: 0, mt: 0.5, pl: 2.5, "& li + li": { mt: 0.75 } }}
+                        >
+                            {HARD_HELP_COPY.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}
+                        </Typography>
+                    </Box>
                     {hasKeyboard && (
                         <Box>
                             <Typography variant="subtitle2" component="h3">Keyboard shortcuts</Typography>
@@ -148,7 +166,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         </Box>
                     )}
 
-                    <ScaledBoardWrapper>
+                    <ScaledBoardWrapper rows={board.length}>
                         <Box className="scaling-container">
                             <BoardComponent
                                 board={board}

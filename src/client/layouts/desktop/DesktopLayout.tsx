@@ -31,10 +31,12 @@ import { DatePicker } from "../../components/DatePicker";
 import { LazyStatsModal, LazyIssueModal, LazyHelpModal, LazyTokenConfirmDialog } from "../../components/lazyDialogs";
 import { PlacementProgressBar } from "../../components/PlacementProgressBar";
 import { GoalHint } from "../../components/GoalHint";
+import { ModeSwitch } from "../../modes/ModeSwitch";
 import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
 import { LazyYearCompleteDialog } from "../../components/LazyYearCompleteDialog";
 import { TokenFlight } from "../../components/TokenFlight";
 import { HintErrorToast } from "../../components/HintErrorToast";
+import { HardIntroDialog } from "../../components/HardIntroDialog";
 import { TokenIntroDialog } from "../../components/TokenIntroDialog";
 import { LazyShareDialog } from "../../components/LazyShareDialog";
 import { TooltipDisabledWrapper } from "../../components/TooltipDisabledWrapper";
@@ -57,9 +59,10 @@ import {
     GameTitle,
     PiecesContainer,
     PiecePoolWrapper,
-    BASELINE_SIZE,
     BASELINE_HEIGHT,
-    MIN_HEIGHT
+    MIN_HEIGHT,
+    getBaselineWidth,
+    getPoolColumns
 } from "./DesktopLayout.styled";
 
 /**
@@ -81,6 +84,9 @@ export const DesktopLayout: React.FC = () => {
     const [scale, setScale] = useState(1);
     const [isBelowMinHeight, setIsBelowMinHeight] = useState(false);
     const toolbarRef = useRef<HTMLDivElement>(null);
+    // A mode with more pieces has more columns in the pool, so the layout is wider
+    const poolColumns = getPoolColumns(game.gameState.pieces.length);
+    const baselineWidth = getBaselineWidth(poolColumns);
     useEffect(() => {
         let isMounted = true;
 
@@ -88,7 +94,7 @@ export const DesktopLayout: React.FC = () => {
             if (!isMounted) {
                 return;
             }
-            const widthScale = window.innerWidth / BASELINE_SIZE;
+            const widthScale = window.innerWidth / baselineWidth;
             const toolbarHeight = toolbarRef.current?.offsetHeight ?? 0;
             const heightScale = (Math.max(window.innerHeight, MIN_HEIGHT) - toolbarHeight) / BASELINE_HEIGHT;
             setScale(Math.min(widthScale, heightScale));
@@ -107,7 +113,7 @@ export const DesktopLayout: React.FC = () => {
             window.removeEventListener("resize", calculateScale);
             toolbarObserver.disconnect();
         };
-    }, []);
+    }, [baselineWidth]);
 
     return (
         <AppWrapper 
@@ -126,6 +132,7 @@ export const DesktopLayout: React.FC = () => {
                             <ThemeToggle />
                             {!game.userLoading && (game.user ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} /> : <LoginButton />)}
                             <SavingPausedButton />
+                            <ModeSwitch currentDate={game.gameState.currentDate} />
                         </Stack>
                         <ToolbarGroups>
                             {game.solverError && (
@@ -233,12 +240,12 @@ export const DesktopLayout: React.FC = () => {
                             </ToolbarGroup>
                         </ToolbarGroups>
                     </Stack>
-                    <GoalHint placedCount={game.placementOrder.length} sx={{ typography: "body1", fontWeight: 500, pt: 1.5, pb: 0 }} />
+                    <GoalHint placedCount={game.placementOrder.length} sentence={game.goalSentence} sx={{ typography: "body1", fontWeight: 500, pt: 1.5, pb: 0 }} />
                 </ToolbarContainer>
-                <ScaleContainer scale={scale}>
+                <ScaleContainer scale={scale} baselineWidth={baselineWidth}>
                     <Container 
-                        maxWidth="lg" 
-                        sx={{ pb: 2 }}
+                        maxWidth={false} 
+                        sx={{ pb: 2, maxWidth: baselineWidth }}
                     >
                         {/* Title */}
                         <GameTitle 
@@ -251,7 +258,7 @@ export const DesktopLayout: React.FC = () => {
                         </GameTitle>
 
                         {/* Progress Bar */}
-                        <PlacementProgressBar order={game.placementOrder} />
+                        <PlacementProgressBar order={game.placementOrder} total={game.gameState.pieces.length} />
 
                         {/* Statistics Modal */}
                         <LazyStatsModal
@@ -287,12 +294,19 @@ export const DesktopLayout: React.FC = () => {
                             open={game.modals.solvedNotice.isOpen && game.hintMessage === null}
                             nextDate={game.modals.solvedNotice.nextDate}
                             onPlay={game.handlePlayNext}
+                            alsoPlay={game.offeredPuzzle}
+                            onPlayAlso={game.handlePlayOtherMode}
                             onClose={game.modals.solvedNotice.close}
+                        />
+                        <HardIntroDialog
+                            open={game.modals.hardIntro.isOpen}
+                            onTry={game.handleTryOtherMode}
+                            onClose={game.modals.hardIntro.close}
                         />
                         <TokenIntroDialog
                             open={game.modals.tokenIntro.isOpen}
                             tokenBalance={game.tokenBalance}
-                            solvedCount={game.completedDates.length}
+                            solvedCount={game.solvedCount}
                             isFirstView={game.modals.tokenIntro.isFirstView}
                             onClose={game.modals.tokenIntro.close}
                         />
@@ -321,6 +335,7 @@ export const DesktopLayout: React.FC = () => {
                                 selectedPieceId={game.gameState.selectedPieceId}
                             />
                             <PiecesContainer
+                                columns={poolColumns}
                                 onDragOver={!game.gameState.isSolved ? game.handlePileDropZoneDragOver : undefined}
                                 onDrop={!game.gameState.isSolved ? game.handlePileDropZoneDrop : undefined}
                             >

@@ -1,16 +1,27 @@
-import type { Piece, PuzzleDate } from "../../common/types";
-
-const STORAGE_KEY = "calendar-puzzle-session";
+import type { Piece } from "../../common/types";
+import type { Mode } from "../../common/modes/types";
+import type { Puzzle } from "../../common/puzzle";
+import { CLIENT_MODES } from "../modes/clientModes";
 
 /**
- * Session data stored in localStorage.
- * Contains the current date, piece states, and whether the puzzle was solved.
+ * Session data stored in localStorage, one entry for each mode.
+ * Contains the current puzzle, piece states, and whether the puzzle was solved.
  */
 export interface SessionData {
-    date: PuzzleDate;
+    date: Puzzle;
     pieces: Piece[];
     isSolved: boolean;
 }
+
+/** A board from before the modes has no mode field: the key it sits under tells the mode. */
+const readSession = (mode: Mode, stored: unknown): SessionData | null => {
+    const data = stored as { date?: Record<string, unknown>; pieces?: unknown; isSolved?: unknown } | null;
+    const date = CLIENT_MODES[mode].readPuzzle(data?.date);
+    if (!date || !Array.isArray(data?.pieces)) {
+        return null;
+    }
+    return { date, pieces: data.pieces as Piece[], isSolved: data.isSolved === true };
+};
 
 /**
  * Save session data to localStorage.
@@ -18,7 +29,7 @@ export interface SessionData {
  */
 export const saveSession = (data: SessionData): void => {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        localStorage.setItem(CLIENT_MODES[data.date.mode].sessionKey, JSON.stringify(data));
     }
     catch {
         // Silently fail if localStorage is unavailable
@@ -26,16 +37,16 @@ export const saveSession = (data: SessionData): void => {
 };
 
 /**
- * Load session data from localStorage.
+ * Load session data of a mode from localStorage.
  * Returns null if no session exists or if data is corrupted.
  */
-export const loadSession = (): SessionData | null => {
+export const loadSession = (mode: Mode): SessionData | null => {
     try {
-        const stored = localStorage.getItem(STORAGE_KEY);
+        const stored = localStorage.getItem(CLIENT_MODES[mode].sessionKey);
         if (!stored) {
             return null;
         }
-        return JSON.parse(stored) as SessionData;
+        return readSession(mode, JSON.parse(stored));
     }
     catch {
         return null;
@@ -43,12 +54,12 @@ export const loadSession = (): SessionData | null => {
 };
 
 /**
- * Clear session data from localStorage.
+ * Clear session data of a mode from localStorage.
  * Silently fails if localStorage is unavailable.
  */
-export const clearSession = (): void => {
+export const clearSession = (mode: Mode): void => {
     try {
-        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(CLIENT_MODES[mode].sessionKey);
     }
     catch {
         // Silently fail

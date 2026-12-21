@@ -1,7 +1,8 @@
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import { keyframes } from "@emotion/react";
-import { getPieceColor, PIECE_CELL_GRADIENT } from "../utils/pieceColors";
+import { getPieceColor } from "../utils/pieceColors";
+import { woodPieceCell, type WoodNeighbours } from "../theme/wood";
 import { PIECE_TRANSFORM_TRANSITION } from "../utils/pieceTransform";
 
 // Animations
@@ -118,12 +119,17 @@ export interface PieceCellProps {
     pieceId?: number;
     /** Optional override for cell size (e.g. to match scaled board in carousel). */
     cellSizePx?: string;
+    /** Place of the cell in the base shape. The grain runs on across the cells of the piece. */
+    x?: number;
+    y?: number;
+    /** Sides that touch another cell of the piece. Those sides get a seam, the others a rounded corner. */
+    neighbours?: WoodNeighbours;
 }
 
 // Piece cell (individual cells within a piece)
 export const PieceCell = styled("div", {
-    shouldForwardProp: (prop) => prop !== "cellSizePx"
-})<PieceCellProps>(({ theme, isFilled, pieceId, cellSizePx }) => {
+    shouldForwardProp: (prop) => !["cellSizePx", "x", "y", "neighbours"].includes(prop as string)
+})<PieceCellProps>(({ theme, isFilled, pieceId, cellSizePx, x = 0, y = 0, neighbours }) => {
     const size = cellSizePx ?? theme.game.cellSizePx;
     return {
         width: size,
@@ -142,13 +148,10 @@ export const PieceCell = styled("div", {
             visibility: "hidden"
         }),
 
-        // Filled cell styling - use box-shadow to fill gaps during transforms
+        // Filled cell styling: stained wood
         ...(isFilled && {
-            backgroundColor: pieceId ? getPieceColor(pieceId) : getPieceColor(1),
             color: theme.game.colors.onPieceText,
-            // Prevent sub-pixel gaps by extending color with box-shadow
-            boxShadow: `inset 0 0 0 1px ${pieceId ? getPieceColor(pieceId) : getPieceColor(1)}`,
-            backgroundImage: PIECE_CELL_GRADIENT
+            ...woodPieceCell(getPieceColor(pieceId ?? 1), pieceId ?? 1, x, y, size, neighbours)
         })
     };
 });

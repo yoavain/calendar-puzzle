@@ -1,31 +1,16 @@
-import { BOARD_HEIGHT, BOARD_WIDTH, DAYS_LAYOUT, MONTHS } from "../consts";
+import { BOARD_HEIGHT, BOARD_WIDTH, TOTAL_DATES } from "../consts";
+import { MAX_HINTS } from "../hintTokens";
 import { PIECE_IDS } from "../pieceData";
-import type { ModeCell, ModeDefinition } from "./types";
-
-const MONTHS_PER_ROW = 6;
-const FIRST_DAY_ROW = 2;
-
-const monthCells: ModeCell[] = MONTHS.map((label, value) => ({
-    x: value % MONTHS_PER_ROW,
-    y: Math.floor(value / MONTHS_PER_ROW),
-    kind: "month",
-    value,
-    label
-}));
-
-const dayCells: ModeCell[] = DAYS_LAYOUT.flatMap((row, rowIndex) => row.map((day, x): ModeCell => ({
-    x,
-    y: FIRST_DAY_ROW + rowIndex,
-    kind: "day",
-    value: day,
-    label: String(day)
-})));
+import { DAY_CELLS, MONTH_CELLS } from "./cells";
+import type { ModeDefinition } from "./types";
 
 /** The 7x7 month and day board with its 8 pieces. */
 export const NORMAL_MODE: ModeDefinition = {
     id: "normal",
     width: BOARD_WIDTH,
     height: BOARD_HEIGHT,
-    cells: [...monthCells, ...dayCells],
-    pieceIds: PIECE_IDS
+    cells: [...MONTH_CELLS, ...DAY_CELLS],
+    pieceIds: PIECE_IDS,
+    maxHints: MAX_HINTS,
+    totalPuzzles: TOTAL_DATES
 };

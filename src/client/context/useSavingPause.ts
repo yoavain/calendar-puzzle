@@ -3,7 +3,7 @@
  * pending saves, and chooses the notice for the player.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PuzzleDate } from "../../common/types";
+import type { Puzzle } from "../../common/puzzle";
 import type { SavingNoticeKind } from "../copy/savingCopy";
 import { flushPendingSaves, hasPendingSaves } from "../service/pendingSaves.js";
 import { getDatabaseStatus, SERVER_FAILURE_EVENT } from "../service/serverStatus.js";
@@ -20,13 +20,13 @@ export function useSavingPause({ userId, loading, refreshUser, addPlayedDate, ad
     loading: boolean;
     /** Reads the account data again. It sets the paused state from the answer. */
     refreshUser: () => Promise<void>;
-    addPlayedDate: (date: PuzzleDate) => void;
-    addCompletedDate: (date: PuzzleDate) => void;
+    addPlayedDate: (puzzle: Puzzle) => void;
+    addCompletedDate: (puzzle: Puzzle) => void;
 }) {
     const [paused, setPaused] = useState(false);
     const [notice, setNotice] = useState<SavingNoticeKind | null>(null);
     // Solves sent late. They must not read as "already solved" when the account data returns.
-    const [sentSolves, setSentSolves] = useState<PuzzleDate[]>([]);
+    const [sentSolves, setSentSolves] = useState<Puzzle[]>([]);
 
     const savingPaused = paused && userId !== null;
     const wasPausedRef = useRef(false);

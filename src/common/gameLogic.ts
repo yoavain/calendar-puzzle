@@ -1,6 +1,8 @@
 import type { Board, Piece, Position, PuzzleDate } from "./types";
 import { DAYS_IN_MONTH } from "./consts";
 import { NORMAL_MODE } from "./modes/normal";
+import type { CellKind, ModeDefinition } from "./modes/types";
+import type { Puzzle } from "./puzzle";
 import { getPieceShape } from "./pieceData";
 import type { PieceId } from "./pieceData";
 
@@ -124,13 +126,11 @@ export const isValidPlacement = (board: Board, piece: Piece, position: Position,
 };
 
 /**
- * For debugging and validation: Check if the pieces represent a valid solved date.
- * Returns the date if exactly one month and one day are visible, or null otherwise.
- * Performs strict validation: all pieces must be placed, no overlaps, no out-of-bounds.
+ * Check if the pieces solve a puzzle of the mode. Returns the puzzle that the board shows, or null.
+ * A solved board leaves exactly one cell of each kind open, and they make a calendar date.
+ * Performs strict validation: every piece of the mode is placed once, no overlaps, no out-of-bounds.
  */
-export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
-    const mode = NORMAL_MODE;
-
+export const solvedPuzzle = (pieces: Piece[], mode: ModeDefinition): Puzzle | null => {
     // 1. Every piece of the mode must be placed, each one once
     const placed = pieces.filter(p => p.position !== null);
     if (placed.length !== mode.pieceIds.length || !mode.pieceIds.every(id => placed.some(p => p.id === id))) {
@@ -154,15 +154,32 @@ export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
         }
     }
 
-    // 3. Exactly one month and one day stay open, and they make a calendar date
-    const uncovered = [...open.values()];
-    const months = uncovered.filter(cell => cell.kind === "month");
-    const days = uncovered.filter(cell => cell.kind === "day");
-    if (months.length !== 1 || days.length !== 1 || days[0].value > DAYS_IN_MONTH[months[0].value]) {
+    // 3. Exactly one cell of each kind stays open
+    const found = new Map<CellKind, number>();
+    for (const cell of open.values()) {
+        if (found.has(cell.kind)) {
+            return null;
+        }
+        found.set(cell.kind, cell.value);
+    }
+    const kinds = new Set(mode.cells.map(cell => cell.kind));
+    const month = found.get("month");
+    const day = found.get("day");
+    const weekday = found.get("weekday");
+    if (found.size !== kinds.size || month === undefined || day === undefined || day > DAYS_IN_MONTH[month]) {
         return null;
     }
 
-    return { month: months[0].value, day: days[0].value };
+    return weekday === undefined ? { mode: "normal", month, day } : { mode: "hard", month, day, weekday };
+};
+
+/**
+ * For debugging and validation: Check if the pieces represent a valid solved date of the normal mode.
+ * Returns the date if exactly one valid month and one day are visible, or null otherwise.
+ */
+export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
+    const solved = solvedPuzzle(pieces, NORMAL_MODE);
+    return solved ? { month: solved.month, day: solved.day } : null;
 };
 
 /**

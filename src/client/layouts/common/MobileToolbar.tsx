@@ -190,7 +190,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({ game, orientation 
                     <DrawerSection>
                         <DatePicker
                             currentDate={game.gameState.currentDate}
-                            onDateChange={(date) => handleAction(() => game.handleDateChange(date))}
+                            onDateChange={(puzzle) => handleAction(() => game.handleDateChange(puzzle))}
                             fullWidth
                             sx={drawerButtonSx}
                         />

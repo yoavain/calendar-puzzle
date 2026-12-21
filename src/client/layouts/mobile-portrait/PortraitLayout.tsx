@@ -7,9 +7,11 @@ import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
 import { LazyYearCompleteDialog } from "../../components/LazyYearCompleteDialog";
 import { TokenFlight } from "../../components/TokenFlight";
 import { HintErrorToast } from "../../components/HintErrorToast";
+import { HardIntroDialog } from "../../components/HardIntroDialog";
 import { TokenIntroDialog } from "../../components/TokenIntroDialog";
 import { PlacementProgressBar } from "../../components/PlacementProgressBar";
 import { GoalHint } from "../../components/GoalHint";
+import { ModeSwitchRow } from "../../modes/ModeSwitch";
 
 import { useGameController } from "../common/useGameController";
 import { useDndAdapters } from "../common/useDndAdapters";
@@ -56,18 +58,20 @@ export const PortraitLayout: React.FC = () => {
             onDragStart={handleDndDragStart}
             onDragEnd={handleDndDragEnd}
             boardScale={boardScale}
+            boardSize={game.modeDefinition}
         >
             <PortraitContainer>
                 {/* Mobile Toolbar with Hamburger Menu */}
                 <MobileToolbar game={game} />
+                <ModeSwitchRow currentDate={game.gameState.currentDate} />
 
                 {/* Content Area - Progress + Board */}
                 <ContentArea>
-                    <GoalHint placedCount={game.placementOrder.length} sx={{ pt: 0.5 }} />
+                    <GoalHint placedCount={game.placementOrder.length} sentence={game.goalSentence} sx={{ pt: 0.5 }} />
 
                     {/* Progress Bar */}
                     <ProgressArea>
-                        <PlacementProgressBar order={game.placementOrder} />
+                        <PlacementProgressBar order={game.placementOrder} total={game.gameState.pieces.length} />
                     </ProgressArea>
 
                     {/* Board Area */}
@@ -130,12 +134,19 @@ export const PortraitLayout: React.FC = () => {
                     open={game.modals.solvedNotice.isOpen && game.hintMessage === null}
                     nextDate={game.modals.solvedNotice.nextDate}
                     onPlay={game.handlePlayNext}
+                    alsoPlay={game.offeredPuzzle}
+                    onPlayAlso={game.handlePlayOtherMode}
                     onClose={game.modals.solvedNotice.close}
+                />
+                <HardIntroDialog
+                    open={game.modals.hardIntro.isOpen}
+                    onTry={game.handleTryOtherMode}
+                    onClose={game.modals.hardIntro.close}
                 />
                 <TokenIntroDialog
                     open={game.modals.tokenIntro.isOpen}
                     tokenBalance={game.tokenBalance}
-                    solvedCount={game.completedDates.length}
+                    solvedCount={game.solvedCount}
                     isFirstView={game.modals.tokenIntro.isFirstView}
                     onClose={game.modals.tokenIntro.close}
                 />

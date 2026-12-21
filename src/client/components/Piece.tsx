@@ -7,6 +7,7 @@ import { getPieceColor } from "../utils/pieceColors";
 import { logToServer } from "../service/logService.js";
 import { getScaledCellSize } from "../utils/measureUtils";
 import { buildPieceTransform } from "../utils/pieceTransform";
+import { woodNeighbours, woodPieceCellCss } from "../theme/wood";
 import { useCumulativeRotation } from "../hooks/useCumulativeRotation";
 import { PieceCell, PieceGrid, PieceWrapper } from "./Piece.styled";
 
@@ -90,10 +91,10 @@ export const Piece: React.FC<PieceProps> = ({ piece, onClick, onDragStart, onDra
             background-color: transparent;
         `;
 
-        transformedShape.forEach((row) => {
+        transformedShape.forEach((row, rowIndex) => {
             const rowDiv = document.createElement("div");
             rowDiv.style.cssText = "display: flex; gap: 0;";
-            row.forEach((cell) => {
+            row.forEach((cell, columnIndex) => {
                 const cellDiv = document.createElement("div");
 
                 cellDiv.style.cssText = `
@@ -103,7 +104,8 @@ export const Piece: React.FC<PieceProps> = ({ piece, onClick, onDragStart, onDra
                 `;
 
                 if (cell) {
-                    cellDiv.style.backgroundColor = getPieceColor(piece.id);
+                    const neighbours = woodNeighbours((dx, dy) => !!transformedShape[rowIndex + dy]?.[columnIndex + dx]);
+                    cellDiv.style.cssText += `;${woodPieceCellCss(getPieceColor(piece.id), piece.id, columnIndex, rowIndex, `${scaledCellSizeForOffset}px`, neighbours, piece.rotation % 180 !== 0)}`;
                 }
                 else {
                     cellDiv.style.visibility = "hidden";
@@ -160,6 +162,9 @@ export const Piece: React.FC<PieceProps> = ({ piece, onClick, onDragStart, onDra
                             isFilled={cell}
                             pieceId={piece.id}
                             cellSizePx={cellSizePx}
+                            x={x}
+                            y={y}
+                            neighbours={woodNeighbours((dx, dy) => !!baseShape[y + dy]?.[x + dx])}
                         />
                     ))
                 )}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@mui/material/styles";
 import { isDragItem } from "../../common/types";
 import type { Board as BoardType, DragItem, GameState, Piece as PieceType, Position } from "../../common/types";
@@ -9,7 +9,10 @@ import { logToServer } from "../service/logService.js";
 import { getScaledCellSize } from "../utils/measureUtils";
 import type { InvalidDropCell } from "../layouts/common/useGameController";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
+import { woodNeighbours, woodPieceCellCss } from "../theme/wood";
+import { cellWoodProps, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
 import { BoardCell, BoardContainer, BoardRow, StyledCellText, winSweepDelay } from "./Board.styled";
+import { BoardRecess } from "./BoardRecess";
 
 interface BoardProps {
     board: BoardType;
@@ -34,6 +37,9 @@ interface BoardProps {
 // React.memo above and re-runs any hook that lists the prop as a dependency.
 const NO_INVALID_DROP_CELLS: InvalidDropCell[] = [];
 
+/** Delay between the fades of neighbouring cells when the board shows, in ms. */
+const REVEAL_STAGGER_MS = 25;
+
 export const Board = React.memo<BoardProps>(({
     board, pieces, onCellClick, onPieceDrop,
     invalidDropCells = NO_INVALID_DROP_CELLS, solutionRevealed = false, isSolved = false,
@@ -41,6 +47,7 @@ export const Board = React.memo<BoardProps>(({
     selectedPieceId = null
 }) => {
     const theme = useTheme();
+    const revealDelay = useRevealDelay(REVEAL_STAGGER_MS);
     const { landingPieceId, celebrating } = useBoardAnimations(pieces, isSolved);
     const [dragOverCell, setDragOverCell] = useState<{ x: number; y: number } | null>(null);
     // Store the anchor offset (in piece coordinates) set during handleDragStart.
@@ -246,20 +253,11 @@ export const Board = React.memo<BoardProps>(({
         handleDragEnd();
     };
 
+    // The placed piece on each cell
+    const pieceGrid = usePieceGrid(board, pieces);
+
     // Function to check if a cell is part of a placed piece
-    const getPieceAtCell = useCallback((x: number, y: number) => {
-        return pieces.find(piece => {
-            if (!piece.position) {
-                return false;
-            }
-            const shape = getTransformedShape(piece);
-            const pieceX = x - piece.position.x;
-            const pieceY = y - piece.position.y;
-            return pieceY >= 0 && pieceY < shape.length &&
-                   pieceX >= 0 && pieceX < shape[0].length &&
-                   shape[pieceY][pieceX];
-        });
-    }, [pieces]);
+    const getPieceAtCell = useCallback((x: number, y: number): PieceType | undefined => pieceGrid[y]?.[x], [pieceGrid]);
 
     // Function to check if a cell is in the invalid drop feedback zone
     const isInvalidDropCell = useCallback((x: number, y: number) => {
@@ -367,10 +365,10 @@ export const Board = React.memo<BoardProps>(({
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25)) drop-shadow(0 2px 4px rgba(0,0,0,0.15));
         `;
 
-        shape.forEach((row) => {
+        shape.forEach((row, rowIndex) => {
             const rowDiv = document.createElement("div");
             rowDiv.style.cssText = "display: flex; gap: 0;";
-            row.forEach((cell) => {
+            row.forEach((cell, columnIndex) => {
                 const cellDiv = document.createElement("div");
 
                 cellDiv.style.cssText = `
@@ -380,7 +378,8 @@ export const Board = React.memo<BoardProps>(({
                 `;
 
                 if (cell) {
-                    cellDiv.style.backgroundColor = getPieceColor(piece.id);
+                    const neighbours = woodNeighbours((dx, dy) => !!shape[rowIndex + dy]?.[columnIndex + dx]);
+                    cellDiv.style.cssText += `;${woodPieceCellCss(getPieceColor(piece.id), piece.id, columnIndex, rowIndex, `${scaledCellSize}px`, neighbours, piece.rotation % 180 !== 0)}`;
                 }
                 else {
                     cellDiv.style.visibility = "hidden";
@@ -399,6 +398,7 @@ export const Board = React.memo<BoardProps>(({
 
     return (
         <BoardContainer
+            rows={board.length}
             data-token-source="true"
             onDragLeave={handleDragLeave}
             onDrop={handleBoardAreaDrop}
@@ -417,21 +417,17 @@ export const Board = React.memo<BoardProps>(({
             onKeyDown={handleBoardKeyDown}
             data-testid="board"
         >
+            <BoardRecess board={board} />
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => {
                         const piece = getPieceAtCell(x, y);
 
-                        // Check for hidden cells (6 redundant cells)
-                        const isHiddenCell =
-                            (y === 0 && x === 6) ||
-                            (y === 1 && x === 6) ||
-                            (y === 6 && x >= 3 && x <= 6);
+                        // A position off the board is hidden
+                        const isHiddenCell = !cell.isPlayable;
 
-                        // Identify styled cells (month/day labels)
-                        const isMonthCell = y < 2 && x < 6;
-                        const isDayCell = y >= 2 && cell.isPlayable && !!cell.content;
-                        const isStyledCell = isMonthCell || isDayCell;
+                        // A cell with a label (month, day, weekday) is styled
+                        const isStyledCell = cell.isPlayable && !!cell.content;
 
                         // Check if the piece is locked (hint piece)
                         const isLocked = piece?.isLocked ?? false;
@@ -455,7 +451,7 @@ export const Board = React.memo<BoardProps>(({
                             <BoardCell
                                 key={`${x}-${y}`}
                                 style={{
-                                    "--reveal-delay": `${(x + y) * 25}ms`,
+                                    "--reveal-delay": revealDelay(x, y),
                                     "--win-delay": winSweepDelay(x, y)
                                 } as React.CSSProperties}
                                 isPlayable={cell.isPlayable}
@@ -470,6 +466,7 @@ export const Board = React.memo<BoardProps>(({
                                 isLanding={!!piece && piece.id === landingPieceId}
                                 isCelebrating={celebrating}
                                 pieceId={piece?.id}
+                                {...cellWoodProps(pieceGrid, piece, x, y)}
                                 solutionRevealed={solutionRevealed}
                                 isSolved={isSolved}
                                 onClick={() => onCellClick({ x, y })}

@@ -44,13 +44,13 @@ async function generateDocs() {
             tableDetails += "Tracks user progress and statistics for individual puzzles.\n";
         }
         else if (tableName === "hard_solutions") {
-            tableDetails += "Hard mode solutions. One for each month, day and weekday. Not in use yet.\n";
+            tableDetails += "Hard mode solutions, cached after the first solve. One row for each puzzle.\n";
         }
         else if (tableName === "hard_puzzle_stats") {
             tableDetails += "Hard mode progress for each puzzle. The hint token balance reads this table and `user_puzzle_stats`.\n";
         }
         else if (tableName === "hard_streak_days") {
-            tableDetails += "The real dates on which a user solved that day's hard puzzle. Not in use yet.\n";
+            tableDetails += "The real dates on which a user solved that day's hard puzzle. A replay adds a row here and no completion.\n";
         }
 
         for (const column of config.columns) {

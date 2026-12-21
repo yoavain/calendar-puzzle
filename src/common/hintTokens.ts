@@ -31,16 +31,18 @@ export type HintDecision =
  * A number the user already has is a free replay, which makes retries,
  * double clicks and a second tab safe.
  */
-export const evaluateHintRequest = ({ hintNumber, hintsUsed, isSolved, balance }: {
+export const evaluateHintRequest = ({ hintNumber, hintsUsed, isSolved, balance, maxHints = MAX_HINTS }: {
     hintNumber: number;
     hintsUsed: number;
     isSolved: boolean;
     balance: number;
+    /** The most hints of the mode. Normal mode by default. */
+    maxHints?: number;
 }): HintDecision => {
     if (hintNumber <= hintsUsed) {
         return { kind: "replay" };
     }
-    if (hintNumber !== hintsUsed + 1 || hintNumber > MAX_HINTS) {
+    if (hintNumber !== hintsUsed + 1 || hintNumber > maxHints) {
         return { kind: "reject", code: "STALE_HINT_NUMBER" };
     }
     if (hintNumber === 1) {
@@ -72,7 +74,7 @@ export type HintAvailability =
     | "paused";
 
 /** Client-side: can the user ask for the next hint right now, and what does it cost? */
-export const getHintAvailability = ({ isLoggedIn, isSolved, isDateSolved, isLoading, pieces, tokenBalance }: {
+export const getHintAvailability = ({ isLoggedIn, isSolved, isDateSolved, isLoading, pieces, tokenBalance, maxHints = MAX_HINTS }: {
     isLoggedIn: boolean;
     isSolved: boolean;
     /** The user solved this date before (a replay): the server refuses paid hints */
@@ -80,6 +82,8 @@ export const getHintAvailability = ({ isLoggedIn, isSolved, isDateSolved, isLoad
     isLoading: boolean;
     pieces: readonly Piece[];
     tokenBalance: number;
+    /** The most hints of the mode. Normal mode by default. */
+    maxHints?: number;
 }): HintAvailability => {
     if (!isLoggedIn) {
         return "login-required";
@@ -91,7 +95,7 @@ export const getHintAvailability = ({ isLoggedIn, isSolved, isDateSolved, isLoad
         return "loading";
     }
     const hintsUsed = countHintPieces(pieces);
-    if (hintsUsed >= MAX_HINTS) {
+    if (hintsUsed >= maxHints) {
         return "max-reached";
     }
     if (pieces.some(p => p.position !== null && !p.isLocked)) {

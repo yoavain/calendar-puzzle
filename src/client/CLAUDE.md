@@ -7,13 +7,32 @@
 - `keyframes` always belong in the sibling `.styled.ts` (never inline in `.tsx`).
 - Prefer theme tokens (`theme.game.radius.*`, `theme.spacing()`, `theme.palette.*`) over raw px / hex values inside `.styled.ts` files.
 
+## Wooden Look
+
+- The board is a walnut plate with dark tiles. The pieces are stained wood. Both themes draw them the same: they are physical objects. Only the page and the pool cards follow the theme.
+- `theme/wood.ts` holds the whole look: the grain tiles, the tokens (`theme.game.wood`) and `woodPieceCell`, the one style of a piece cell. Use it for every surface that draws a piece.
+- `installWoodGrain()` draws two grayscale grain tiles on a canvas at start-up. It puts them in the custom properties `--wood-grain-h` and `--wood-grain-v` on the root. Call it before the first render (`index.tsx`, `.storybook/preview.tsx`). Without it the surfaces stay flat colours.
+- Blend the grain with `background-blend-mode`, never `mix-blend-mode`. The second one makes a compositing layer for each of about 60 cells.
+- A cell never changes its size or gets a margin. The tile gap, the seams and the rounded corners come from borders that are part of the cell, from inset shadows and from `border-radius`. The drop maths, `findVisualPieceRect` and the layout fit depend on the cell size.
+- Corners are round only where two free sides meet. A side that touches the same piece gets a seam. Pass the neighbours to `woodPieceCell` with `woodNeighbours`.
+- The grain runs along the long side of the base shape. A piece that is turned 90 or 270 degrees on the board uses the vertical tile (`piece.rotation % 180`). The pool turns the whole grid, so the grain turns with it.
+- The two plain DOM drag images (`Piece.tsx`, `Board.tsx`) use `woodPieceCellCss`. The thumbnail strip, the progress bar, the year mosaic and the share canvas stay flat: they are colour swatches.
+
 ## Piece Carousel
 
 - The thumbnail strip (`PieceThumbnail`, `IndicatorContainer`) sits outside the Embla viewport. Touches on it never reach Embla's drag handler. Keep it outside.
 - `CAROUSEL_HEIGHT` (portrait) and `CAROUSEL_WIDTH` (landscape) feed `getAvailableBoardHeight` and `getAvailableBoardWidth`. A larger value shrinks the board and the pieces on phones where that side limits the board.
-- The strip has one fixed tile per piece, in id order. A placed piece keeps its tile, dimmed, in its board orientation. The e2e tab index is the piece id minus one.
+- The strip has one fixed tile per piece, in id order. A placed piece keeps its tile, dimmed, in its board orientation. The e2e tab index is the position of the piece in the mode's piece list. The normal ids 1-8 give the id minus one. The hard ids have gaps.
 - A tile turns and flips like the carousel piece. Both use `useCumulativeRotation`, `buildPieceTransform` and `PIECE_TRANSFORM_TRANSITION`. Change them together.
 - The landscape strip needs a fixed width. Without it the column grows to its intrinsic width and squeezes the slide. The landscape controls form a 2 x 2 grid.
+
+## Modes
+
+- A mode is data. `CLIENT_MODES` (`modes/clientModes.ts`) holds its storage keys, paths, titles and rules (weekday, stored puzzle, next puzzle, streaks, year screens). Shared code reads the table and never tests for `"hard"`.
+- `ModeProvider` sits above the layout, and `<LayoutRoot key={mode}>` remounts the whole game on a switch. A switch carries the puzzle that opens (`setMode(mode, puzzle)`). The mode switch takes it from `puzzleForSwitch`: the same month and day, or the unfinished saved board of that date, which can have another weekday.
+- A switch plays a flip in two halves (`modes/flip.ts`). The old board turns edge-on in 200 ms, the mode changes, then the new board turns in over 280 ms. `ModeProvider` keeps the phase and writes it on the root element as `data-mode-flip`. The board and the piece pool react in CSS with `duringFlip`, and take no input during the flip. The flip is skipped for reduced motion, for the mode that is already chosen, and where `matchMedia` is missing. A board that arrives by the flip shows its tiles at once (`useRevealDelay`).
+- There are two boards: `Board` for desktop and `MobileBoard` for the phones. Change both when a cell changes. They share `hooks/useBoardPieces.ts` for the piece grid and the wood props.
+- A date is turned into a puzzle with `CLIENT_MODES[mode].puzzleOnDate`. It keeps only the month and day, so a puzzle of the other mode is a valid argument.
 
 ## Drag-and-Drop Architecture
 

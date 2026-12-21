@@ -57,10 +57,12 @@ src/
 │  ├─ gameLogic.ts             # Core game rules and validation
 │  ├─ hintTokens.ts            # Hint token rules: balance, hint decision, hint availability
 │  ├─ initialize.ts            # Board/piece/game initialisation
-│  ├─ modes/                   # A mode's board cells and piece ids, as data
+│  ├─ modes/                   # A mode's board cells, piece ids and hint maximum, as data (normal, hard)
 │  ├─ pieceData.ts             # Piece shape definitions
+│  ├─ progress/hard.ts         # Hard mode rules: streak days, the weekday of a date, the next unsolved puzzle
 │  ├─ puzzle.ts                # Puzzle identity and its key
-│  ├─ puzzleSolver.ts          # Puzzle solving algorithm
+│  ├─ puzzleSolver.ts          # Normal mode solver (dlx, lists every solution)
+│  ├─ solver/                  # Hard mode solver (stops at the first solution), shared orientations
 │  ├─ restPaths.ts             # API route path constants
 │  ├─ restTypes.ts             # API request/response types
 │  ├─ streakUtils.ts           # Streak and history calculation
@@ -69,8 +71,11 @@ src/
 │     └─ shapeHelpers.ts       # Pure shape analysis utilities
 │
 ├─ client/                      # UI layer (React, DOM)
+│  ├─ modes/                   # Mode switch: ModeContext (remembered mode, start puzzle), clientModes (keys, paths, rules and screens of a mode), ModeSwitch, switchPuzzle (the puzzle that a switch opens), hard/WeekdayRow
+│  ├─ theme/                   # MUI theme, colour mode, and wood.ts (the wooden look: grain tiles, tokens, piece cell style)
 │  ├─ components/              # React components
 │  │  ├─ Board.tsx             # Game board component
+│  │  ├─ BoardRecess.tsx       # Sunken floor behind the board cells (one square for each playable cell)
 │  │  ├─ Piece.tsx             # Piece component
 │  │  ├─ DraggablePiece.tsx    # dnd-kit draggable wrapper
 │  │  ├─ PieceControls.tsx     # Rotate/flip controls
@@ -87,6 +92,7 @@ src/
 │  │  ├─ TokenMenuBadge.tsx    # Token balance badge on the mobile menu button
 │  │  ├─ TokenConfirmDialog.tsx # Confirm before spending a token
 │  │  ├─ TokenIntroDialog.tsx  # Explains hint tokens (once per user, reopened from the user menu)
+│  │  ├─ HardIntroDialog.tsx   # Announces the hard mode once (animated board; Try Hard or Not now)
 │  │  ├─ TokenFlight.tsx       # Token flies from the board to the balance on a first solve
 │  │  ├─ HintErrorToast.tsx    # Hint error toast (all layouts)
 │  │  ├─ SolutionButton.tsx    # Reveal solution (auth-gated)
@@ -142,7 +148,7 @@ src/
    ├─ service/                 # Business logic (solver, issue submitter)
    ├─ utils/                   # Server utilities (encryption, resource cache)
    ├─ workers/                 # Worker threads (DLX solver)
-   └─ db/                      # Drizzle schema, migrations, token balance, one store per mode
+   └─ db/                      # Drizzle schema, migrations, token balance, one store per mode (db/stores)
 ```
 
 ---
@@ -500,6 +506,9 @@ Pure functions tested in isolation (no DOM, no React):
 | `test/common/hintTokens.test.ts` | Token balance, hint decision, hint availability |
 | `test/common/gameLogic.test.ts` | Core rules, validation, transformations |
 | `test/common/puzzleSolver.test.ts` | DLX solver algorithm |
+| `test/common/firstSolution.test.ts` | Hard mode solver, and the solve check of both modes |
+| `test/common/hardProgress.test.ts` | Hard mode streak day and solve date rules |
+| `test/common/modes.test.ts`, `puzzle.test.ts` | Mode definitions, puzzle keys |
 | `test/common/pieceData.test.ts` | Piece shape definitions |
 | `test/common/shapeHelpers.test.ts` | `findFirstFilledCell`, `findNearestFilledCell` |
 | `test/common/streakUtils.test.ts` | Streak and history calculations |
@@ -514,10 +523,12 @@ React hooks and components tested with Jest + Testing Library:
 | `test/client/dragDrop.test.ts` | Drag-and-drop logic |
 | `test/client/initialize.test.ts` | Game initialization |
 | `test/client/useGameHistory.test.ts` | Undo/redo hook |
-| `test/client/useGameSession.test.ts` | Saved game hook |
+| `test/client/useGameSession.test.ts` | Saved game hook, one saved game for each mode |
+| `test/client/ModeContext.test.ts` | The remembered mode, the start puzzle of a switch, and the rules in `clientModes` |
+| `test/client/switchPuzzle.test.ts` | The puzzle that the mode switch opens |
 | `test/client/useGameController.test.ts` | Solve detection, hint token flow, post-solve timing |
 | `test/client/useGameModals.test.ts` | Token intro gating, the solve result, the solved-today notice |
-| `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent |
+| `test/client/useServerSync.test.ts` | Token grant on first solve; a solve that cannot be sent; hard solve date and replay |
 | `test/client/puzzleService.test.ts` | Hint, completion and settings API calls |
 | `test/client/pendingSaves.test.ts`, `savingPause.test.ts` | Saves kept during an outage; entering and leaving "saving paused" |
 | `test/client/HintButton.test.ts`, `TokenFlight.test.ts` | Hint token components |
@@ -537,6 +548,9 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/requireAuth.test.ts` | Auth middleware |
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
+| `test/server/db/hardStore.test.ts` | Hard mode streak day, completion and hint spend with the shared balance |
+| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in both modes, with the 366 badge |
+| `test/server/rest/hardRest.test.ts` | Hard mode routes: schemas, solve date rules, replay, hint maximum |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
 | `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |
 | `test/server/service/issueSubmitter.test.ts` | Issue submission service |
@@ -550,6 +564,7 @@ Playwright tests for core flows only. The drag and solve specs prove that the ga
 | `test/e2e/drag-drop.spec.ts` | Happy path and failing path drag-and-drop |
 | `test/e2e/drag-stale-rect.spec.ts` | Rotated piece and empty-cell snap regressions |
 | `test/e2e/solve.spec.ts` | Full signed-in solve, by hand, through to the next date |
+| `test/e2e/solve-hard.spec.ts` | Full hard solve of Sat Dec 5, by hand, in every layout (helpers in `helpers/solveHelpers.ts`) |
 | `test/e2e/undo-and-reset.spec.ts` | Reset, Undo and Redo in each layout's toolbar |
 | `test/e2e/carousel-swipe.spec.ts` | A swipe moves the carousel, and a drag still starts (touch layouts) |
 | `test/e2e/hint-tokens.spec.ts` | Free hint, confirmed token hint, no tokens left (desktop) |

@@ -1,23 +1,24 @@
 import type { FastifyInstance } from "fastify";
 import { createHmac } from "node:crypto";
-import { getHallOfFameCounts } from "../db/stores/normalStore.js";
 import { requireAdmin, requireDatabaseUser } from "../auth/requireAuth.js";
-import { parseDate } from "../utils/dateUtils.js";
 import { solvePuzzle } from "../service/solverService.js";
-import { dateParamSchema } from "./schemas.js";
+import { MODE_BINDINGS } from "./modeBindings.js";
+import { STORES } from "../db/stores/index.js";
+import { TOTAL_DATES } from "../../common/consts.js";
+import type { ModeBinding } from "./modeBindings.js";
 import { config } from "../config.js";
-import { API_ADMIN_SOLUTION, API_HALL_OF_FAME } from "../../common/restPaths.js";
-import type { DatePathParams, ErrorResponse, SolutionResponse, UserDataResponse } from "../../common/restTypes.js";
+import { puzzleKey } from "../../common/puzzle.js";
+import type { ErrorResponse, SolutionResponse, UserDataResponse } from "../../common/restTypes.js";
 import type { SessionUser } from "../auth/passport.js";
 
-export const registerAdminRoutes = (app: FastifyInstance): void => {
-    // GET /api/admin/solution/:date - Get full puzzle solution for a date (Admin only)
-    app.get<{ Params: DatePathParams; Reply: SolutionResponse | ErrorResponse }>(
-        API_ADMIN_SOLUTION,
+const registerModeAdminRoutes = (app: FastifyInstance, binding: ModeBinding): void => {
+    // GET admin solution - Get full puzzle solution for a puzzle (Admin only)
+    app.get<{ Params: Record<string, string>; Reply: SolutionResponse | ErrorResponse }>(
+        binding.paths.adminSolution,
         { 
             preHandler: requireAdmin,
             schema: {
-                params: dateParamSchema
+                params: binding.schemas.puzzleParam
             },
             config: {
                 rateLimit: {
@@ -27,23 +28,20 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
             }
         },
         async (request, reply) => {
-            const { date } = request.params;
-            const parsed = parseDate(date);
+            const puzzle = binding.parseKey(request.params[binding.paramName]);
 
-            if (!parsed) {
+            if (!puzzle) {
                 return reply.code(400).send({
-                    error: "Invalid date format. Expected MM-DD (e.g., 01-15 for January 15th)"
+                    error: "Invalid date format. Expected MM-DD (e.g., 01-15 for January 15th), and in hard mode MM-DD-W with the weekday"
                 });
             }
 
-            const { month, day } = parsed;
-
             try {
-                const pieces = await solvePuzzle(month, day, request.log);
+                const pieces = await solvePuzzle(puzzle, request.log);
                 return reply.send({ pieces });
             }
             catch (error) {
-                request.log.error(error, `[AdminSolutionRoute] Failed to solve puzzle for ${month}/${day}`);
+                request.log.error(error, `[AdminSolutionRoute] Failed to solve puzzle ${puzzleKey(puzzle)} (${puzzle.mode})`);
                 return reply.code(500).send({
                     error: "Unable to solve puzzle for this date. Please try again."
                 });
@@ -51,9 +49,9 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
         }
     );
 
-    // GET /api/hall-of-fame - Get user activity statistics (Hall of Fame)
+    // GET hall of fame - Get user activity statistics (authenticated users, not admin-only)
     app.get<{ Reply: UserDataResponse | ErrorResponse }>(
-        API_HALL_OF_FAME,
+        binding.paths.hallOfFame,
         { 
             preHandler: requireDatabaseUser,
             config: {
@@ -66,7 +64,12 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
         async (request, reply) => {
             try {
                 const requestingUserId = (request.user as SessionUser).id;
-                const stats = await getHallOfFameCounts();
+                const stats = await binding.store.getHallOfFameCounts();
+                // The badge is about the normal dates in every mode, so another mode reads the normal counts too
+                const normalStats = binding.store === STORES.normal ? stats : await STORES.normal.getHallOfFameCounts();
+                const solvedEveryDate = new Set(
+                    normalStats.filter(({ daysSolved }) => daysSolved >= TOTAL_DATES).map(({ userId }) => userId)
+                );
 
                 const mapped = stats.map(({ userId, daysPlayed, daysSolved, daysPlayedWithHint, daysSolvedWithHint }) => ({
                     userKey: createHmac("sha256", config.hallOfFame.pepper as string).update(userId).digest("hex").slice(0, 16),
@@ -74,7 +77,8 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
                     daysPlayed,
                     daysSolved,
                     daysPlayedWithHint,
-                    daysSolvedWithHint
+                    daysSolvedWithHint,
+                    solvedEveryDate: solvedEveryDate.has(userId)
                 }));
                 return reply.send({ users: mapped });
             }
@@ -84,4 +88,8 @@ export const registerAdminRoutes = (app: FastifyInstance): void => {
             }
         }
     );
+};
+
+export const registerAdminRoutes = (app: FastifyInstance): void => {
+    MODE_BINDINGS.forEach(binding => registerModeAdminRoutes(app, binding));
 };

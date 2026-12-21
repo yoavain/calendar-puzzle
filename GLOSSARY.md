@@ -10,6 +10,13 @@ A web version of the physical calendar puzzle: the player arranges a fixed set o
 A month-and-day slot, such as Mar 14, with no year. There are 366 of them, and Feb 29 is always one. Any puzzle date can be played, not only today's.
 _Avoid_: Daily puzzle, calendar date, day
 
+**Mode**:
+One of two ways to play: **Normal** or **Hard**. Each mode has its own board, its own pieces, its own progress, statistics, Hall of Fame and saved board. Hint tokens are the exception: one balance serves both modes. A switch at the top of the game changes the mode and keeps the month and day.
+
+**Hard puzzle**:
+A puzzle of the Hard mode: a month, a day and a weekday. The board has an extra row of weekday cells, and the player leaves three cells uncovered: the month, the day and the weekday. There are 366 x 7 = 2,562 hard puzzles. A hard puzzle date picked on the calendar needs a weekday as well, so the date picker has a weekday row.
+_Avoid_: Hard date
+
 **Board**:
 The grid of labelled month cells and day cells on which pieces are placed. Some grid cells are unusable.
 
@@ -57,13 +64,19 @@ A puzzle date the player has started.
 A puzzle date the player has solved at least once. Solving it again is a **replay**, which earns no further token.
 
 **Streak**:
-A run of consecutive solved dates, counted by puzzle date and not by the day the player solved them. Dec 31 is followed by Jan 1, and Feb 28 is followed by Mar 1. The **current streak** is the run that reaches today's or yesterday's date, and the **max streak** is the longest run ever.
+In the Normal mode, a run of consecutive solved dates, counted by puzzle date and not by the day the player solved them. Dec 31 is followed by Jan 1, and Feb 28 is followed by Mar 1. The **current streak** is the run that reaches today's or yesterday's date, and the **max streak** is the longest run ever.
+
+**Hard streak**:
+In the Hard mode, a run of real days on which the player solved the hard puzzle of that very day. The device date at the solve decides the day (`solvedOn`). A replay of that puzzle adds the day too. The streak shows in the Hard statistics only.
 
 **Year complete**:
 The state in which all 366 puzzle dates are solved.
 
+**Hard mode announcement**:
+The one-time dialog that tells a player the hard mode exists. It shows from the second visit of a browser on, never in a frame on another site, and never on top of another dialog.
+
 **Hall of Fame**:
-The ranking of players by their activity: dates played, dates solved, and how many of each used a hint.
+The ranking of players by their activity: dates played, dates solved, and how many of each used a hint. Each mode has its own ranking. The 366 badge always means every normal date.
 
 ### Players and play
 

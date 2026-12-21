@@ -1,13 +1,17 @@
 import { parentPort } from "node:worker_threads";
 import pino from "pino";
-import type { Piece, PuzzleDate } from "../../common/types.js";
+import type { Piece } from "../../common/types.js";
+import type { Mode } from "../../common/modes/types.js";
+import type { Puzzle } from "../../common/puzzle.js";
+import { HARD_MODE } from "../../common/modes/hard.js";
 import { findSolution } from "../../common/puzzleSolver.js";
+import { findFirstSolution } from "../../common/solver/firstSolution.js";
 import { initializeBoard, initializePieces } from "../../common/initialize.js";
 
 const logger = pino();
 
-// SolverRequest matches PuzzleDate structure
-type SolverRequest = PuzzleDate;
+// The request is a puzzle, with its mode
+type SolverRequest = Puzzle;
 
 interface SolverResponse {
     success: boolean;
@@ -15,21 +19,26 @@ interface SolverResponse {
     error?: string;
 }
 
+// The normal mode keeps `dlx`, so the hint sequence of every date stays the same.
+// The hard mode stops at the first solution, because `dlx` lists them all and takes seconds.
+const SOLVERS: Record<Mode, (puzzle: Puzzle) => Piece[] | null> = {
+    normal: ({ month, day }) => {
+        const puzzleDate = { month, day };
+        return findSolution(initializeBoard(puzzleDate), initializePieces(), puzzleDate, logger)?.pieces ?? null;
+    },
+    hard: puzzle => findFirstSolution(HARD_MODE, puzzle)
+};
+
 // Handle messages from the main thread
 if (parentPort) {
-    parentPort.on("message", (puzzleDate: SolverRequest) => {
+    parentPort.on("message", (puzzle: SolverRequest) => {
         try {
-            // Initialize board and pieces using PuzzleDate
-            const board = initializeBoard(puzzleDate);
-            const pieces = initializePieces();
-            
-            // Find the solution
-            const solution = findSolution(board, pieces, puzzleDate, logger);
-            
-            if (solution) {
+            const pieces = SOLVERS[puzzle.mode](puzzle);
+
+            if (pieces) {
                 parentPort!.postMessage({
                     success: true,
-                    pieces: solution.pieces
+                    pieces
                 } as SolverResponse);
             }
             else {

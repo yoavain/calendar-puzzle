@@ -153,6 +153,7 @@ sequenceDiagram
 | GET | `/api/hint/:date/state` | Yes | Check whether a hint was used for a given date |
 | GET | `/api/admin/solution/:date` | Admin | Returns full solution |
 | GET | `/api/hall-of-fame` | Yes | Returns user activity statistics |
+| GET | `/api/hard/hall-of-fame` | Yes | The same for the hard mode. `solvedEveryDate` still reads the normal counts |
 
 ---
 

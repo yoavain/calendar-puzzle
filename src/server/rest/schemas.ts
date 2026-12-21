@@ -1,7 +1,9 @@
 /**
  * Common JSON schemas for REST API input validation
  */
-import { MAX_HINTS } from "../../common/hintTokens.js";
+import { HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
+import { HARD_MODE } from "../../common/modes/hard.js";
+import { PUZZLE_KEY_PATTERNS } from "../../common/puzzle.js";
 
 export const dateParamSchema = {
     type: "object",
@@ -77,11 +79,13 @@ export const userSettingsSchema = {
     additionalProperties: false,
     anyOf: [
         { required: ["tokenIntroSeen"] },
-        { required: ["skipTokenConfirm"] }
+        { required: ["skipTokenConfirm"] },
+        { required: ["hardIntroSeen"] }
     ],
     properties: {
         tokenIntroSeen: { type: "boolean" },
-        skipTokenConfirm: { type: "boolean" }
+        skipTokenConfirm: { type: "boolean" },
+        hardIntroSeen: { type: "boolean" }
     }
 };
 
@@ -97,6 +101,67 @@ export const statsCompleteSchema = {
             items: pieceSchema,
             minItems: 8, // The puzzle always has 8 pieces
             maxItems: 8
+        }
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Hard mode: the same requests with a weekday, 10 pieces and 9 hints
+// ---------------------------------------------------------------------------
+
+const weekdayProperty = { type: "integer", minimum: 0, maximum: 6 };
+
+export const puzzleParamSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["puzzle"],
+    properties: {
+        puzzle: {
+            type: "string",
+            pattern: PUZZLE_KEY_PATTERNS.hard,
+            description: "Puzzle in MM-DD-W format, W is the weekday (0 is Sunday)"
+        }
+    }
+};
+
+export const hardStatsStartSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["month", "day", "weekday"],
+    properties: {
+        ...statsStartSchema.properties,
+        weekday: weekdayProperty
+    }
+};
+
+export const hardHintRequestSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["month", "day", "weekday", "hintNumber"],
+    properties: {
+        ...statsStartSchema.properties,
+        weekday: weekdayProperty,
+        hintNumber: { type: "integer", minimum: 1, maximum: HARD_MAX_HINTS }
+    }
+};
+
+export const hardStatsCompleteSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["month", "day", "weekday", "pieces"],
+    properties: {
+        ...statsStartSchema.properties,
+        weekday: weekdayProperty,
+        // The date on the player's device, YYYY-MM-DD. The route checks it. A bad or missing date costs the streak day only.
+        solvedOn: { type: "string", maxLength: 32 },
+        pieces: {
+            type: "array",
+            items: {
+                ...pieceSchema,
+                properties: { ...pieceSchema.properties, id: { type: "integer", enum: [...HARD_MODE.pieceIds] } }
+            },
+            minItems: HARD_MODE.pieceIds.length,
+            maxItems: HARD_MODE.pieceIds.length
         }
     }
 };

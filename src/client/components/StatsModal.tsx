@@ -9,9 +9,10 @@ import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import { ProgressBarWithLabel } from "./ProgressBarWithLabel";
 import { useUser } from "../context/UserContext.js";
-import { calculateStreaks } from "../../common/streakUtils.js";
-import { TOTAL_DATES } from "../../common/consts.js";
-import type { PuzzleDate } from "../../common/types";
+import { MODES } from "../../common/modes/index";
+import type { Puzzle } from "../../common/puzzle";
+import { CLIENT_MODES } from "../modes/clientModes";
+import { useMode } from "../modes/ModeContext";
 import { SOLVE_COPY } from "../copy/solveCopy";
 import type { SolveResult } from "../layouts/common/useGameModals";
 
@@ -20,7 +21,7 @@ interface StatsModalProps {
     onClose: () => void;
     /** Set when a solve opened the dialog. */
     solveResult?: SolveResult | null;
-    onPlayNext?: (date: PuzzleDate) => void;
+    onPlayNext?: (puzzle: Puzzle) => void;
 }
 
 interface StatItemProps {
@@ -40,17 +41,21 @@ const StatItem: React.FC<StatItemProps> = ({ value, label }) => (
 );
 
 export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResult, onPlayNext }) => {
-    const { completedDates, playedDates } = useUser();
+    const { mode } = useMode();
+    const { progress, streakDays } = useUser();
+    const { completed: completedDates, played: playedDates } = progress[mode];
+    const clientMode = CLIENT_MODES[mode];
+    const totalPuzzles = MODES[mode].totalPuzzles;
     const playedCount = playedDates.length;
 
-    const stats = calculateStreaks(completedDates);
+    const stats = clientMode.streaks(completedDates, streakDays, new Date());
     const winPercent = playedCount > 0 ? Math.round((completedDates.length / playedCount) * 100) : 0;
     const nextDate = solveResult?.nextDate ?? null;
 
     return (
         <BaseDialog open={open} onClose={onClose}>
             <DialogTitle sx={{ m: 0, p: 2, textAlign: "center", fontWeight: "bold" }}>
-                {solveResult ? SOLVE_COPY.solvedTitle(solveResult.solvedDate) : "Statistics"}
+                {solveResult ? SOLVE_COPY.solvedTitle(solveResult.solvedDate) : clientMode.statsTitle}
             </DialogTitle>
             <DialogContent>
                 <Grid container spacing={1} sx={{ mb: 2 }}>
@@ -73,8 +78,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResu
                         Overall progress
                     </Typography>
                     <ProgressBarWithLabel
-                        value={(completedDates.length / TOTAL_DATES) * 100}
-                        label={`${completedDates.length} / ${TOTAL_DATES}`}
+                        value={(completedDates.length / totalPuzzles) * 100}
+                        label={`${completedDates.length} / ${totalPuzzles}`}
                         ariaLabel="Overall completion progress"
                     />
                 </Box>

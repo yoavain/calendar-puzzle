@@ -3,6 +3,7 @@ import { styled } from "@mui/material/styles";
 import type { PieceId } from "../../../common/pieceData";
 import { PIECE_DATA } from "../../../common/pieceData";
 import { getPieceColor } from "../../utils/pieceColors";
+import { woodGrain } from "../../theme/wood";
 
 const CELL_SIZE = 50;
 const DEPTH = 12;
@@ -80,9 +81,12 @@ const PieceCell = styled("div", {
     width: CELL_SIZE,
     height: CELL_SIZE,
     backgroundColor: filled ? color : "transparent",
+    // The grain of the board pieces over the stain, under the light
     backgroundImage: filled
-        ? "linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.05) 40%, transparent 50%, rgba(0,0,0,0.08) 100%)"
+        ? `${woodGrain()}, linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.05) 40%, transparent 50%, rgba(0,0,0,0.08) 100%)`
         : "none",
+    backgroundBlendMode: "overlay, normal",
+    backgroundSize: `${CELL_SIZE * 5}px ${CELL_SIZE * 5}px, auto`,
     visibility: filled ? "visible" : "hidden",
     boxShadow: filled ? shadow : "none"
 }));

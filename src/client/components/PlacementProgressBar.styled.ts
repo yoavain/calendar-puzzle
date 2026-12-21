@@ -1,6 +1,5 @@
 import { keyframes, styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
-import { PIECE_IDS } from "../../common/pieceData";
 import { PIECE_CELL_GRADIENT } from "../utils/pieceColors";
 import { ProgressLabel } from "./ProgressBar.styled";
 
@@ -29,14 +28,14 @@ export interface SegmentProps {
     pieceColor: string;
 }
 
-// One slot per piece: 8 pieces -> 12.5% each. The inset right edge separates
+// One slot per piece: 8 pieces -> 12.5% each. `--segment-count` holds the number of pieces. The inset right edge separates
 // neighbours with close hues (teal / olive). Linear timing plus the per-segment
 // `--segment-delay` makes a batch of segments read as one left-to-right sweep;
 // `backwards` keeps a waiting segment collapsed until its turn.
 export const Segment = styled(Box, {
     shouldForwardProp: (prop) => prop !== "pieceColor"
 })<SegmentProps>(({ pieceColor }) => ({
-    flex: `0 0 ${100 / PIECE_IDS.length}%`,
+    flex: "0 0 calc(100% / var(--segment-count, 8))",
     background: `${PIECE_CELL_GRADIENT}, ${pieceColor}`,
     boxShadow: "inset -1px 0 0 rgba(0, 0, 0, 0.25)",
     transformOrigin: "left center",

@@ -9,7 +9,7 @@ import { clearSession, saveSession } from "../../hooks/useGameSession";
 export function useSessionPersistence({ gameState }: { gameState: GameState }) {
     useEffect(() => {
         if (gameState.solutionRevealed) {
-            clearSession();
+            clearSession(gameState.currentDate.mode);
             return;
         }
 

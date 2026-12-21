@@ -12,7 +12,7 @@ import FlipIcon from "@mui/icons-material/Flip";
 import { DraggablePiece } from "../../components/DraggablePiece";
 import { PieceThumbnail } from "../../components/PieceThumbnail";
 import type { Piece as PieceType } from "../../../common/types";
-import { PIECE_IDS, type PieceId } from "../../../common/pieceData";
+import type { PieceId } from "../../../common/pieceData";
 import {
     CarouselContainer,
     CarouselViewport,
@@ -401,7 +401,7 @@ export const PieceCarousel: React.FC<PieceCarouselProps> = ({
     const unplacedIds = useMemo(() => new Set(pieces.map(p => p.id)), [pieces]);
     // One tile per piece, in piece order, so a tile keeps its slot when the piece is placed.
     const stripPieces = useMemo(
-        () => PIECE_IDS.flatMap(id => allPieces.find(p => p.id === id) ?? []),
+        () => [...allPieces].sort((a, b) => a.id - b.id),
         [allPieces]
     );
 
@@ -482,10 +482,12 @@ export const PieceCarousel: React.FC<PieceCarouselProps> = ({
 
             {/* Thumbnail strip - one fixed tile per piece, in piece order; placed pieces are dimmed */}
             <IndicatorContainer axis={axis} role="tablist" aria-label="Pieces">
-                {stripPieces.map(piece => (
+                {stripPieces.map((piece, index) => (
                     <PieceThumbnail
                         key={piece.id}
                         piece={piece}
+                        number={index + 1}
+                        total={stripPieces.length}
                         isActive={piece.id === activePieceId}
                         isPlaced={!unplacedIds.has(piece.id)}
                         onSelect={scrollToPiece}

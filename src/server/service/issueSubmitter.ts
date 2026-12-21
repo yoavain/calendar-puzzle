@@ -1,6 +1,7 @@
 import { Octokit } from "@octokit/rest";
 import { config } from "../config.js";
 import type { Piece, PuzzleDate } from "../../common/types.js";
+import type { Puzzle } from "../../common/puzzle.js";
 
 const octokit = new Octokit({
     auth: config.github.token
@@ -42,10 +43,10 @@ export async function submitIssue(title: string, description: string, type: Issu
 /**
  * Specifically reports an invalid solution submitted by a user
  */
-export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate: PuzzleDate, actualDate: PuzzleDate | null) {
-    const actualDateStr = actualDate
-        ? `${actualDate.month + 1}/${actualDate.day}`
-        : "None/Invalid";
+export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate: Puzzle | PuzzleDate, actualDate: Puzzle | PuzzleDate | null) {
+    const label = (puzzle: Puzzle | PuzzleDate) =>
+        `${puzzle.month + 1}/${puzzle.day}${"weekday" in puzzle ? ` (weekday ${puzzle.weekday})` : ""}`;
+    const actualDateStr = actualDate ? label(actualDate) : "None/Invalid";
 
     // Project to known fields only — prevents any extra properties that slipped past
     // schema validation from being embedded verbatim in the GitHub issue body.
@@ -53,14 +54,17 @@ export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate:
         id, position, isFlippedH, isFlippedV, rotation, isLocked
     }));
 
-    const title = `Bug: Invalid solution submitted for ${expectedDate.month + 1}/${expectedDate.day}`;
+    // A hard mode report names its mode and weekday. A normal report stays as it was.
+    const hardFields = "weekday" in expectedDate ? { mode: "hard", weekday: expectedDate.weekday } : {};
+
+    const title = `Bug: Invalid solution submitted for ${label(expectedDate)}${"weekday" in expectedDate ? " in hard mode" : ""}`;
     const description = `
-**Target Date:** ${expectedDate.month + 1}/${expectedDate.day}
+**Target Date:** ${label(expectedDate)}
 **Actual Date Found by Server:** ${actualDateStr}
 
 **Submission Data:**
 \`\`\`json
-${JSON.stringify({ month: expectedDate.month, day: expectedDate.day, pieces: safePieces }, null, 2)}
+${JSON.stringify({ month: expectedDate.month, day: expectedDate.day, ...hardFields, pieces: safePieces }, null, 2)}
 \`\`\`
     `;
 

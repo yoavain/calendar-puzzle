@@ -1,25 +1,28 @@
 import type { FastifyInstance } from "fastify";
-import { recordCompletion, recordStart } from "../db/stores/normalStore.js";
 import type { SessionUser } from "../auth/passport.js";
 import { requireDatabaseUser, requireSameUser } from "../auth/requireAuth.js";
-import { puzzleSolvedForDate } from "../../common/gameLogic.js";
-import { statsCompleteSchema, statsStartSchema } from "./schemas.js";
+import { isBeyondTomorrow, isSolvedOn } from "../../common/progress/hard.js";
+import { puzzleKey } from "../../common/puzzle.js";
 import { isCalendarDate } from "../utils/dateUtils.js";
 import { submitInvalidSolutionReport } from "../service/issueSubmitter.js";
-import { API_STATS_COMPLETE, API_STATS_START } from "../../common/restPaths.js";
-import type { CompletePuzzleRequest, CompletePuzzleResponse, ErrorResponse, StartPuzzleRequest, SuccessResponse } from "../../common/restTypes.js";
+import { MODE_BINDINGS } from "./modeBindings.js";
+import type { ModeBinding, PuzzleFields } from "./modeBindings.js";
+import type { CompletePuzzleResponse, ErrorResponse, SuccessResponse } from "../../common/restTypes.js";
+import type { Piece } from "../../common/types.js";
 
 const lastIssueSentAt = new Map<string, number>();
 const ISSUE_COOLDOWN_MS = 10 * 60 * 1000;
 
-export const registerStatsRoutes = (app: FastifyInstance): void => {
+const registerModeStatsRoutes = (app: FastifyInstance, binding: ModeBinding): void => {
+    const { store } = binding;
+
     // Record that a user started a puzzle
-    app.post<{ Body: StartPuzzleRequest; Reply: SuccessResponse | ErrorResponse }>(
-        API_STATS_START,
+    app.post<{ Body: PuzzleFields; Reply: SuccessResponse | ErrorResponse }>(
+        binding.paths.statsStart,
         { 
             preHandler: [requireDatabaseUser, requireSameUser],
             schema: {
-                body: statsStartSchema
+                body: binding.schemas.statsStart
             },
             config: {
                 rateLimit: {
@@ -29,15 +32,15 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
             }
         },
         async (request, reply) => {
-            const { month, day } = request.body;
+            const puzzle = binding.puzzleOf(request.body);
             const user = request.user as SessionUser;
 
-            if (!isCalendarDate({ month, day })) {
+            if (!isCalendarDate(puzzle)) {
                 return reply.code(400).send({ error: "Invalid date" });
             }
 
             try {
-                await recordStart(user.id, { month, day });
+                await store.recordStart(user.id, puzzle);
 
                 return { success: true };
             }
@@ -49,12 +52,12 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
     );
 
     // Record that a user completed a puzzle (with server-side validation)
-    app.post<{ Body: CompletePuzzleRequest; Reply: CompletePuzzleResponse | ErrorResponse }>(
-        API_STATS_COMPLETE,
+    app.post<{ Body: PuzzleFields & { pieces: Piece[]; solvedOn?: string }; Reply: CompletePuzzleResponse | ErrorResponse }>(
+        binding.paths.statsComplete,
         { 
             preHandler: [requireDatabaseUser, requireSameUser],
             schema: {
-                body: statsCompleteSchema
+                body: binding.schemas.statsComplete
             },
             config: {
                 rateLimit: {
@@ -64,19 +67,24 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
             }
         },
         async (request, reply) => {
-            const { month, day, pieces } = request.body;
+            const { pieces, solvedOn } = request.body;
+            const puzzle = binding.puzzleOf(request.body);
             const user = request.user as SessionUser;
+
+            // The device date names the streak day. A date that is not real, or that no device can have yet,
+            // costs the player the streak day only. The solve and its token still count.
+            const streakDate = solvedOn !== undefined && isSolvedOn(solvedOn) && !isBeyondTomorrow(solvedOn, Date.now()) ? solvedOn : undefined;
 
             try {
                 // 1. Validate the solution on the server directly using pieces
-                const solvedDate = puzzleSolvedForDate(pieces);
-                const isValid = solvedDate && solvedDate.month === month && solvedDate.day === day;
+                const solved = binding.solved(pieces);
+                const isValid = solved !== null && puzzleKey(solved) === puzzleKey(puzzle);
 
                 if (isValid) {
                     // 2. Record completion in DB. A token is granted on the first completion only.
-                    const tokenGranted = await recordCompletion(user.id, { month, day });
+                    const result = await store.recordCompletion(user.id, puzzle, streakDate);
 
-                    return { success: true, tokenGranted };
+                    return { success: true, ...result };
                 }
                 else {
                     // Automatically report a bug to GitHub if a solution fails server-side validation
@@ -86,15 +94,9 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
                     if (now - last > ISSUE_COOLDOWN_MS) {
                         lastIssueSentAt.set(user.id, now);
                         try {
-                            const actualDateFound = solvedDate;
+                            await submitInvalidSolutionReport(pieces, puzzle, solved);
 
-                            await submitInvalidSolutionReport(
-                                pieces,
-                                { month, day },
-                                actualDateFound
-                            );
-
-                            request.log.info({ userId: user.id, targetDate: `${month + 1}/${day}` }, "Automated bug report created for invalid solution");
+                            request.log.info({ userId: user.id, targetDate: `${puzzle.month + 1}/${puzzle.day}`, mode: puzzle.mode }, "Automated bug report created for invalid solution");
                         }
                         catch (githubError) {
                             request.log.error(githubError, "[StatsRoute] Failed to report bug to GitHub");
@@ -110,4 +112,8 @@ export const registerStatsRoutes = (app: FastifyInstance): void => {
             }
         }
     );
+};
+
+export const registerStatsRoutes = (app: FastifyInstance): void => {
+    MODE_BINDINGS.forEach(binding => registerModeStatsRoutes(app, binding));
 };

@@ -2,14 +2,15 @@ import type React from "react";
 import { initializeBoard } from "../../../common/initialize";
 import { toPuzzleDate } from "../../../common/types";
 import { BoardContainer, BoardRow, BoardCell, StyledCellText } from "../Board.styled";
+import { BoardRecess } from "../BoardRecess";
 
-const HIGHLIGHT_COLOR = "#ffeb3b";
+const HIGHLIGHT_COLOR = "#f6c32c";
 const DEPTH = 12;
 
 /** Box-shadow extrusion for highlighted (yellow) cells. */
 const highlightShadow = Array.from({ length: DEPTH }, (_, i) => {
     const n = i + 1;
-    return `${n}px ${n}px 0 #b8a200`;
+    return `${n}px ${n}px 0 #a6760a`;
 }).join(", ");
 
 /** Inset shadow to make labeled cells look recessed into the board surface. */
@@ -31,6 +32,7 @@ export const StaticBoard: React.FC = () => {
                 transformStyle: "preserve-3d"
             }}
         >
+            <BoardRecess board={board} />
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => {

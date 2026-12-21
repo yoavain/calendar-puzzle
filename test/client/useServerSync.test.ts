@@ -4,7 +4,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { useServerSync } from "../../src/client/layouts/common/useServerSync";
 import { recordCompletion, recordStart } from "../../src/client/service/puzzleService";
-import { addPendingSave, hasPendingSave } from "../../src/client/service/pendingSaves";
+import { addPendingSave, flushPendingSaves, hasPendingSave } from "../../src/client/service/pendingSaves";
 import { initializeGame } from "../../src/common/initialize";
 import type { GameState } from "../../src/common/types";
 import solution0101 from "../common/resources/01-01.json";
@@ -15,7 +15,7 @@ jest.mock("../../src/client/service/puzzleService", () => ({
 }));
 
 const mockRecordCompletion = recordCompletion as jest.Mock;
-const JAN_1 = { month: 0, day: 1 };
+const JAN_1 = { mode: "normal", month: 0, day: 1 } as const;
 
 const solvedState = (overrides: Partial<GameState> = {}): GameState => ({
     ...initializeGame(new Date(2024, 0, 1)),
@@ -34,6 +34,7 @@ const render = (gameState: GameState, { savingPaused = false } = {}) => {
         completedDates: [],
         addPlayedDate: jest.fn(),
         addCompletedDate: jest.fn(),
+        addStreakDay: jest.fn(),
         onTokenGranted: jest.fn(),
         savingPaused,
         onSolveDeferred: jest.fn(),
@@ -92,6 +93,7 @@ describe("useServerSync", () => {
             completedDates: [],
             addPlayedDate: jest.fn(),
             addCompletedDate: jest.fn(),
+            addStreakDay: jest.fn(),
             onTokenGranted: jest.fn(),
             savingPaused: false,
             onSolveDeferred,
@@ -105,7 +107,121 @@ describe("useServerSync", () => {
         rerender(solvedState());
 
         await waitFor(() => expect(onSolveDeferred).toHaveBeenCalledTimes(1));
-        expect(mockRecordCompletion).toHaveBeenCalledWith(JAN_1, solution0101.pieces, "u1");
+        expect(mockRecordCompletion).toHaveBeenCalledWith(JAN_1, solution0101.pieces, "u1", undefined);
+    });
+
+    describe("the hard mode", () => {
+        const SAT_DEC_5 = { mode: "hard", month: 11, day: 5, weekday: 6 } as const;
+
+        const solvedHard = (overrides: Partial<GameState> = {}): GameState => ({
+            ...solvedState(),
+            currentDate: SAT_DEC_5,
+            ...overrides
+        });
+
+        const renderHard = (gameState: GameState, completedDates: typeof SAT_DEC_5[] = []) => {
+            const props = {
+                user: { id: "u1", isAdmin: false },
+                userLoading: false,
+                playedDates: [SAT_DEC_5],
+                completedDates,
+                addPlayedDate: jest.fn(),
+                addCompletedDate: jest.fn(),
+                addStreakDay: jest.fn(),
+                onTokenGranted: jest.fn(),
+                savingPaused: false,
+                onSolveDeferred: jest.fn(),
+                onSolveWithoutToken: jest.fn(),
+                onSignInNeeded: jest.fn()
+            };
+            return { props, ...renderHook((state: GameState) => useServerSync({ ...props, gameState: state }), { initialProps: gameState }) };
+        };
+
+        beforeEach(() => {
+            jest.useFakeTimers({ now: new Date(2026, 11, 5, 23, 59), doNotFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval", "setImmediate", "queueMicrotask", "nextTick"] });
+            mockRecordCompletion.mockResolvedValue({ outcome: "saved", tokenGranted: false });
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it("sends the device date with the solve", async () => {
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }));
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(props.addCompletedDate).toHaveBeenCalledWith(SAT_DEC_5));
+            expect(mockRecordCompletion).toHaveBeenCalledWith(SAT_DEC_5, solution0101.pieces, "u1", "2026-12-05");
+        });
+
+        it("adds the day of the solve to the streak when the server counted it", async () => {
+            mockRecordCompletion.mockResolvedValue({ outcome: "saved", tokenGranted: false, streakDayAdded: true });
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }));
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(props.addStreakDay).toHaveBeenCalledWith("2026-12-05"));
+        });
+
+        it("adds no streak day when the server did not count the day", async () => {
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }));
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(props.addCompletedDate).toHaveBeenCalled());
+            expect(props.addStreakDay).not.toHaveBeenCalled();
+        });
+
+        it("keeps the day of the solve when the save is sent after midnight", async () => {
+            mockRecordCompletion.mockResolvedValueOnce({ outcome: "failed", tokenGranted: false });
+            const { rerender } = renderHard(solvedHard({ isSolved: false }));
+            rerender(solvedHard());
+            await waitFor(() => expect(mockRecordCompletion).toHaveBeenCalledTimes(1));
+
+            jest.setSystemTime(new Date(2026, 11, 6, 0, 5));
+            await flushPendingSaves("u1");
+
+            expect(mockRecordCompletion).toHaveBeenLastCalledWith(SAT_DEC_5, solution0101.pieces, "u1", "2026-12-05");
+        });
+
+        it("sends a solve of a puzzle that was solved before, because it may add a streak day", async () => {
+            const { props, rerender } = renderHard(solvedHard({ isSolved: false }), [SAT_DEC_5]);
+
+            rerender(solvedHard());
+
+            await waitFor(() => expect(mockRecordCompletion).toHaveBeenCalledTimes(1));
+            await waitFor(() => expect(props.onSolveWithoutToken).toHaveBeenCalledTimes(1));
+        });
+
+        it("does not send a restored board of a puzzle that was solved before", () => {
+            renderHard(solvedHard(), [SAT_DEC_5]);
+
+            expect(mockRecordCompletion).not.toHaveBeenCalled();
+        });
+
+        it("does not send the solve date in the normal mode, and does not send a replay", async () => {
+            const { rerender } = renderHook((state: GameState) => useServerSync({
+                user: { id: "u1", isAdmin: false },
+                userLoading: false,
+                gameState: state,
+                playedDates: [JAN_1],
+                completedDates: [JAN_1],
+                addPlayedDate: jest.fn(),
+                addCompletedDate: jest.fn(),
+                addStreakDay: jest.fn(),
+                onTokenGranted: jest.fn(),
+                savingPaused: false,
+                onSolveDeferred: jest.fn(),
+                onSolveWithoutToken: jest.fn(),
+                onSignInNeeded: jest.fn()
+            }), { initialProps: solvedState({ isSolved: false }) });
+
+            rerender(solvedState());
+            await Promise.resolve();
+
+            expect(mockRecordCompletion).not.toHaveBeenCalled();
+        });
     });
 
     it("does not report a revealed solution", () => {

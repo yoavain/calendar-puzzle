@@ -1,4 +1,5 @@
 import { puzzleKey } from "./puzzle.js";
+import type { HardPuzzle } from "./puzzle.js";
 import type { PuzzleDate } from "./types.js";
 
 /**
@@ -41,6 +42,17 @@ export const API_STATS_START = "/api/stats/start";
 export const API_STATS_COMPLETE = "/api/stats/complete";
 
 /**
+ * Hard mode paths. They mirror the normal paths, so a server without hard mode answers 404.
+ * A puzzle path segment is MM-DD-W, where W is the weekday (0 is Sunday).
+ */
+export const API_HARD_HALL_OF_FAME = "/api/hard/hall-of-fame";
+export const API_HARD_ADMIN_SOLUTION = "/api/hard/admin/solution/:puzzle";
+export const API_HARD_HINT = "/api/hard/hint";
+export const API_HARD_HINT_STATE = "/api/hard/hint/:puzzle/state";
+export const API_HARD_STATS_START = "/api/hard/stats/start";
+export const API_HARD_STATS_COMPLETE = "/api/hard/stats/complete";
+
+/**
  * User settings path
  */
 export const API_USER_SETTINGS = "/api/user/settings";
@@ -68,4 +80,18 @@ export const getAdminSolutionPath = (date: PuzzleDate): string => {
  */
 export const getHintStatePath = (date: PuzzleDate): string => {
     return API_HINT_STATE.replace(":date", puzzleKey({ ...date, mode: "normal" }));
+};
+
+/**
+ * Helper to build the hard mode hint state path for a puzzle
+ */
+export const getHardHintStatePath = (puzzle: HardPuzzle): string => {
+    return API_HARD_HINT_STATE.replace(":puzzle", puzzleKey(puzzle));
+};
+
+/**
+ * Helper to build the hard mode admin solution path for a puzzle
+ */
+export const getHardAdminSolutionPath = (puzzle: HardPuzzle): string => {
+    return API_HARD_ADMIN_SOLUTION.replace(":puzzle", puzzleKey(puzzle));
 };

@@ -41,14 +41,14 @@ describe("getHint", () => {
     it("sends the hint number and returns pieces and balance", async () => {
         routes["/api/hint"] = () => json(200, { pieces: [piece], tokenBalance: 3 });
 
-        await expect(getHint({ month: 0, day: 1 }, 2)).resolves.toEqual({ pieces: [piece], tokenBalance: 3 });
+        await expect(getHint({ mode: "normal", month: 0, day: 1 }, 2)).resolves.toEqual({ pieces: [piece], tokenBalance: 3 });
         expect(bodyOf("/api/hint")).toEqual({ month: 0, day: 1, hintNumber: 2 });
     });
 
     it("throws HintRequestError with the code and balance on 409", async () => {
         routes["/api/hint"] = () => json(409, { error: "No hint tokens left.", code: "NO_TOKENS", tokenBalance: 0 });
 
-        const error = await getHint({ month: 0, day: 1 }, 2).catch((e: unknown) => e);
+        const error = await getHint({ mode: "normal", month: 0, day: 1 }, 2).catch((e: unknown) => e);
         expect(error).toBeInstanceOf(HintRequestError);
         expect(error).toMatchObject({ message: "No hint tokens left.", code: "NO_TOKENS", tokenBalance: 0 });
     });
@@ -56,14 +56,14 @@ describe("getHint", () => {
     it("marks a rate-limited request with status 429", async () => {
         routes["/api/hint"] = () => json(429, { statusCode: 429, error: "Too Many Requests", message: "Rate limit exceeded, retry in 1 minute" });
 
-        const error = await getHint({ month: 0, day: 1 }, 3).catch((e: unknown) => e);
+        const error = await getHint({ mode: "normal", month: 0, day: 1 }, 3).catch((e: unknown) => e);
         expect(error).toMatchObject({ code: null, status: 429 });
     });
 
     it("throws HintRequestError with a null code on 500", async () => {
         routes["/api/hint"] = () => json(500, { error: "boom" });
 
-        const error = await getHint({ month: 0, day: 1 }, 1).catch((e: unknown) => e);
+        const error = await getHint({ mode: "normal", month: 0, day: 1 }, 1).catch((e: unknown) => e);
         expect(error).toMatchObject({ message: "boom", code: null, tokenBalance: null });
     });
 });
@@ -71,19 +71,19 @@ describe("getHint", () => {
 describe("getHintState", () => {
     it("returns every used hint", async () => {
         routes["/api/hint/01-01/state"] = () => json(200, { pieces: [piece, piece] });
-        await expect(getHintState({ month: 0, day: 1 })).resolves.toHaveLength(2);
+        await expect(getHintState({ mode: "normal", month: 0, day: 1 })).resolves.toHaveLength(2);
     });
 
     it("throws on failure, so an error never reads as \"no hints\"", async () => {
         routes["/api/hint/01-01/state"] = () => json(500, { error: "x" });
-        await expect(getHintState({ month: 0, day: 1 })).rejects.toThrow();
+        await expect(getHintState({ mode: "normal", month: 0, day: 1 })).rejects.toThrow();
     });
 });
 
 describe("recordCompletion", () => {
     it("reports whether the server granted a token", async () => {
         routes["/api/stats/complete"] = () => json(200, { success: true, tokenGranted: true });
-        await expect(recordCompletion({ month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome: "saved", tokenGranted: true });
+        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome: "saved", tokenGranted: true, streakDayAdded: false });
     });
 
     it.each([
@@ -95,7 +95,7 @@ describe("recordCompletion", () => {
         [503, "failed"]
     ])("reads a %i answer as %s, without a token", async (status, outcome) => {
         routes["/api/stats/complete"] = () => json(status, { error: "no" });
-        await expect(recordCompletion({ month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome, tokenGranted: false });
+        await expect(recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1")).resolves.toEqual({ outcome, tokenGranted: false, streakDayAdded: false });
     });
 
     it("names the user of the save, and signals a login that is another account", async () => {
@@ -103,7 +103,7 @@ describe("recordCompletion", () => {
         window.addEventListener("app:user-changed", onUserChanged);
         routes["/api/stats/complete"] = () => json(409, { error: "Signed in as another account" });
 
-        await recordCompletion({ month: 0, day: 1 }, [piece], "u1");
+        await recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1");
 
         const [, options] = fetchMock.mock.calls.find(([url]) => url === "/api/stats/complete") as unknown as [string, RequestInit];
         expect(options.headers).toMatchObject({ "x-expected-user": "u1" });
@@ -116,14 +116,55 @@ describe("recordCompletion", () => {
         window.addEventListener("app:server-failure", onFailure);
 
         routes["/api/stats/complete"] = () => json(400, { error: "no" });
-        await recordCompletion({ month: 0, day: 1 }, [piece], "u1");
+        await recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1");
         expect(onFailure).not.toHaveBeenCalled();
 
         routes["/api/stats/complete"] = () => json(503, { error: "no" });
-        await recordCompletion({ month: 0, day: 1 }, [piece], "u1");
+        await recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1");
         expect(onFailure).toHaveBeenCalledTimes(1);
 
         window.removeEventListener("app:server-failure", onFailure);
+    });
+});
+
+describe("the hard mode", () => {
+    const SAT_DEC_5 = { mode: "hard", month: 11, day: 5, weekday: 6 } as const;
+
+    it("asks the hard hint path, with the weekday in the body", async () => {
+        routes["/api/hard/hint"] = () => json(200, { pieces: [piece], tokenBalance: 3 });
+
+        await getHint(SAT_DEC_5, 2);
+
+        expect(bodyOf("/api/hard/hint")).toEqual({ month: 11, day: 5, weekday: 6, hintNumber: 2 });
+    });
+
+    it("reads the hint state from the path of the puzzle key", async () => {
+        routes["/api/hard/hint/12-05-6/state"] = () => json(200, { pieces: [piece] });
+
+        await expect(getHintState(SAT_DEC_5)).resolves.toHaveLength(1);
+    });
+
+    it("sends the weekday and the solve date with a completion", async () => {
+        routes["/api/hard/stats/complete"] = () => json(200, { success: true, tokenGranted: false });
+
+        await recordCompletion(SAT_DEC_5, [piece], "u1", "2026-12-05");
+
+        expect(bodyOf("/api/hard/stats/complete")).toEqual({ month: 11, day: 5, weekday: 6, pieces: [piece], solvedOn: "2026-12-05" });
+    });
+
+    it("reports that the server added a streak day", async () => {
+        routes["/api/hard/stats/complete"] = () => json(200, { success: true, tokenGranted: false, streakDayAdded: true });
+
+        await expect(recordCompletion(SAT_DEC_5, [piece], "u1", "2026-12-05"))
+            .resolves.toEqual({ outcome: "saved", tokenGranted: false, streakDayAdded: true });
+    });
+
+    it("sends no solve date when there is none", async () => {
+        routes["/api/stats/complete"] = () => json(200, { success: true, tokenGranted: true });
+
+        await recordCompletion({ mode: "normal", month: 0, day: 1 }, [piece], "u1");
+
+        expect(bodyOf("/api/stats/complete")).toEqual({ month: 0, day: 1, pieces: [piece] });
     });
 });
 

@@ -14,7 +14,13 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import StarIcon from "@mui/icons-material/Star";
 import { toPuzzleDate } from "../../common/types";
 import type { PuzzleDate } from "../../common/types";
-import { DAYS_IN_MONTH, MONTHS } from "../../common/consts";
+import { DAYS_IN_MONTH, MONTHS, TOTAL_DATES, WEEKDAYS } from "../../common/consts";
+import { MODES } from "../../common/modes/index";
+import { latestWeekdayOf } from "../../common/progress/hard";
+import { isSamePuzzle } from "../../common/puzzle";
+import type { Puzzle } from "../../common/puzzle";
+import { CLIENT_MODES } from "../modes/clientModes";
+import { WeekdayRow } from "../modes/hard/WeekdayRow";
 import { useUser } from "../context/UserContext";
 import { useIsEmbedded } from "../context/EmbeddedContext";
 import { EMBED_COPY } from "../copy/embedCopy";
@@ -36,11 +42,12 @@ import type { DayStatus } from "./DatePicker.styled";
 // Five rows of seven, the same shape for every month.
 const DAY_GRID_CELLS = 35;
 
-// Format date as DD/MM
-const formatDate = (date: PuzzleDate): string => {
-    const day = String(date.day).padStart(2, "0");
-    const month = String(date.month + 1).padStart(2, "0");
-    return `${day}/${month}`;
+// Format date as DD/MM, with the weekday of a hard puzzle first
+const formatDate = (puzzle: Puzzle): string => {
+    const day = String(puzzle.day).padStart(2, "0");
+    const month = String(puzzle.month + 1).padStart(2, "0");
+    const weekday = CLIENT_MODES[puzzle.mode].weekdayOf(puzzle);
+    return weekday === null ? `${day}/${month}` : `${WEEKDAYS[weekday]} ${day}/${month}`;
 };
 
 const describeDay = (month: number, day: number, isToday: boolean, status: DayStatus): string => {
@@ -55,15 +62,20 @@ const describeDay = (month: number, day: number, isToday: boolean, status: DaySt
 };
 
 interface DatePickerProps {
-    currentDate: PuzzleDate;
-    onDateChange: (date: PuzzleDate) => void;
+    currentDate: Puzzle;
+    onDateChange: (puzzle: Puzzle) => void;
     fullWidth?: boolean;
     sx?: SxProps<Theme>;
 }
 
 export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChange, fullWidth, sx }) => {
     const theme = useTheme();
-    const { user, completedDates, playedDates } = useUser();
+    const { user, progress } = useUser();
+    // The picker works in the mode of the puzzle that is on the board
+    const clientMode = CLIENT_MODES[currentDate.mode];
+    const { completed: completedDates, played: playedDates } = progress[currentDate.mode];
+    // Puzzles of one date: 1, and 7 with a weekday
+    const puzzlesPerDate = MODES[currentDate.mode].totalPuzzles / TOTAL_DATES;
     const isLoginRequired = !user;
     const isEmbedded = useIsEmbedded();
     const signInTooltip = isEmbedded ? EMBED_COPY.signInTooltip : "Sign in to select a different date";
@@ -71,23 +83,30 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
     const [isOpen, setIsOpen] = useState(false);
     const [selectedMonth, setSelectedMonth] = useState(currentDate.month);
     const [selectedDay, setSelectedDay] = useState(currentDate.day);
+    const [selectedWeekday, setSelectedWeekday] = useState(clientMode.weekdayOf(currentDate) ?? 0);
 
-    // Check if a date is completed
+    // The weekday that a date opens with: the one on the board for the date on the board, else its latest weekday
+    const weekdayFor = (month: number, day: number): number => {
+        const onBoard = currentDate.month === month && currentDate.day === day ? clientMode.weekdayOf(currentDate) : null;
+        return onBoard ?? latestWeekdayOf({ month, day }, new Date());
+    };
+
+    // A date is solved when all of its puzzles are, and started when any of them is
     const isDateCompleted = (month: number, day: number) => {
-        return completedDates.some(d => d.month === month && d.day === day);
+        return completedDates.filter(d => d.month === month && d.day === day).length >= puzzlesPerDate;
     };
 
-    // Check if a date was played
     const isDatePlayed = (month: number, day: number) => {
-        return playedDates.some(d => d.month === month && d.day === day);
+        return playedDates.some(d => d.month === month && d.day === day) || completedDates.some(d => d.month === month && d.day === day);
     };
 
-    const isCurrentDateCompleted = isDateCompleted(currentDate.month, currentDate.day);
-    const isCurrentDatePlayed = isDatePlayed(currentDate.month, currentDate.day);
+    const isCurrentDateCompleted = completedDates.some(done => isSamePuzzle(done, currentDate));
+    const isCurrentDatePlayed = playedDates.some(played => isSamePuzzle(played, currentDate));
 
     const handleOpen = () => {
         setSelectedMonth(currentDate.month);
         setSelectedDay(currentDate.day);
+        setSelectedWeekday(clientMode.weekdayOf(currentDate) ?? 0);
         setIsOpen(true);
     };
 
@@ -98,17 +117,19 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
     const handleMonthChange = (month: number) => {
         setSelectedMonth(month);
         const maxDays = DAYS_IN_MONTH[month];
-        if (selectedDay > maxDays) {
-            setSelectedDay(maxDays);
-        }
+        const day = Math.min(selectedDay, maxDays);
+        setSelectedDay(day);
+        setSelectedWeekday(weekdayFor(month, day));
     };
 
     const handleDayClick = (day: number) => {
         setSelectedDay(day);
+        setSelectedWeekday(weekdayFor(selectedMonth, day));
     };
 
     const handleConfirm = () => {
-        onDateChange({ month: selectedMonth, day: selectedDay });
+        const date = { month: selectedMonth, day: selectedDay };
+        onDateChange(clientMode.puzzleWith(date, selectedWeekday));
         setIsOpen(false);
     };
 
@@ -178,9 +199,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                     <Grid container spacing={0.5} sx={{ mb: 2 }}>
                         {MONTHS.map((monthName, index) => {
                             // Check if the entire month is completed
-                            const daysInThisMonth = DAYS_IN_MONTH[index];
-                            const completedDaysInMonth = completedDates.filter(d => d.month === index).length;
-                            const isMonthFullyCompleted = completedDaysInMonth === daysInThisMonth;
+                            const puzzlesInThisMonth = DAYS_IN_MONTH[index] * puzzlesPerDate;
+                            const completedInMonth = completedDates.filter(d => d.month === index).length;
+                            const isMonthFullyCompleted = completedInMonth === puzzlesInThisMonth;
                             
                             return (
                                 <Grid size={2} key={monthName}>
@@ -245,6 +266,16 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                         })}
                         {emptyCells.map(cell => <EmptyTile key={cell} aria-hidden="true" />)}
                     </DayFelt>
+                    {clientMode.hasWeekdays && (
+                        <WeekdayRow
+                            month={selectedMonth}
+                            day={selectedDay}
+                            selected={selectedWeekday}
+                            onSelect={setSelectedWeekday}
+                            completed={completedDates}
+                            played={playedDates}
+                        />
+                    )}
                     <Legend>
                         <LegendItem><SolvedSwatch />Solved</LegendItem>
                         <LegendItem><StartedSwatch />Started</LegendItem>

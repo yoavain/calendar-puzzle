@@ -5,15 +5,12 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { db } from "../connection.js";
 import { solutions, userPuzzleStats, users } from "../schema.js";
-import { isolatedTransaction } from "../transaction.js";
-import { readTokenBalance } from "../tokenBalance.js";
-import { evaluateHintRequest } from "../../../common/hintTokens.js";
-import type { HintErrorCode } from "../../../common/hintTokens.js";
+import { spendHintOn } from "./spend.js";
+import type { HintSpendResult } from "./spend.js";
+import { MAX_HINTS } from "../../../common/hintTokens.js";
 import type { Piece, PuzzleDate } from "../../../common/types.js";
 
-export type HintSpendResult =
-    | { ok: true; hintsUsed: number; tokenBalance: number }
-    | { ok: false; code: HintErrorCode; tokenBalance: number };
+export type { HintSpendResult };
 
 const userDate = (userId: string, month: number, day: number) => and(
     eq(userPuzzleStats.userId, userId),
@@ -23,43 +20,24 @@ const userDate = (userId: string, month: number, day: number) => and(
 
 /**
  * Record hint #hintNumber for a date and spend a token when it costs one.
- *
- * The transaction starts by locking the user row, so two concurrent requests
- * of the same user (two tabs, a double click) run one after the other and
- * cannot spend the same token.
+ * The user row lock and the balance are in `spendHintOn`.
  */
 export const spendHint = async (userId: string, month: number, day: number, hintNumber: number): Promise<HintSpendResult> =>
-    isolatedTransaction<HintSpendResult>(async (tx) => {
-        await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
-
-        const balance = await readTokenBalance(tx, userId);
-        const [row] = await tx.select({ firstCompletedAt: userPuzzleStats.firstCompletedAt, hintsUsed: userPuzzleStats.hintsUsed })
-            .from(userPuzzleStats)
-            .where(userDate(userId, month, day));
-        const hintsUsed = row?.hintsUsed ?? 0;
-
-        const decision = evaluateHintRequest({
-            hintNumber,
-            hintsUsed,
-            isSolved: row?.firstCompletedAt != null,
-            balance
-        });
-
-        if (decision.kind === "reject") {
-            return { ok: false, code: decision.code, tokenBalance: balance };
+    spendHintOn(userId, hintNumber, MAX_HINTS, {
+        read: async (tx) => {
+            const [row] = await tx.select({ firstCompletedAt: userPuzzleStats.firstCompletedAt, hintsUsed: userPuzzleStats.hintsUsed })
+                .from(userPuzzleStats)
+                .where(userDate(userId, month, day));
+            return row;
+        },
+        write: async (tx, hintsUsed) => {
+            await tx.insert(userPuzzleStats)
+                .values({ userId, month, day, hintsUsed })
+                .onConflictDoUpdate({
+                    target: [userPuzzleStats.userId, userPuzzleStats.month, userPuzzleStats.day],
+                    set: { hintsUsed }
+                });
         }
-        if (decision.kind === "replay") {
-            return { ok: true, hintsUsed, tokenBalance: balance };
-        }
-
-        await tx.insert(userPuzzleStats)
-            .values({ userId, month, day, hintsUsed: hintNumber })
-            .onConflictDoUpdate({
-                target: [userPuzzleStats.userId, userPuzzleStats.month, userPuzzleStats.day],
-                set: { hintsUsed: hintNumber }
-            });
-
-        return { ok: true, hintsUsed: hintNumber, tokenBalance: balance - decision.cost };
     });
 
 export const getHintsUsed = async (userId: string, month: number, day: number): Promise<number> => {

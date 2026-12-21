@@ -20,13 +20,18 @@ export const PIECE_COLORS: Record<PieceId, string> = {
     5: "#DB5B80", // Rose
     6: "#E8AA14", // Marigold
     7: "#8DA547", // Olive
-    8: "#4169E1" // Royal blue
+    8: "#4169E1", // Royal blue
+    // Hard mode only
+    9: "#B3202E", // Crimson
+    10: "#56B4E9", // Sky blue
+    11: "#8E2C8A", // Plum
+    12: "#8FD9B6" // Mint
 };
 
 /**
  * Get the color for a piece by ID.
  *
- * @param id - Piece ID (1-8)
+ * @param id - Piece ID (1-12)
  * @returns The hex color string
  */
 export const getPieceColor = (id: number): string =>

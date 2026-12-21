@@ -7,6 +7,9 @@ import { act, renderHook } from "@testing-library/react";
 import confetti from "canvas-confetti";
 import { useGameController } from "../../src/client/layouts/common/useGameController";
 import { MockUserProvider } from "../../src/client/storybook/MockUserProvider";
+import { ModeProvider, useMode } from "../../src/client/modes/ModeContext";
+import { findFirstSolution } from "../../src/common/solver/firstSolution";
+import { HARD_MODE } from "../../src/common/modes/hard";
 import type { Piece } from "../../src/common/types";
 import solution0101 from "../common/resources/01-01.json";
 import { getHint, getHintState, HintRequestError, recordCompletion, recordStart } from "../../src/client/service/puzzleService";
@@ -31,8 +34,11 @@ const SESSION_KEY = "calendar-puzzle-session";
 const solvedPieces = solution0101.pieces as Piece[];
 const lastPiece = solvedPieces[solvedPieces.length - 1];
 
-const wrapper = ({ children }: { children: ReactNode }) =>
-    React.createElement(MockUserProvider, null, children);
+/** The game needs a mode, and the mode needs no user. The tests play the normal mode. */
+const withModeProvider = (props: React.ComponentProps<typeof MockUserProvider>) =>
+    React.createElement(ModeProvider, { initialMode: "normal", children: React.createElement(MockUserProvider, props) });
+
+const wrapper = ({ children }: { children: ReactNode }) => withModeProvider({ children });
 
 /** Start on Jan 1 with every piece placed as in the solution except the last one. */
 const renderWithOnePieceLeft = () => {
@@ -137,7 +143,7 @@ describe("useGameController hint tokens", () => {
             mockGetHintState.mockResolvedValueOnce(serverHints);
         }
         const signedInWrapper = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, {
+            withModeProvider({
                 user,
                 tokenBalance: options.tokenBalance,
                 settings: options.settings ?? {},
@@ -179,7 +185,7 @@ describe("useGameController hint tokens", () => {
             await result.current.handleHint();
         });
 
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 1);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 1);
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
         expect(setTokenBalance).toHaveBeenCalledWith(0);
     });
@@ -205,7 +211,7 @@ describe("useGameController hint tokens", () => {
         });
 
         expect(updateSettings).toHaveBeenCalledWith({ skipTokenConfirm: true });
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 2);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 2);
         expect(result.current.modals.tokenConfirm.isOpen).toBe(false);
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id, solvedPieces[1].id]);
         expect(setTokenBalance).toHaveBeenCalledWith(0);
@@ -220,7 +226,7 @@ describe("useGameController hint tokens", () => {
         });
 
         expect(result.current.modals.tokenConfirm.isOpen).toBe(false);
-        expect(mockGetHint).toHaveBeenCalledWith({ month: 0, day: 1 }, 2);
+        expect(mockGetHint).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 }, 2);
     });
 
     it("does nothing with no tokens left", async () => {
@@ -268,7 +274,7 @@ describe("useGameController hint tokens", () => {
             await result.current.handleHint();
         });
 
-        expect(addCompletedDate).toHaveBeenCalledWith({ month: 0, day: 1 });
+        expect(addCompletedDate).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 });
         expect(result.current.hintMessage).toBe(HINT_TOKEN_COPY.errors.ALREADY_SOLVED);
     });
 
@@ -276,7 +282,7 @@ describe("useGameController hint tokens", () => {
         // Hints #2 and #3 were used on another device; this device restores a board with hint #1
         const { result } = await renderSignedIn({ tokenBalance: 0, hints: 1, serverHints: solvedPieces.slice(0, 3) });
 
-        expect(mockGetHintState).toHaveBeenCalledWith({ month: 0, day: 1 });
+        expect(mockGetHintState).toHaveBeenCalledWith({ mode: "normal", month: 0, day: 1 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual(solvedPieces.slice(0, 3).map(p => p.id));
         expect(result.current.hintMessage).toBeNull(); // no user pieces were cleared
         expect(result.current.canUndo).toBe(false); // the adopted hints cannot be undone
@@ -324,10 +330,10 @@ describe("useGameController hint tokens", () => {
         mockGetHintState.mockClear();
 
         await act(async () => {
-            result.current.handleDateChange({ month: 0, day: 2 });
+            result.current.handleDateChange({ mode: "normal", month: 0, day: 2 });
         });
 
-        expect(mockGetHintState.mock.calls).toEqual([[{ month: 0, day: 2 }]]);
+        expect(mockGetHintState.mock.calls).toEqual([[{ mode: "normal", month: 0, day: 2 }]]);
     });
 
     it("date change: restores the hints the user has for the new date", async () => {
@@ -335,10 +341,10 @@ describe("useGameController hint tokens", () => {
         mockGetHintState.mockResolvedValueOnce([solvedPieces[0]]);
 
         await act(async () => {
-            result.current.handleDateChange({ month: 0, day: 2 });
+            result.current.handleDateChange({ mode: "normal", month: 0, day: 2 });
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
     });
 
@@ -434,7 +440,7 @@ describe("useGameController hint tokens", () => {
         expect(result.current.canUndo).toBe(true);
 
         await act(async () => {
-            result.current.handleDateChange({ month: 0, day: 2 });
+            result.current.handleDateChange({ mode: "normal", month: 0, day: 2 });
         });
 
         expect(result.current.canUndo).toBe(false);
@@ -501,7 +507,7 @@ describe("useGameController hint tokens", () => {
         const { result } = await renderSignedIn({ tokenBalance: 0, hints: 1, serverHints });
 
         await act(async () => {
-            result.current.handleDateChange({ month: 0, day: 2 });
+            result.current.handleDateChange({ mode: "normal", month: 0, day: 2 });
             await Promise.resolve();
         });
         await act(async () => {
@@ -509,7 +515,7 @@ describe("useGameController hint tokens", () => {
             await serverHints;
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([]);
     });
 
@@ -561,7 +567,7 @@ describe("useGameController hint tokens", () => {
             await Promise.resolve();
         });
         await act(async () => {
-            result.current.handleDateChange({ month: 0, day: 2 });
+            result.current.handleDateChange({ mode: "normal", month: 0, day: 2 });
             await Promise.resolve();
         });
         await act(async () => {
@@ -569,7 +575,7 @@ describe("useGameController hint tokens", () => {
             await pending;
         });
 
-        expect(result.current.gameState.currentDate).toEqual({ month: 0, day: 2 });
+        expect(result.current.gameState.currentDate).toEqual({ mode: "normal", month: 0, day: 2 });
         expect(lockedIds(result.current.gameState.pieces)).toEqual([]);
     });
 
@@ -595,7 +601,7 @@ describe("useGameController post-solve timing", () => {
         const pieces = solvedPieces.map(p => (p.id === lastPiece.id ? { ...p, position: null } : p));
         localStorage.setItem(SESSION_KEY, JSON.stringify({ date: { month: 0, day: 1 }, pieces, isSolved: false }));
         const signedInWrapper = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, { user, completedDates, children });
+            withModeProvider({ user, completedDates, children });
         return renderHook(() => useGameController(), { wrapper: signedInWrapper });
     };
 
@@ -642,7 +648,7 @@ describe("useGameController post-solve timing", () => {
         const pieces = solvedPieces.map(p => (p.id === lastPiece.id ? { ...p, position: null } : p));
         localStorage.setItem(SESSION_KEY, JSON.stringify({ date: { month: 0, day: 1 }, pieces, isSolved: false }));
         const wrapper3 = ({ children }: { children: ReactNode }) =>
-            React.createElement(MockUserProvider, { user, completedDates: [], tokenBalance: 3, adjustTokenBalance, children });
+            withModeProvider({ user, completedDates: [], tokenBalance: 3, adjustTokenBalance, children });
         const { result } = renderHook(() => useGameController(), { wrapper: wrapper3 });
 
         act(() => result.current.handlePieceDrop(lastPiece.position!, { pieceId: lastPiece.id }));
@@ -724,5 +730,76 @@ describe("useGameController post-solve timing", () => {
         });
 
         expect(result.current.modals.stats.isOpen).toBe(false);
+    });
+});
+
+describe("useGameController modes", () => {
+    beforeEach(() => {
+        // Mon, Dec 21 2026
+        jest.useFakeTimers({ now: new Date(2026, 11, 21, 12) });
+        localStorage.clear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    const renderIn = (props: Omit<React.ComponentProps<typeof ModeProvider>, "children">) => renderHook(() => ({ game: useGameController(), mode: useMode() }), {
+        wrapper: ({ children }: { children: ReactNode }) => React.createElement(ModeProvider, { ...props, children: React.createElement(MockUserProvider, { children }) })
+    });
+
+    it("opens today's puzzle of the mode", () => {
+        const { result } = renderIn({ initialMode: "hard" });
+
+        expect(result.current.game.gameState.currentDate).toEqual({ mode: "hard", month: 11, day: 21, weekday: 1 });
+        expect(result.current.game.gameState.pieces).toHaveLength(10);
+    });
+
+    it("opens the puzzle that a mode switch carries", () => {
+        const { result } = renderIn({ initialMode: "hard", initialStartPuzzle: { mode: "hard", month: 11, day: 5, weekday: 6 } });
+
+        expect(result.current.game.gameState.currentDate).toEqual({ mode: "hard", month: 11, day: 5, weekday: 6 });
+    });
+
+    it("restores the saved hard board when it is for the puzzle that opens", () => {
+        const puzzle = { mode: "hard", month: 11, day: 5, weekday: 6 } as const;
+        const pieces = findFirstSolution(HARD_MODE, puzzle)!.map((piece, index) => (index === 0 ? piece : { ...piece, position: null }));
+        localStorage.setItem("calendar-puzzle-session-hard", JSON.stringify({ date: puzzle, pieces, isSolved: false }));
+
+        const restored = renderIn({ initialMode: "hard", initialStartPuzzle: puzzle });
+        expect(restored.result.current.game.gameState.pieces.filter(piece => piece.position)).toHaveLength(1);
+
+        // Another puzzle than the saved one starts a fresh board
+        const other = renderIn({ initialMode: "hard" });
+        expect(other.result.current.game.gameState.pieces.filter(piece => piece.position)).toHaveLength(0);
+    });
+
+    it("offers today's hard puzzle from the normal mode, until it is solved", () => {
+        const { result } = renderIn({ initialMode: "normal" });
+
+        expect(result.current.game.offeredPuzzle).toEqual({ mode: "hard", month: 11, day: 21, weekday: 1 });
+    });
+
+    it("offers nothing from the hard mode", () => {
+        const { result } = renderIn({ initialMode: "hard" });
+
+        expect(result.current.game.offeredPuzzle).toBeNull();
+    });
+
+    it("switches to the offered puzzle", () => {
+        const { result } = renderIn({ initialMode: "normal" });
+
+        act(() => result.current.game.handlePlayOtherMode(result.current.game.offeredPuzzle!));
+
+        expect(result.current.mode.mode).toBe("hard");
+        expect(result.current.mode.startPuzzle).toEqual({ mode: "hard", month: 11, day: 21, weekday: 1 });
+    });
+
+    it("changes the hard puzzle by date and weekday", () => {
+        const { result } = renderIn({ initialMode: "hard" });
+
+        act(() => result.current.game.handleDateChange({ mode: "hard", month: 0, day: 1, weekday: 3 }));
+
+        expect(result.current.game.gameState.currentDate).toEqual({ mode: "hard", month: 0, day: 1, weekday: 3 });
     });
 });

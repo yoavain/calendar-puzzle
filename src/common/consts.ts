@@ -1,6 +1,9 @@
 // Array of month names (January = 0, December = 11)
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// Weekday names, Sunday first (0 is Sunday, as in Date.getDay())
+export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 // Maximum days in each month (using 29 for February to handle leap years in the puzzle)
 export const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 

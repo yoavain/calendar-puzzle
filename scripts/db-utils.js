@@ -12,8 +12,11 @@ const printUsage = () => {
     console.log("Usage: node scripts/db-utils.js <command> [flags]");
     console.log("");
     console.log("Commands:");
-    console.log("  hint-list  --id <id>                 List dates where the user used hints, with the count");
-    console.log("  hint-clear --id <id> --date <MM-DD>  Clear all hints for a user on a date");
+    console.log("  hint-list  --id <id> [--mode <normal|hard>]                 List puzzles where the user used hints, with the count");
+    console.log("  hint-clear --id <id> --date <MM-DD> [--mode normal]         Clear all hints for a user on a date");
+    console.log("  hint-clear --id <id> --date <MM-DD-W> --mode hard           Clear all hints for a user on a hard puzzle");
+    console.log("");
+    console.log("A hard puzzle is MM-DD-W, where W is the weekday (0 is Sunday, 6 is Saturday).");
     console.log("");
     console.log("Hint #2 and later each cost a token, and the balance is derived from the hint counts,");
     console.log("so hint-clear refunds one token for every hint after the first on that date.");
@@ -54,35 +57,49 @@ const parseFlags = (args, allowed) => {
     return result;
 };
 
-const formatDate = (month, day) => {
-    const mm = String(month + 1).padStart(2, "0");
-    const dd = String(day).padStart(2, "0");
-    return `${mm}-${dd}`;
+// Each mode has its own stats table. A hard puzzle also has a weekday.
+const MODES = {
+    normal: { table: "user_puzzle_stats", keyColumns: ["month", "day"], pattern: /^(\d{2})-(\d{2})$/, expected: "MM-DD" },
+    hard: { table: "hard_puzzle_stats", keyColumns: ["month", "day", "weekday"], pattern: /^(\d{2})-(\d{2})-([0-6])$/, expected: "MM-DD-W" }
 };
 
-const parseDate = (dateStr) => {
-    const match = /^(\d{2})-(\d{2})$/.exec(dateStr);
+const getMode = (name = "normal") => {
+    if (!MODES[name]) {
+        throw new Error(`Unknown mode "${name}". Expected normal or hard.`);
+    }
+    return MODES[name];
+};
+
+const formatPuzzle = ({ month, day, weekday }) => {
+    const mm = String(month + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    return weekday === undefined ? `${mm}-${dd}` : `${mm}-${dd}-${weekday}`;
+};
+
+/** The key values of a puzzle, in the order of the mode's key columns. */
+const parsePuzzle = (mode, text) => {
+    const match = mode.pattern.exec(text);
     if (!match) {
-        throw new Error(`Invalid date "${dateStr}". Expected MM-DD.`);
+        throw new Error(`Invalid puzzle "${text}". Expected ${mode.expected}.`);
     }
     const month = parseInt(match[1], 10);
     const day = parseInt(match[2], 10);
     if (month < 1 || month > 12) {
-        throw new Error(`Invalid month in "${dateStr}". Expected 01-12.`);
+        throw new Error(`Invalid month in "${text}". Expected 01-12.`);
     }
     if (day < 1 || day > 31) {
-        throw new Error(`Invalid day in "${dateStr}". Expected 01-31.`);
+        throw new Error(`Invalid day in "${text}". Expected 01-31.`);
     }
-    return { month: month - 1, day };
+    return match[3] === undefined ? { month: month - 1, day } : { month: month - 1, day, weekday: parseInt(match[3], 10) };
 };
 
-const listHints = async (userId) => {
+const listHints = async (userId, mode) => {
     await withPool(async (pool) => {
         const { rows } = await pool.query(
-            `SELECT month, day, hints_used
-             FROM user_puzzle_stats
+            `SELECT ${mode.keyColumns.join(", ")}, hints_used
+             FROM ${mode.table}
              WHERE user_id = $1 AND hints_used > 0
-             ORDER BY month, day`,
+             ORDER BY ${mode.keyColumns.join(", ")}`,
             [userId]
         );
 
@@ -92,59 +109,61 @@ const listHints = async (userId) => {
         }
 
         console.log(`Hints used by user ${userId} (${rows.length}):`);
-        for (const { month, day, hints_used: hintsUsed } of rows) {
-            console.log(`  ${formatDate(month, day)}  ${hintsUsed} hint${hintsUsed === 1 ? "" : "s"}`);
+        for (const { hints_used: hintsUsed, ...puzzle } of rows) {
+            console.log(`  ${formatPuzzle(puzzle)}  ${hintsUsed} hint${hintsUsed === 1 ? "" : "s"}`);
         }
     });
 };
 
-const clearHint = async (userId, month, day) => {
+const clearHint = async (userId, mode, puzzle) => {
     await withPool(async (pool) => {
-        const dateLabel = formatDate(month, day);
+        const label = formatPuzzle(puzzle);
+        const where = mode.keyColumns.map((column, i) => `${column} = $${i + 2}`).join(" AND ");
+        const values = [userId, ...mode.keyColumns.map((column) => puzzle[column])];
 
         const { rows } = await pool.query(
             `SELECT hints_used
-             FROM user_puzzle_stats
-             WHERE user_id = $1 AND month = $2 AND day = $3`,
-            [userId, month, day]
+             FROM ${mode.table}
+             WHERE user_id = $1 AND ${where}`,
+            values
         );
 
         if (rows.length === 0) {
-            console.log(`No stats recorded for user ${userId} on ${dateLabel}. Nothing to clear.`);
+            console.log(`No stats recorded for user ${userId} on ${label}. Nothing to clear.`);
             return;
         }
 
         const hintsUsed = rows[0].hints_used;
         if (hintsUsed === 0) {
-            console.log(`Hints are already cleared for user ${userId} on ${dateLabel}. Nothing to do.`);
+            console.log(`Hints are already cleared for user ${userId} on ${label}. Nothing to do.`);
             return;
         }
 
         await pool.query(
-            `UPDATE user_puzzle_stats
+            `UPDATE ${mode.table}
              SET hints_used = 0
-             WHERE user_id = $1 AND month = $2 AND day = $3`,
-            [userId, month, day]
+             WHERE user_id = $1 AND ${where}`,
+            values
         );
         const refunded = Math.max(hintsUsed - 1, 0);
-        console.log(`Cleared ${hintsUsed} hint${hintsUsed === 1 ? "" : "s"} for user ${userId} on ${dateLabel} (${refunded} token${refunded === 1 ? "" : "s"} refunded).`);
+        console.log(`Cleared ${hintsUsed} hint${hintsUsed === 1 ? "" : "s"} for user ${userId} on ${label} (${refunded} token${refunded === 1 ? "" : "s"} refunded).`);
     });
 };
 
 const commands = {
     "hint-list": {
-        allowedFlags: ["id"],
+        allowedFlags: ["id", "mode"],
         requiredFlags: ["id"],
-        usage: "--id <id>",
-        run: ({ id }) => listHints(id)
+        usage: "--id <id> [--mode <normal|hard>]",
+        run: ({ id, mode }) => listHints(id, getMode(mode))
     },
     "hint-clear": {
-        allowedFlags: ["id", "date"],
+        allowedFlags: ["id", "date", "mode"],
         requiredFlags: ["id", "date"],
-        usage: "--id <id> --date <MM-DD>",
-        run: ({ id, date }) => {
-            const { month, day } = parseDate(date);
-            return clearHint(id, month, day);
+        usage: "--id <id> --date <MM-DD | MM-DD-W> [--mode <normal|hard>]",
+        run: ({ id, date, mode }) => {
+            const selected = getMode(mode);
+            return clearHint(id, selected, parsePuzzle(selected, date));
         }
     }
 };

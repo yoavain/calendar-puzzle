@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type confetti from "canvas-confetti";
-import type { DragItem, GameState, Piece as PieceType, Position, PuzzleDate } from "../../../common/types";
-import { isDragItem, toPuzzleDate } from "../../../common/types";
+import type { DragItem, GameState, Piece as PieceType, Position } from "../../../common/types";
+import { isDragItem } from "../../../common/types";
 import type { PieceId } from "../../../common/pieceData";
-import { getPlacementOrder, getTransformedShape, isValidPlacement, puzzleSolvedForDate } from "../../../common/gameLogic";
+import type { Mode } from "../../../common/modes/types";
+import { MODES, modeOf } from "../../../common/modes/index";
+import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
+import { WEEKDAYS } from "../../../common/consts";
+import { getPlacementOrder, getTransformedShape, isValidPlacement, solvedPuzzle } from "../../../common/gameLogic";
 import { applyHintPieces, boardMatchesHints, rebuildGameState, updateBoardAndPieces } from "../../../common/boardOperations";
 import { countHintPieces, getHintAvailability } from "../../../common/hintTokens";
-import { initializeGame } from "../../../common/initialize";
+import { initializePuzzleGame } from "../../../common/initialize";
 import { getRandomPuzzleDate } from "../../../common/streakUtils";
 import { useGameHistory } from "../../hooks/useGameHistory";
 import { getHint, getHintState, getSolution, HintRequestError } from "../../service/puzzleService";
 import { clearSession, loadSession } from "../../hooks/useGameSession";
 import { logToServer } from "../../service/logService";
 import { useUser } from "../../context/UserContext";
+import { useMode } from "../../modes/ModeContext";
+import { CLIENT_MODES } from "../../modes/clientModes";
+import { puzzleForSwitch } from "../../modes/switchPuzzle";
 import { debugLogger } from "../../utils/debugLogger";
 import { useGameModals } from "./useGameModals";
 import { useServerSync } from "./useServerSync";
@@ -27,25 +34,20 @@ export interface InvalidDropCell {
 }
 
 /**
- * Get the initial game state, restoring from session if available and date matches today.
+ * Get the initial game state of a mode. It opens the start puzzle of a mode switch, or today's puzzle.
+ * It restores the saved board when that board is for the same puzzle.
  */
-const getInitialGameState = (): { state: GameState; date: PuzzleDate } => {
-    const today = toPuzzleDate(new Date());
-    const session = loadSession();
+const getInitialGameState = (mode: Mode, startPuzzle: Puzzle | null): { state: GameState } => {
+    const puzzle = startPuzzle ?? puzzleOfDate(mode, new Date());
+    const session = loadSession(mode);
 
-    if (session && session.date.month === today.month && session.date.day === today.day) {
+    if (session && isSamePuzzle(session.date, puzzle)) {
         // Restore from session
-        return {
-            state: rebuildGameState(session.pieces, session.date, session.isSolved),
-            date: session.date
-        };
+        return { state: rebuildGameState(session.pieces, session.date, session.isSolved) };
     }
 
-    // Fresh game for today
-    return {
-        state: initializeGame(new Date()),
-        date: today
-    };
+    // Fresh game
+    return { state: initializePuzzleGame(puzzle) };
 };
 
 // The confetti library loads on demand. Only a solve needs it, so it stays out of the first page.
@@ -87,18 +89,19 @@ const hintErrorCopy = (error: unknown): string => {
  * Hook that encapsulates all game state and handlers.
  * This is the main controller for the game logic, independent of layout.
  */
-// A fixed year (2024), since the puzzle only cares about the month and day
-const createGameForDate = (date: PuzzleDate) => initializeGame(new Date(2024, date.month, date.day));
-
 export function useGameController() {
+    const { mode, startPuzzle, setMode, checkedToday, clearStartPuzzle } = useMode();
+    const clientMode = CLIENT_MODES[mode];
+    const modeDefinition = MODES[mode];
+
     // Get user authentication state
     const {
         user,
         loading: userLoading,
         addCompletedDate,
         addPlayedDate,
-        completedDates,
-        playedDates,
+        addStreakDay,
+        progress,
         tokenBalance,
         setTokenBalance,
         settings,
@@ -110,8 +113,15 @@ export function useGameController() {
         showSavingNotice
     } = useUser();
 
+    // What this account has done in the mode of the board
+    const { completed: completedDates, played: playedDates } = progress[mode];
+
     // Get initial state (from session or fresh game)
-    const [initial] = useState(getInitialGameState);
+    const [initial] = useState(() => getInitialGameState(mode, startPuzzle));
+    // The start puzzle is used once. A layout that restarts later, on a rotation, opens today's puzzle as it always did.
+    useEffect(() => {
+        clearStartPuzzle();
+    }, [clearStartPuzzle]);
 
     const {
         gameState,
@@ -157,6 +167,10 @@ export function useGameController() {
         updateSettings({ tokenIntroSeen: true }).catch(() => {});
     }, [updateSettings]);
 
+    const markHardIntroSeen = useCallback(() => {
+        updateSettings({ hardIntroSeen: true }).catch(() => {});
+    }, [updateSettings]);
+
     // Modal state and what follows a solve
     const {
         noteSolve,
@@ -174,9 +188,11 @@ export function useGameController() {
         currentDate: gameState.currentDate,
         settings,
         onTokenIntroSeen: markTokenIntroSeen,
+        onHardIntroSeen: markHardIntroSeen,
         savingPaused,
         sentSolves,
-        isSavingNoticeOpen: savingNotice !== null
+        isSavingNoticeOpen: savingNotice !== null,
+        checkedToday
     });
 
     // Post-solve: when stats should wait for the token flight, and when the flight may start
@@ -207,7 +223,7 @@ export function useGameController() {
     // Adopt the server's hints for a date when the board disagrees with them: a board restored
     // from the session can lag hints used on another device, or lead a server restored from a backup.
     // The Hint button waits meanwhile, since the board's own count may price a free replay as paid.
-    const reconcileHints = useCallback(async (date: PuzzleDate) => {
+    const reconcileHints = useCallback(async (date: Puzzle) => {
         if (!user) {
             return;
         }
@@ -219,7 +235,7 @@ export function useGameController() {
                 return; // A date change or reset started a newer load
             }
             const latest = getGameState();
-            if (latest.currentDate.month !== date.month || latest.currentDate.day !== date.day) {
+            if (!isSamePuzzle(latest.currentDate, date)) {
                 return; // A date change is under way: its own reconcile follows
             }
             if (boardMatchesHints(latest.pieces, serverHints)) {
@@ -281,21 +297,24 @@ export function useGameController() {
     const hintAvailability = savingPaused ? "paused" : getHintAvailability({
         isLoggedIn: !!user,
         isSolved: gameState.isSolved,
-        isDateSolved: completedDates.some(d => d.month === gameState.currentDate.month && d.day === gameState.currentDate.day),
+        isDateSolved: completedDates.some(solved => isSamePuzzle(solved, gameState.currentDate)),
         isLoading: isHintLoading,
         pieces: gameState.pieces,
-        tokenBalance
+        tokenBalance,
+        maxHints: modeDefinition.maxHints
     });
 
-    // Format current date as DD/MM
-    const formattedDate = `${String(gameState.currentDate.day).padStart(2, "0")}/${String(gameState.currentDate.month + 1).padStart(2, "0")}`;
+    // Format current date as DD/MM, and add the weekday of a hard puzzle
+    const dayAndMonth = `${String(gameState.currentDate.day).padStart(2, "0")}/${String(gameState.currentDate.month + 1).padStart(2, "0")}`;
+    const weekday = clientMode.weekdayOf(gameState.currentDate);
+    const formattedDate = weekday === null ? dayAndMonth : `${dayAndMonth} ${WEEKDAYS[weekday]}`;
 
     // === HANDLERS ===
 
     // Starts a date from scratch, with no undo steps
-    const initializeForDate = useCallback((date: PuzzleDate) => {
+    const initializeForDate = useCallback((puzzle: Puzzle) => {
         // Immediately clear history with the new game state for instant feedback
-        clearHistory(createGameForDate(date));
+        clearHistory(initializePuzzleGame(puzzle));
 
         // Then restore the hints the user already has for this date
         setHintSyncKey(key => key + 1);
@@ -303,10 +322,10 @@ export function useGameController() {
         setSolverError(null);
     }, [clearHistory]);
 
-    const handleDateChange = useCallback((newDate: PuzzleDate) => {
-        clearSession(); // Clear saved session when changing date
-        initializeForDate(newDate);
-    }, [initializeForDate]);
+    const handleDateChange = useCallback((puzzle: Puzzle) => {
+        clearSession(mode); // Clear saved session when changing date
+        initializeForDate(puzzle);
+    }, [initializeForDate, mode]);
 
     const handleReset = useCallback(() => {
         debugLogger.log("ctrl:handleReset", { date: gameState.currentDate });
@@ -320,7 +339,7 @@ export function useGameController() {
         // Reset is one undo step, so a stray tap cannot cost the player their progress.
         // The hints stay locked: an empty board would differ from the server's hints, and
         // adopting them clears the history, which would erase this undo step at once.
-        const newGameState = createGameForDate(gameState.currentDate);
+        const newGameState = initializePuzzleGame(gameState.currentDate);
         const hints = gameState.pieces
             .filter(p => p.isLocked && p.position !== null)
             .sort((a, b) => (a.placedSeq ?? 0) - (b.placedSeq ?? 0));
@@ -358,10 +377,8 @@ export function useGameController() {
         );
 
         // Check if the puzzle is solved BEFORE creating the state
-        const solvedDate = puzzleSolvedForDate(newPieces);
-        const solved = !!solvedDate &&
-                       solvedDate.month === gameState.currentDate.month &&
-                       solvedDate.day === gameState.currentDate.day;
+        const solvedPuzzleOnBoard = solvedPuzzle(newPieces, modeOf(gameState.currentDate));
+        const solved = !!solvedPuzzleOnBoard && isSamePuzzle(solvedPuzzleOnBoard, gameState.currentDate);
         if (solved) {
             noteSolve(gameState.currentDate);
             if (confettiTimeoutRef.current !== null) {
@@ -374,7 +391,7 @@ export function useGameController() {
             // Automatically show stats on completion after a short delay. A first
             // solve earns a token: then stats waits for the token flight to land.
             if (user && !savingPaused) {
-                const expectsToken = !completedDates.some(d => d.month === gameState.currentDate.month && d.day === gameState.currentDate.day);
+                const expectsToken = !completedDates.some(done => isSamePuzzle(done, gameState.currentDate));
                 statsAfterFlightRef.current = expectsToken;
                 setTokenFlightNotBefore(Date.now() + TOKEN_FLIGHT_EARLIEST_MS);
                 solvedAtRef.current = Date.now();
@@ -564,7 +581,7 @@ export function useGameController() {
             setTokenBalance(newBalance);
 
             const latest = getGameState();
-            if (latest.currentDate.month !== requested.currentDate.month || latest.currentDate.day !== requested.currentDate.day) {
+            if (!isSamePuzzle(latest.currentDate, requested.currentDate)) {
                 return; // The user switched dates while the request ran
             }
             adoptHints(hintPieces);
@@ -579,7 +596,7 @@ export function useGameController() {
                 try {
                     const serverHints = await getHintState(requested.currentDate);
                     const latest = getGameState();
-                    if (latest.currentDate.month !== requested.currentDate.month || latest.currentDate.day !== requested.currentDate.day) {
+                    if (!isSamePuzzle(latest.currentDate, requested.currentDate)) {
                         return; // The user switched dates while the request ran
                     }
                     adoptHints(serverHints);
@@ -698,18 +715,39 @@ export function useGameController() {
         e.dataTransfer.dropEffect = "move";
     }, []);
 
-    const handlePlayNext = useCallback((date: PuzzleDate) => {
+    const handlePlayNext = useCallback((puzzle: Puzzle) => {
         setIsStatsOpen(false);
         setIsSolvedNoticeRequested(false);
-        handleDateChange(date);
+        handleDateChange(puzzle);
     }, [handleDateChange, setIsStatsOpen, setIsSolvedNoticeRequested]);
+
+    // The solved notice offers today's puzzle of the other mode, until it is solved as well
+    const otherModeToday = clientMode.offersMode
+        ? puzzleOfDate(clientMode.offersMode, new Date())
+        : null;
+    const offeredPuzzle = otherModeToday && !progress[otherModeToday.mode].completed.some(done => isSamePuzzle(done, otherModeToday))
+        ? otherModeToday
+        : null;
+    const handlePlayOtherMode = useCallback((puzzle: Puzzle) => {
+        setIsSolvedNoticeRequested(false);
+        setMode(puzzle.mode, puzzle);
+    }, [setIsSolvedNoticeRequested, setMode]);
+
+    // "Try Hard" in the announcement. Closing it first marks it seen, before the switch restarts the layout.
+    const closeHardIntro = modals.hardIntro.close;
+    const handleTryOtherMode = useCallback(() => {
+        closeHardIntro();
+        if (clientMode.offersMode) {
+            setMode(clientMode.offersMode, puzzleForSwitch(clientMode.offersMode, gameState.currentDate, new Date()));
+        }
+    }, [closeHardIntro, clientMode.offersMode, gameState.currentDate, setMode]);
 
     // Offered once every date is solved: there is no "next" puzzle to suggest,
     // so any date other than the current one will do.
     const handlePlayRandomDate = useCallback(() => {
         setIsYearCompleteOpen(false);
-        handleDateChange(getRandomPuzzleDate(gameState.currentDate));
-    }, [handleDateChange, setIsYearCompleteOpen, gameState.currentDate]);
+        handleDateChange(clientMode.puzzleOnDate(getRandomPuzzleDate(gameState.currentDate), new Date()));
+    }, [handleDateChange, setIsYearCompleteOpen, gameState.currentDate, clientMode]);
 
     // === SUB-HOOKS (side effects only) ===
 
@@ -783,6 +821,7 @@ export function useGameController() {
         completedDates,
         addPlayedDate,
         addCompletedDate,
+        addStreakDay,
         onTokenGranted: handleTokenGranted,
         savingPaused,
         onSolveDeferred: handleSolveDeferred,
@@ -839,6 +878,11 @@ export function useGameController() {
 
     // Return all state and handlers
     return {
+        // The mode of this game: what the board has, and which screens the mode offers
+        modeDefinition,
+        modeConfig: clientMode,
+        goalSentence: clientMode.goalSentence,
+
         // User state
         user,
         userLoading,
@@ -852,6 +896,8 @@ export function useGameController() {
         // What the UI shows: excludes tokens still in flight
         tokenBalance: shownTokenBalance,
         completedDates,
+        // Solves of both modes: the token balance counts both
+        solvedCount: progress.normal.completed.length + progress.hard.completed.length,
         solverError,
         invalidDropCells,
         draggedPieceId,
@@ -876,6 +922,9 @@ export function useGameController() {
         handleDateChange,
         handlePlayNext,
         handlePlayRandomDate,
+        offeredPuzzle,
+        handlePlayOtherMode,
+        handleTryOtherMode,
         handleReset,
         handlePieceSelect,
         handleCellClick,

@@ -102,6 +102,8 @@ interface DndProviderProps {
     onDragEnd?: () => void;
     /** Scale factor applied to the board (for drag preview sizing) */
     boardScale: number;
+    /** Cells across and down. The normal board is 7 x 7. */
+    boardSize?: { width: number; height: number };
 }
 
 /**
@@ -121,7 +123,8 @@ export const DndProvider: React.FC<DndProviderProps> = ({
     onPieceRemove,
     onDragStart,
     onDragEnd,
-    boardScale
+    boardScale,
+    boardSize
 }) => {
     const theme = useTheme();
     const [activePiece, setActivePiece] = useState<PieceType | null>(null);
@@ -169,7 +172,8 @@ export const DndProvider: React.FC<DndProviderProps> = ({
                     boardElement,
                     boardScale,
                     theme.game.cellSize,
-                    gridOriginForHover
+                    gridOriginForHover,
+                    boardSize
                 );
 
                 if (cellPosition) {
@@ -214,7 +218,7 @@ export const DndProvider: React.FC<DndProviderProps> = ({
             window.removeEventListener("touchmove", handleTouchMove);
             setHoverPosition(null);
         };
-    }, [isDragging, activePiece, boardScale, theme.game.cellSize]);
+    }, [isDragging, activePiece, boardScale, theme.game.cellSize, boardSize]);
 
     // Configure sensors with activation constraints
     // TouchSensor has a delay so quick swipes scroll the carousel
@@ -422,7 +426,8 @@ export const DndProvider: React.FC<DndProviderProps> = ({
                             boardElementRef.current,
                             boardScale,
                             theme.game.cellSize,
-                            gridOriginForDrop
+                            gridOriginForDrop,
+                            boardSize
                         );
                         
                         if (cellPosition) {
@@ -471,7 +476,7 @@ export const DndProvider: React.FC<DndProviderProps> = ({
         isFromBoardRef.current = false;
         // Don't clear boardElementRef - it should persist for future drags
         onDragEnd?.();
-    }, [onPieceDrop, onPieceRemove, onDragEnd, hoverPosition, boardScale, theme.game.cellSize]);
+    }, [onPieceDrop, onPieceRemove, onDragEnd, hoverPosition, boardScale, theme.game.cellSize, boardSize]);
 
     const handleDragCancel = useCallback(() => {
         debugLogger.log("dnd:dragCancel", { pieceId: activePiece?.id });

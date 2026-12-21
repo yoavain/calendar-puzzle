@@ -1,5 +1,21 @@
 import type { Page } from "@playwright/test";
 import type { LayoutKind } from "../fixtures/gamePage";
+import { HARD_INTRO_KEY } from "../../../src/client/hooks/hardIntroFlag";
+
+/**
+ * Marks the hard mode announcement as seen in the browser. A second visit shows it, and it would block the drags.
+ * It keeps a value that is already there, so a test that reloads the page stays in control of it.
+ */
+async function markHardIntroSeen(page: Page) {
+    await page.addInitScript((key: string) => {
+        try {
+            if (!localStorage.getItem(key)) {
+                localStorage.setItem(key, "seen");
+            }
+        }
+        catch { /* noop */ }
+    }, HARD_INTRO_KEY);
+}
 
 // ─── Layout detection ────────────────────────────────────────
 
@@ -66,6 +82,7 @@ export interface MockApiOptions {
  * Returns sensible defaults for auth, CSRF, logging, etc.
  */
 export async function mockApiRoutes(page: Page, options: MockApiOptions = {}) {
+    await markHardIntroSeen(page);
     await page.route("**/api/**", async (route) => {
         const url = route.request().url();
         if (url.includes("/api/auth/me")) {
@@ -110,4 +127,5 @@ export async function clearStorage(page: Page) {
         }
         catch { /* noop */ }
     });
+    await markHardIntroSeen(page);
 }

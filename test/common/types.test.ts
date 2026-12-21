@@ -1,4 +1,4 @@
-import { toPuzzleDate } from "../../src/common/types";
+import { isDragItem, toPuzzleDate } from "../../src/common/types";
 
 describe("toPuzzleDate", () => {
     it("should convert January 1 correctly", () => {
@@ -19,5 +19,16 @@ describe("toPuzzleDate", () => {
     it("should convert a mid-year date correctly", () => {
         const date = new Date(2025, 5, 15); // June 15
         expect(toPuzzleDate(date)).toEqual({ month: 5, day: 15 });
+    });
+});
+
+describe("isDragItem", () => {
+    it("accepts a piece id of either mode", () => {
+        expect(isDragItem({ pieceId: 1 })).toBe(true);
+        expect(isDragItem({ pieceId: 12 })).toBe(true);
+    });
+
+    it.each([{ pieceId: "3" }, { pieceId: 13 }, { pieceId: "toString" }, {}, null])("rejects %p", payload => {
+        expect(isDragItem(payload)).toBe(false);
     });
 });

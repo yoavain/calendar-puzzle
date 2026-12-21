@@ -1,5 +1,6 @@
-import { PIECE_IDS } from "./pieceData";
+import { PIECE_DATA } from "./pieceData";
 import type { PieceId } from "./pieceData";
+import type { Puzzle } from "./puzzle";
 
 export interface Position {
     x: number;
@@ -48,7 +49,8 @@ export interface GameState {
     board: Board;
     pieces: Piece[];
     selectedPieceId: PieceId | null;
-    currentDate: PuzzleDate;
+    /** The puzzle on the board. It carries its mode. */
+    currentDate: Puzzle;
     isSolved: boolean;
     solutionRevealed: boolean; // When true, puzzle was solved via solution button (not by user)
 }
@@ -65,7 +67,8 @@ export function isDragItem(obj: unknown): obj is DragItem {
     return (
         (typeof obj === "object") &&
         (obj !== null) &&
-        ((PIECE_IDS as readonly number[]).includes((obj as DragItem).pieceId))
+        (typeof (obj as DragItem).pieceId === "number") &&
+        ((obj as DragItem).pieceId in PIECE_DATA)
     );
 }
 

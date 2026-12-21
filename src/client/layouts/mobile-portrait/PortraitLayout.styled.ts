@@ -2,6 +2,7 @@ import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import { MOBILE_TOOLBAR_HEIGHT } from "../common/MobileToolbar.styled";
 import { CAROUSEL_HEIGHT } from "../common/PieceCarousel.styled";
+import { MODE_SWITCH_ROW_HEIGHT } from "../../modes/ModeSwitch";
 
 /**
  * Main container for the portrait layout.
@@ -68,5 +69,5 @@ const VERTICAL_GUTTER = 8;
  * Get available height for the board area.
  */
 export function getAvailableBoardHeight(viewportHeight: number): number {
-    return viewportHeight - MOBILE_TOOLBAR_HEIGHT - CAROUSEL_HEIGHT - PROGRESS_BAR_HEIGHT - BETA_BANNER_HEIGHT - VERTICAL_GUTTER;
+    return viewportHeight - MOBILE_TOOLBAR_HEIGHT - MODE_SWITCH_ROW_HEIGHT - CAROUSEL_HEIGHT - PROGRESS_BAR_HEIGHT - BETA_BANNER_HEIGHT - VERTICAL_GUTTER;
 }

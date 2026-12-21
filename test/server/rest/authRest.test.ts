@@ -4,7 +4,7 @@ import { buildTestServer } from "./helpers/buildTestServer";
 import { mockUser } from "./helpers/fixtures";
 import { registerAuthRoutes } from "../../../src/server/rest/authRest";
 import { db } from "../../../src/server/db/connection";
-import { hardPuzzleStats, userPuzzleStats, users } from "../../../src/server/db/schema";
+import { hardPuzzleStats, hardStreakDays, userPuzzleStats, users } from "../../../src/server/db/schema";
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -169,6 +169,30 @@ describe("authRest", () => {
             // 3 solved puzzles - 1 extra hint in hard mode = 2. The dates stay those of the normal mode.
             expect(res.json()).toMatchObject({ tokenBalance: 2, completedDates: [{ month: 0, day: 1 }] });
             expect(res.json().playedDates).toHaveLength(1);
+        });
+
+        it("returns the hard puzzles and the streak days of the account, apart from the normal dates", async () => {
+            mockTables(new Map<unknown, unknown[]>([
+                [hardPuzzleStats, [
+                    { month: 11, day: 5, weekday: 6, firstCompletedAt: new Date("2026-12-05"), hintsUsed: 0 },
+                    { month: 0, day: 1, weekday: 4, firstCompletedAt: null, hintsUsed: 1 }
+                ]],
+                [hardStreakDays, [{ solvedOn: "2026-12-06" }, { solvedOn: "2026-12-05" }]]
+            ]));
+
+            const res = await authServer.inject({ method: "GET", url: "/api/auth/me" });
+
+            expect(res.json().hard).toEqual({
+                completed: [{ month: 11, day: 5, weekday: 6 }],
+                played: [{ month: 11, day: 5, weekday: 6 }, { month: 0, day: 1, weekday: 4 }],
+                streakDays: ["2026-12-05", "2026-12-06"]
+            });
+            expect(res.json().completedDates).toEqual([]);
+        });
+
+        it("sends no hard data to a guest", async () => {
+            const res = await unauthServer.inject({ method: "GET", url: "/api/auth/me" });
+            expect(res.json()).not.toHaveProperty("hard");
         });
 
         it("defaults settings to {} when the user row has none", async () => {
