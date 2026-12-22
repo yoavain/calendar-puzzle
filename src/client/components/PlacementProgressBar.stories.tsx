@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
+import { MODES } from "../../common/modes";
 import { PIECE_IDS } from "../../common/pieceData";
 import type { PieceId } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
@@ -11,8 +12,10 @@ import { PlacementProgressBar } from "./PlacementProgressBar";
 const meta: Meta<typeof PlacementProgressBar> = {
     title: "UI/PlacementProgressBar",
     component: PlacementProgressBar,
-    // No width wrapper: ProgressContainer sizes itself to the board width.
-    parameters: { layout: "centered" }
+    parameters: { layout: "centered" },
+    // The centered layout shrinks a story to its content, and the bar has only percentage widths.
+    // ProgressContainer still caps the bar at the board width.
+    decorators: [Story => <div style={{ width: 480 }}><Story /></div>]
 };
 export default meta;
 
@@ -32,6 +35,11 @@ export const SevenPieces: Story = {
 
 export const Complete: Story = {
     args: { order: [6, 2, 8, 1, 4, 3, 7, 5] }
+};
+
+/** The hard mode has 10 pieces, so the groove has 10 slots. */
+export const HardMode: Story = {
+    args: { order: MODES.hard.pieceIds.slice(0, 3), total: MODES.hard.pieceIds.length }
 };
 
 /** Click a piece to place it (appends) or take it off the board (removes). */

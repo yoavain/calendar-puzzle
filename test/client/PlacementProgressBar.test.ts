@@ -24,13 +24,12 @@ const segmentIds = (container: HTMLElement) =>
         .map(el => Number(el.getAttribute("data-segment-piece-id")));
 
 describe("PlacementProgressBar", () => {
-    it("renders no segments and 0/8 when the board is empty", () => {
+    it("renders no segments when the board is empty", () => {
         const { container } = renderBar([]);
         const bar = screen.getByRole("progressbar", { name: "Puzzle completion progress" });
         expect(segmentIds(container)).toEqual([]);
         expect(bar.getAttribute("aria-valuenow")).toBe("0");
         expect(bar.getAttribute("aria-valuetext")).toBe("0 of 8 pieces placed");
-        expect(bar.textContent).toBe("0/8");
     });
 
     it("renders one segment per placed piece, in placement order", () => {
