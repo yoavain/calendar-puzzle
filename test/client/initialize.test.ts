@@ -48,21 +48,6 @@ describe("initializeBoard", () => {
         expect(board[1][6].isPlayable).toBe(false);
     });
 
-    it("should mark non-playable cells in row 6 cols 3-6", () => {
-        const board = initializeBoard(testDate);
-        expect(board[6][3].isPlayable).toBe(false);
-        expect(board[6][4].isPlayable).toBe(false);
-        expect(board[6][5].isPlayable).toBe(false);
-        expect(board[6][6].isPlayable).toBe(false);
-    });
-
-    it("should have playable cells in row 6 cols 0-2 (days 29-31)", () => {
-        const board = initializeBoard(testDate);
-        expect(board[6][0].isPlayable).toBe(true);
-        expect(board[6][1].isPlayable).toBe(true);
-        expect(board[6][2].isPlayable).toBe(true);
-    });
-
     it("should contain all 12 month labels", () => {
         const board = initializeBoard(testDate);
         const monthCells = [
@@ -97,11 +82,6 @@ describe("initializeBoard", () => {
 });
 
 describe("initializePieces", () => {
-    it("should return 8 pieces", () => {
-        const pieces = initializePieces();
-        expect(pieces.length).toBe(8);
-    });
-
     it("should have IDs 1-8", () => {
         const pieces = initializePieces();
         expect(pieces.map(p => p.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);

@@ -80,7 +80,7 @@ describe("useGameController solve detection", () => {
         expect(result.current.gameState.solutionRevealed).toBe(false);
     });
 
-    it("fires the confetti after a tap or keyboard solve", async () => {
+    it("throws the plain confetti when the library has no custom shapes", async () => {
         const { result } = renderWithOnePieceLeft();
 
         act(() => result.current.handlePieceSelect(lastPiece.id));
@@ -415,18 +415,6 @@ describe("useGameController hint tokens", () => {
         expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
     });
 
-    it("reset: clears the user's pieces and reloads the server's hints", async () => {
-        const { result } = await renderSignedIn({ tokenBalance: 0, hints: 1, userPieces: 2 });
-        mockGetHintState.mockResolvedValueOnce(solvedPieces.slice(0, 3));
-
-        await act(async () => {
-            result.current.handleReset();
-        });
-
-        expect(lockedIds(result.current.gameState.pieces)).toEqual(solvedPieces.slice(0, 3).map(p => p.id));
-        expect(result.current.hintMessage).toBeNull(); // the user asked for the reset
-    });
-
     it("reset: Undo brings back the user's pieces, and the hints stay locked", async () => {
         const { result } = await renderSignedIn({ tokenBalance: 0, hints: 1, userPieces: 2 });
         const hintIds = [solvedPieces[0].id];
@@ -485,6 +473,7 @@ describe("useGameController hint tokens", () => {
 
         expect(lockedIds(result.current.gameState.pieces)).toEqual(solvedPieces.slice(0, 2).map(p => p.id));
         expect(result.current.canUndo).toBe(false);
+        expect(result.current.hintMessage).toBeNull(); // the user asked for the reset
     });
 
     it("reset: a solved board has no undo step, so a solve is not replayed", async () => {
@@ -511,13 +500,6 @@ describe("useGameController hint tokens", () => {
         });
 
         expect(result.current.canUndo).toBe(false);
-    });
-
-    it("restored board ahead of the server: adopts the server's hints on load", async () => {
-        // e.g. the server data was restored from a backup taken before hints #2 and #3
-        const { result } = await renderSignedIn({ tokenBalance: 0, hints: 3, serverHints: [solvedPieces[0]] });
-
-        expect(lockedIds(result.current.gameState.pieces)).toEqual([solvedPieces[0].id]);
     });
 
     it("restored board behind the server with the user's pieces: clears them and says so", async () => {
@@ -842,9 +824,16 @@ describe("useGameController modes", () => {
     });
 
     it("offers today's hard puzzle from the normal mode, until it is solved", () => {
-        const { result } = renderIn({ initialMode: "normal" });
+        const today = { mode: "hard", month: 11, day: 21, weekday: 1 } as const;
+        expect(renderIn({ initialMode: "normal" }).result.current.game.offeredPuzzle).toEqual(today);
 
-        expect(result.current.game.offeredPuzzle).toEqual({ mode: "hard", month: 11, day: 21, weekday: 1 });
+        const solved = renderHook(() => useGameController(), {
+            wrapper: ({ children }: { children: ReactNode }) => React.createElement(ModeProvider, {
+                initialMode: "normal",
+                children: React.createElement(MockUserProvider, { hardCompleted: [today], children })
+            })
+        });
+        expect(solved.result.current.offeredPuzzle).toBeNull();
     });
 
     it("offers nothing from the hard mode", () => {

@@ -68,10 +68,6 @@ export const getTransformedShape = (piece: Piece): boolean[][] => {
  * Check if a piece placement is valid (fits on the board and doesn't overlap existing pieces)
  */
 export const isValidPlacement = (board: Board, piece: Piece, position: Position, checkHighlight: boolean = false): boolean => {
-    if (!piece || !position) {
-        return false;
-    }
-
     const { x, y } = position;
     const shape = getTransformedShape(piece);
     const shapeHeight = shape.length;

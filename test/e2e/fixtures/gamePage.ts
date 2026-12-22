@@ -76,38 +76,11 @@ export class GamePage {
     }
 
     /**
-     * Assert that a board cell is empty (no piece occupying it).
-     */
-    async expectCellEmpty(x: number, y: number) {
-        const cell = this.boardCell(x, y);
-        // data-piece-id should be absent or undefined
-        const attr = await cell.getAttribute("data-piece-id");
-        expect(!attr).toBeTruthy();
-    }
-
-    /**
-     * Assert that a board cell is occupied by any piece.
-     */
-    async expectCellOccupied(x: number, y: number) {
-        const cell = this.boardCell(x, y);
-        const attr = await cell.getAttribute("data-piece-id");
-        expect(attr).toBeTruthy();
-    }
-
-    /**
      * Assert that the piece is back in the carousel (unplaced).
      */
     async expectPieceInCarousel(pieceId: number) {
         const piece = this.carouselPiece(pieceId);
         await expect(piece).toBeVisible({ timeout: 5_000 });
-    }
-
-    /**
-     * Assert that no board cell has the given piece id.
-     */
-    async expectPieceNotOnBoard(pieceId: number) {
-        const cells = this.pieceCellsOnBoard(pieceId);
-        await expect(cells).toHaveCount(0);
     }
 
     // ─── Carousel ─────────────────────────────────────────────────

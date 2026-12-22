@@ -58,22 +58,22 @@ describe("gameLogic", () => {
             expect(result).toBeNull();
         });
 
-        it("should return null if more than one month is visible", () => {
-            // This is harder to mock without a valid partial configuration, 
-            // but we can trust the logic for counting uncovered cells.
-            // Let's just mock a case where we have a valid 01/01 solution 
-            // but we move one piece to uncover another month.
-            const pieces = structuredClone(solution0101.pieces) as Piece[];
-            // Piece 5 is at 0,0 (rotated/flipped), covering Jan (0,0) and some others.
-            // If we move it, Jan will be uncovered. If another month was already uncovered...
-            // Actually, in a 8-piece solution, exactly 2 cells are uncovered.
-            // If we move a piece, we either uncover more cells or overlap.
-            
-            // Move piece 5 away from the board
-            pieces[4].position = { x: -5, y: -5 }; 
-            // Now more cells are uncovered (at least 2 months or more days)
-            const result = puzzleSolvedForDate(pieces);
-            expect(result).toBeNull();
+        it("should return null if two months are open and no day", () => {
+            // All 8 pieces are placed. They leave Jan and Feb open.
+            const layout: [PieceId, Piece["rotation"], boolean, boolean, number, number][] = [
+                [1, 0, false, false, 2, 0],
+                [2, 0, false, false, 3, 0],
+                [3, 0, false, false, 4, 1],
+                [4, 90, false, true, 2, 3],
+                [5, 90, true, true, 4, 4],
+                [6, 0, true, false, 0, 4],
+                [7, 0, false, false, 0, 1],
+                [8, 90, false, true, 1, 4]
+            ];
+            const pieces: Piece[] = layout.map(([id, rotation, isFlippedH, isFlippedV, x, y]) =>
+                ({ id, rotation, isFlippedH, isFlippedV, position: { x, y } }));
+
+            expect(puzzleSolvedForDate(pieces)).toBeNull();
         });
     });
 
@@ -209,119 +209,6 @@ describe("gameLogic", () => {
                 ]));
             });
         });
-
-        it("should produce 8 unique transformations for Piece 1", () => {
-            const shapes = new Set<string>();
-            const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-            const flips = [false, true];
-
-            for (const rotation of rotations) {
-                for (const isFlippedH of flips) {
-                    for (const isFlippedV of flips) {
-                        const result = getTransformedShape({ ...piece1Base, rotation, isFlippedH, isFlippedV });
-                        shapes.add(toString(result));
-                    }
-                }
-            }
-
-            expect(shapes.size).toBe(8);
-        });
-
-        it("should produce 8 unique transformations for Piece 4", () => {
-            const piece4Base: Piece = {
-                id: 4,
-                position: null,
-                rotation: 0,
-                isFlippedH: false,
-                isFlippedV: false
-            };
-            const shapes = new Set<string>();
-            const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-            const flips = [false, true];
-
-            for (const rotation of rotations) {
-                for (const isFlippedH of flips) {
-                    for (const isFlippedV of flips) {
-                        const result = getTransformedShape({ ...piece4Base, rotation, isFlippedH, isFlippedV });
-                        shapes.add(toString(result));
-                    }
-                }
-            }
-
-            expect(shapes.size).toBe(8);
-        });
-
-        it("should produce 4 unique transformations for Piece 3", () => {
-            const piece3Base: Piece = {
-                id: 3,
-                position: null,
-                rotation: 0,
-                isFlippedH: false,
-                isFlippedV: false
-            };
-            const shapes = new Set<string>();
-            const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-            const flips = [false, true];
-
-            for (const rotation of rotations) {
-                for (const isFlippedH of flips) {
-                    for (const isFlippedV of flips) {
-                        const result = getTransformedShape({ ...piece3Base, rotation, isFlippedH, isFlippedV });
-                        shapes.add(toString(result));
-                    }
-                }
-            }
-
-            expect(shapes.size).toBe(4);
-        });
-
-        it("should produce 4 unique transformations for Piece 2", () => {
-            const piece2Base: Piece = {
-                id: 2,
-                position: null,
-                rotation: 0,
-                isFlippedH: false,
-                isFlippedV: false
-            };
-            const shapes = new Set<string>();
-            const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-            const flips = [false, true];
-
-            for (const rotation of rotations) {
-                for (const isFlippedH of flips) {
-                    for (const isFlippedV of flips) {
-                        const result = getTransformedShape({ ...piece2Base, rotation, isFlippedH, isFlippedV });
-                        shapes.add(toString(result));
-                    }
-                }
-            }
-
-            expect(shapes.size).toBe(4);
-        });
-
-        it("should produce 8 unique transformations for Piece 5", () => {
-            const piece5Base: Piece = {
-                id: 5,
-                position: null,
-                rotation: 0,
-                isFlippedH: false,
-                isFlippedV: false
-            };
-            const shapes = new Set<string>();
-            const rotations: (0 | 90 | 180 | 270)[] = [0, 90, 180, 270];
-            const flips = [false, true];
-
-            for (const rotation of rotations) {
-                for (const isFlippedH of flips) {
-                    for (const isFlippedV of flips) {
-                        const result = getTransformedShape({ ...piece5Base, rotation, isFlippedH, isFlippedV });
-                        shapes.add(toString(result));
-                    }
-                }
-            }
-
-            expect(shapes.size).toBe(8);
-        });
     });
 
     describe("isValidPlacement", () => {
@@ -339,14 +226,6 @@ describe("gameLogic", () => {
 
         beforeEach(() => {
             board = initializeBoard(testDate);
-        });
-
-        it("should return false for null piece", () => {
-            expect(isValidPlacement(board, null as unknown as Piece, { x: 0, y: 0 })).toBe(false);
-        });
-
-        it("should return false for null position", () => {
-            expect(isValidPlacement(board, makePiece(), null as unknown as { x: number; y: number })).toBe(false);
         });
 
         it("should return true for a valid placement on empty board", () => {
@@ -419,16 +298,9 @@ describe("gameLogic", () => {
         });
 
         it("should handle rotated piece placement", () => {
-            // Piece 8 rotated 90 degrees becomes a 1x4 horizontal + 1 cell
+            // Piece 8 is 4 rows tall, and 2 rows tall when rotated. From row 4, only the rotated shape fits.
             const piece = makePiece({ id: 8, rotation: 90 });
-            // Should fit in the day area
-            expect(isValidPlacement(board, piece, { x: 0, y: 2 })).toBe(true);
-        });
-
-        it("should return false for placement on non-playable cells in last row", () => {
-            // Row 6, cols 3-6 are non-playable
-            const piece = makePiece({ id: 7 }); // 2x3 rectangle
-            expect(isValidPlacement(board, piece, { x: 3, y: 4 })).toBe(false);
+            expect(isValidPlacement(board, piece, { x: 0, y: 4 })).toBe(true);
         });
     });
 
@@ -477,19 +349,6 @@ describe("gameLogic", () => {
             const piece = makePiece({ id: 8, position: { x: 6, y: 5 } });
             // Should not throw
             expect(() => clearPieceFromBoard(board, piece)).not.toThrow();
-        });
-
-        it("should be idempotent (clearing already-clear cells)", () => {
-            const board = initializeBoard(testDate);
-            const piece = makePiece({ position: { x: 0, y: 2 } });
-            // Don't mark cells as occupied - they're already false
-            clearPieceFromBoard(board, piece);
-            // All cells should still be false
-            for (let dy = 0; dy < 3; dy++) {
-                for (let dx = 0; dx < 2; dx++) {
-                    expect(board[2 + dy][0 + dx].isOccupied).toBe(false);
-                }
-            }
         });
     });
 

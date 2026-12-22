@@ -200,7 +200,7 @@ describe("useServerSync", () => {
             expect(mockRecordCompletion).not.toHaveBeenCalled();
         });
 
-        it("does not send the solve date in the normal mode, and does not send a replay", async () => {
+        it("does not send a replay in the normal mode", async () => {
             const { rerender } = renderHook((state: GameState) => useServerSync({
                 user: { id: "u1", isAdmin: false },
                 userLoading: false,

@@ -105,11 +105,6 @@ describe("yearImage", () => {
             expect(gridRight).toBeCloseTo(layout.width - layout.padding, 5);
         });
 
-        it("should size the grid height from the same cell and gap as the columns", () => {
-            const rows = MONTHS.length;
-            expect(layout.gridHeight).toBeCloseTo(rows * layout.cell + (rows - 1) * layout.gap, 5);
-        });
-
         it("should stack badge, count, title and url below the grid without overlap", () => {
             const gridBottom = layout.gridTop + layout.gridHeight;
             expect(layout.badgeY).toBeGreaterThan(gridBottom);
@@ -302,30 +297,20 @@ describe("yearImage", () => {
             expect(payload.files?.[0].type).toBe("image/png");
         });
 
-        it("should copy to the clipboard when there is no share sheet", async () => {
-            const write = jest.fn(async () => {});
-            restoreNav = stubNavigator({ clipboard: { write } });
-            globalThis.ClipboardItem = jest.fn(function(this: unknown, items: unknown) {
-                (this as { items: unknown }).items = items;
-            }) as unknown as typeof ClipboardItem;
-            const { canvas } = createRecordingCanvas();
-
-            await expect(shareYearImage(canvas)).resolves.toBe("copied");
-            expect(write).toHaveBeenCalledTimes(1);
-        });
-
         it("should hand ClipboardItem the blob promise, not an awaited blob", async () => {
             // Safari rejects a ClipboardItem constructed after an await, treating
             // it as outside the user gesture — so this must stay a promise.
             const constructed: Record<string, unknown>[] = [];
-            restoreNav = stubNavigator({ clipboard: { write: jest.fn(async () => {}) } });
+            const write = jest.fn(async () => {});
+            restoreNav = stubNavigator({ clipboard: { write } });
             globalThis.ClipboardItem = jest.fn(function(items: Record<string, unknown>) {
                 constructed.push(items);
             }) as unknown as typeof ClipboardItem;
             const { canvas } = createRecordingCanvas();
 
-            await shareYearImage(canvas);
+            await expect(shareYearImage(canvas)).resolves.toBe("copied");
 
+            expect(write).toHaveBeenCalledTimes(1);
             expect(constructed).toHaveLength(1);
             expect(typeof (constructed[0]["image/png"] as Promise<Blob>)?.then).toBe("function");
             expect(constructed[0]["image/png"]).not.toBeInstanceOf(Blob);

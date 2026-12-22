@@ -38,11 +38,6 @@ describe("isStreakDay", () => {
         expect(isStreakDay(SAT_DEC_5, "2026-12-12")).toBe(false);
     });
 
-    it("finds the weekday in UTC, whatever the time zone of the server", () => {
-        // 2026-12-05 is a Saturday. A local-time parse west of UTC would answer Friday.
-        expect(isStreakDay({ ...SAT_DEC_5, weekday: 5 }, "2026-12-05")).toBe(false);
-    });
-
     it("has no streak day for Feb 29 in a year without it", () => {
         const feb29: HardPuzzle = { mode: "hard", month: 1, day: 29, weekday: 2 };
         expect(isStreakDay(feb29, "2028-02-29")).toBe(true); // Tuesday

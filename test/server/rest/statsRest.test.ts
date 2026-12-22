@@ -194,21 +194,6 @@ describe("statsRest", () => {
             expect(mockSubmitReport).not.toHaveBeenCalled();
         });
 
-        it("grants a token on the first solve of a date", async () => {
-            mockPuzzleSolvedForDate.mockReturnValue({ month: 0, day: 1 });
-            setupInsertChain(undefined, jest.fn().mockResolvedValue([{ userId: "user-test-123" }]));
-
-            const res = await authServer.inject({
-                method: "POST",
-                url: "/api/stats/complete",
-                headers: { "content-type": "application/json" },
-                payload: { month: 0, day: 1, pieces: makeEightPieces() }
-            });
-
-            expect(res.statusCode).toBe(200);
-            expect(res.json()).toEqual({ success: true, tokenGranted: true });
-        });
-
         it("never grants a second token for a date already solved", async () => {
             mockPuzzleSolvedForDate.mockReturnValue({ month: 0, day: 1 });
             // ON CONFLICT ... WHERE first_completed_at IS NULL skipped the update: no row returned

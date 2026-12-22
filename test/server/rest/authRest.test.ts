@@ -111,6 +111,7 @@ describe("authRest", () => {
             expect(body.user).toMatchObject({ id: mockUser.id });
             expect(body.completedDates).toEqual([]);
             expect(body.playedDates).toEqual([]);
+            expect(body).toMatchObject({ tokenBalance: 0, settings: {} });
         });
 
         it("returns correct completedDates / playedDates split from DB rows", async () => {
@@ -188,16 +189,6 @@ describe("authRest", () => {
                 streakDays: ["2026-12-05", "2026-12-06"]
             });
             expect(res.json().completedDates).toEqual([]);
-        });
-
-        it("sends no hard data to a guest", async () => {
-            const res = await unauthServer.inject({ method: "GET", url: "/api/auth/me" });
-            expect(res.json()).not.toHaveProperty("hard");
-        });
-
-        it("defaults settings to {} when the user row has none", async () => {
-            const res = await authServer.inject({ method: "GET", url: "/api/auth/me" });
-            expect(res.json()).toMatchObject({ tokenBalance: 0, settings: {} });
         });
 
         it("returns the identity alone when its query fails", async () => {

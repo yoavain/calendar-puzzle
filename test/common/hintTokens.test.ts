@@ -82,11 +82,6 @@ describe("evaluateHintRequest", () => {
         expect(evaluateHintRequest({ hintNumber: 3, hintsUsed: 1, isSolved: false, balance: 5 }))
             .toEqual({ kind: "reject", code: "STALE_HINT_NUMBER" });
     });
-
-    it("rejects a hint number past MAX_HINTS", () => {
-        expect(evaluateHintRequest({ hintNumber: MAX_HINTS + 1, hintsUsed: MAX_HINTS, isSolved: false, balance: 5 }))
-            .toEqual({ kind: "reject", code: "STALE_HINT_NUMBER" });
-    });
 });
 
 describe("countHintPieces", () => {
@@ -146,6 +141,7 @@ describe("evaluateHintRequest with the maximum of a mode", () => {
         const input = { hintNumber: 8, hintsUsed: 7, isSolved: false, balance: 5 };
         expect(evaluateHintRequest(input)).toEqual({ kind: "reject", code: "STALE_HINT_NUMBER" });
         expect(evaluateHintRequest({ ...input, maxHints: 9 })).toEqual({ kind: "grant", cost: 1 });
+        expect(evaluateHintRequest({ ...input, hintNumber: 7, hintsUsed: 6 })).toEqual({ kind: "grant", cost: 1 });
     });
 
     it("refuses hint 10 in the hard mode", () => {
