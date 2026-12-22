@@ -509,7 +509,6 @@ Pure functions tested in isolation (no DOM, no React):
 | `test/common/firstSolution.test.ts` | Hard mode solver, and the solve check of both modes |
 | `test/common/hardProgress.test.ts` | Hard mode streak day and solve date rules |
 | `test/common/modes.test.ts`, `puzzle.test.ts` | Mode definitions, puzzle keys |
-| `test/common/pieceData.test.ts` | Piece shape definitions |
 | `test/common/shapeHelpers.test.ts` | `findFirstFilledCell`, `findNearestFilledCell` |
 | `test/common/streakUtils.test.ts` | Streak and history calculations |
 | `test/common/types.test.ts` | Type guard utilities |
@@ -520,7 +519,6 @@ React hooks and components tested with Jest + Testing Library:
 
 | File | What it covers |
 |---|---|
-| `test/client/dragDrop.test.ts` | Drag-and-drop logic |
 | `test/client/initialize.test.ts` | Game initialization |
 | `test/client/useGameHistory.test.ts` | Undo/redo hook |
 | `test/client/useGameSession.test.ts` | Saved game hook, one saved game for each mode |

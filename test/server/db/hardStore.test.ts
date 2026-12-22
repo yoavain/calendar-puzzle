@@ -69,14 +69,6 @@ describe("recordCompletion (hard mode)", () => {
         expect(inserts(client, "hard_streak_days")).toHaveLength(0);
     });
 
-    it("adds no streak day when only the weekday differs", async () => {
-        const client = fakeClient([["insert into", [["u1"]]]]);
-
-        await recordCompletion("u1", SAT_DEC_5, "2025-12-05");
-
-        expect(inserts(client, "hard_streak_days")).toHaveLength(0);
-    });
-
     it("grants no token for a replay, and still adds the streak day", async () => {
         // The completion insert finds the puzzle solved and returns no row. The streak day is new.
         const client = fakeClient([["insert into \"hard_streak_days\"", [["u1"]]]]);

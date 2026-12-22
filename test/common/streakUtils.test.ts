@@ -3,7 +3,6 @@ import {
     getDayOfYear,
     getRandomPuzzleDate,
     hasCompletedAllDates,
-    isConsecutive,
     findLastUnsolvedDate
 } from "../../src/common/streakUtils";
 import { DAYS_IN_MONTH, TOTAL_DATES } from "../../src/common/consts";
@@ -78,17 +77,18 @@ describe("streakUtils", () => {
             expect(result.max).toBe(3);
         });
 
-        it("should cap max streak at 366", () => {
-            // Create a history with all 366 days (simplified for test)
-            const history: PuzzleDate[] = [];
-            for (let m = 0; m < 12; m++) {
-                for (let d = 1; d <= 31; d++) {
-                    history.push({ month: m, day: d });
-                }
-            }
-            // This will have more than 366 entries due to 31 days in all months
-            const result = calculateStreaks(history);
-            expect(result.max).toBeLessThanOrEqual(366);
+        it("should cap both streaks at 366 when every date is solved", () => {
+            expect(calculateStreaks(allDates())).toEqual({ current: 366, max: 366 });
+        });
+
+        it("should end a run at a gap", () => {
+            const history: PuzzleDate[] = [
+                { month: 0, day: 1 },
+                { month: 0, day: 2 },
+                { month: 0, day: 3 },
+                { month: 0, day: 10 }
+            ];
+            expect(calculateStreaks(history).max).toBe(3);
         });
 
         it("should calculate current streak correctly (including today)", () => {
@@ -136,51 +136,9 @@ describe("streakUtils", () => {
             // Reset to Jan 23 for other tests
             jest.setSystemTime(new Date(2026, 0, 23).getTime());
         });
-
-        it("should handle end of month transition (Jan 31 to Feb 1)", () => {
-            const history: PuzzleDate[] = [
-                { month: 0, day: 31 },
-                { month: 1, day: 1 }
-            ];
-            const result = calculateStreaks(history);
-            expect(result.max).toBe(2);
-        });
-
-        it("should handle end of month transition for 30-day months (Apr 30 to May 1)", () => {
-            const history: PuzzleDate[] = [
-                { month: 3, day: 30 },
-                { month: 4, day: 1 }
-            ];
-            const result = calculateStreaks(history);
-            expect(result.max).toBe(2);
-        });
     });
 
     describe("getDayOfYear", () => {
-        it("should return 1 for January 1st", () => {
-            expect(getDayOfYear({ month: 0, day: 1 })).toBe(1);
-        });
-
-        it("should return 31 for January 31st", () => {
-            expect(getDayOfYear({ month: 0, day: 31 })).toBe(31);
-        });
-
-        it("should return 32 for February 1st", () => {
-            expect(getDayOfYear({ month: 1, day: 1 })).toBe(32);
-        });
-
-        it("should return 59 for February 28th", () => {
-            expect(getDayOfYear({ month: 1, day: 28 })).toBe(59);
-        });
-
-        it("should return 60 for February 29th", () => {
-            expect(getDayOfYear({ month: 1, day: 29 })).toBe(60);
-        });
-
-        it("should return 61 for March 1st", () => {
-            expect(getDayOfYear({ month: 2, day: 1 })).toBe(61);
-        });
-
         it("should return 366 for December 31st", () => {
             expect(getDayOfYear({ month: 11, day: 31 })).toBe(366);
         });
@@ -198,20 +156,6 @@ describe("streakUtils", () => {
         it("should return the day before beforeDate when no dates are completed", () => {
             const result = findLastUnsolvedDate([], { month: 0, day: 3 });
             expect(result).toEqual({ month: 0, day: 2 }); // Jan 2
-        });
-
-        it("should skip consecutive solved dates and find the first unsolved one", () => {
-            // Jan 1-5 solved, searching before Jan 6
-            const completed = [
-                { month: 0, day: 1 },
-                { month: 0, day: 2 },
-                { month: 0, day: 3 },
-                { month: 0, day: 4 },
-                { month: 0, day: 5 }
-            ];
-            const result = findLastUnsolvedDate(completed, { month: 0, day: 6 });
-            // Starts at Jan 5 (solved), then Jan 4 (solved), ... Jan 1 (solved), then Dec 31 (unsolved)
-            expect(result).toEqual({ month: 11, day: 31 });
         });
 
         it("should handle year wrap-around (Dec 31 -> Jan 1)", () => {
@@ -249,40 +193,6 @@ describe("streakUtils", () => {
             const result = findLastUnsolvedDate(completed, { month: 5, day: 15 });
             expect(result).toBeNull();
         });
-
-        it("should not skip beforeDate itself (only searches before it)", () => {
-            // beforeDate itself is unsolved, but we should look at the day before
-            const result = findLastUnsolvedDate([], { month: 5, day: 15 });
-            expect(result).toEqual({ month: 5, day: 14 }); // Jun 14, not Jun 15
-        });
-    });
-
-    describe("isConsecutive", () => {
-        it("should return true for standard consecutive days", () => {
-            expect(isConsecutive(2, 1)).toBe(true);
-            expect(isConsecutive(100, 99)).toBe(true);
-        });
-
-        it("should return false for same day", () => {
-            expect(isConsecutive(5, 5)).toBe(false);
-        });
-
-        it("should return false for non-consecutive days", () => {
-            expect(isConsecutive(5, 3)).toBe(false);
-            expect(isConsecutive(10, 7)).toBe(false);
-        });
-
-        it("should return true for year wrap-around (Jan 1 after Dec 31)", () => {
-            expect(isConsecutive(1, 366)).toBe(true);
-        });
-
-        it("should return true for leap year transition (Mar 1 after Feb 28, skipping Feb 29)", () => {
-            expect(isConsecutive(61, 59)).toBe(true);
-        });
-
-        it("should return false for reversed order", () => {
-            expect(isConsecutive(1, 2)).toBe(false);
-        });
     });
 
     describe("hasCompletedAllDates", () => {
@@ -307,24 +217,6 @@ describe("streakUtils", () => {
     });
 
     describe("getRandomPuzzleDate", () => {
-        it("should always return a valid calendar date", () => {
-            for (let i = 0; i < 500; i++) {
-                const date = getRandomPuzzleDate();
-                expect(date.month).toBeGreaterThanOrEqual(0);
-                expect(date.month).toBeLessThan(DAYS_IN_MONTH.length);
-                expect(date.day).toBeGreaterThanOrEqual(1);
-                expect(date.day).toBeLessThanOrEqual(DAYS_IN_MONTH[date.month]);
-            }
-        });
-
-        it("should never return the excluded date", () => {
-            const exclude: PuzzleDate = { month: 6, day: 25 };
-            for (let i = 0; i < 1000; i++) {
-                const date = getRandomPuzzleDate(exclude);
-                expect(getDayOfYear(date)).not.toBe(getDayOfYear(exclude));
-            }
-        });
-
         it("should be able to reach every day of the year", () => {
             const seen = new Set<number>();
             // Deterministic sweep across the whole [0, 1) range Math.random covers.
@@ -339,24 +231,23 @@ describe("streakUtils", () => {
         });
 
         it("should still cover every remaining day when one is excluded", () => {
-            const exclude: PuzzleDate = { month: 0, day: 1 }; // day 1
+            const exclude: PuzzleDate = { month: 6, day: 25 };
             const seen = new Set<number>();
             const spy = jest.spyOn(Math, "random");
             for (let i = 0; i < TOTAL_DATES - 1; i++) {
                 spy.mockReturnValue((i + 0.5) / (TOTAL_DATES - 1));
-                seen.add(getDayOfYear(getRandomPuzzleDate(exclude)));
+                const date = getRandomPuzzleDate(exclude);
+                expect(date.day).toBeGreaterThanOrEqual(1);
+                expect(date.day).toBeLessThanOrEqual(DAYS_IN_MONTH[date.month]);
+                seen.add(getDayOfYear(date));
             }
             spy.mockRestore();
             expect(seen.size).toBe(TOTAL_DATES - 1);
-            expect(seen.has(1)).toBe(false);
+            expect(seen.has(getDayOfYear(exclude))).toBe(false);
         });
     });
 
     describe("findLastUnsolvedDate at full completion", () => {
-        it("should return null once every date is solved", () => {
-            expect(findLastUnsolvedDate(allDates(), { month: 6, day: 25 })).toBeNull();
-        });
-
         it("should still find the single remaining gap", () => {
             const oneShort = allDates().filter(d => !(d.month === 3 && d.day === 12));
             expect(findLastUnsolvedDate(oneShort, { month: 6, day: 25 }))

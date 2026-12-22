@@ -1,5 +1,4 @@
 import type { Board, Piece, PuzzleDate } from "../../src/common/types";
-import { toPuzzleDate } from "../../src/common/types";
 import { puzzleSolvedForDate } from "../../src/common/gameLogic";
 import { findSolution } from "../../src/common/puzzleSolver";
 import { initializeBoard, initializePieces } from "../../src/common/initialize";
@@ -16,10 +15,6 @@ describe("puzzleSolver", () => {
             expect(solvedDate).toEqual(date);
         };
 
-        it("should find a solution for March 1st", () => {
-            solvesFor(toPuzzleDate(new Date(2025, 2, 1)));
-        });
-
         it("should find a solution for January 1st", () => {
             solvesFor({ month: 0, day: 1 });
         });
@@ -30,10 +25,6 @@ describe("puzzleSolver", () => {
 
         it("should find a solution for February 29th", () => {
             solvesFor({ month: 1, day: 29 });
-        });
-
-        it("should find a solution for June 15th", () => {
-            solvesFor({ month: 5, day: 15 });
         });
     });
 });

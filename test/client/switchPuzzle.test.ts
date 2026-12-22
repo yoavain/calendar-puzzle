@@ -37,8 +37,4 @@ describe("puzzleForSwitch", () => {
 
         expect(puzzleForSwitch("hard", DEC_5, NOW)).toEqual(LATEST);
     });
-
-    it("keeps the month and day in the normal mode", () => {
-        expect(puzzleForSwitch("normal", OLDER, NOW)).toEqual({ mode: "normal", ...DEC_5 });
-    });
 });

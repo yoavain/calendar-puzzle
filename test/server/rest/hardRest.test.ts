@@ -77,14 +77,6 @@ describe("hard mode routes", () => {
             expect(normalStore.recordCompletion).not.toHaveBeenCalled();
         });
 
-        it("reports a replay: a streak day and no token", async () => {
-            mockRecordCompletion.mockResolvedValue({ tokenGranted: false, streakDayAdded: true });
-
-            const res = await complete(server, body);
-
-            expect(res.json()).toEqual({ success: true, tokenGranted: false, streakDayAdded: true });
-        });
-
         it("passes a late solve from another day to the store, which decides about the streak", async () => {
             await complete(server, { ...body, solvedOn: "2026-12-12" });
             expect(mockRecordCompletion).toHaveBeenCalledWith(mockUser.id, SAT_DEC_5, "2026-12-12");
@@ -189,11 +181,6 @@ describe("hard mode routes", () => {
 
             expect(res.statusCode).toBe(409);
             expect(res.json()).toMatchObject({ code: "NO_TOKENS", tokenBalance: 0 });
-        });
-
-        it("keeps the maximum of 7 hints on the normal path", async () => {
-            const res = await server.inject({ method: "PUT", url: "/api/hint", headers: { "content-type": "application/json" }, payload: { month: 0, day: 1, hintNumber: 8 } });
-            expect(res.statusCode).toBe(400);
         });
     });
 

@@ -11,7 +11,7 @@ import { TOTAL_DATES } from "./consts.js";
  * @param d1 The later day (1-366)
  * @param d2 The earlier day (1-366)
  */
-export const isConsecutive = (d1: number, d2: number): boolean => {
+const isConsecutive = (d1: number, d2: number): boolean => {
     if (d1 === d2) {
         return false;
     }

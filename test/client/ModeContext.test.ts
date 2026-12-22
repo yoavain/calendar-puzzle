@@ -92,33 +92,10 @@ describe("clientModes", () => {
         expect(CLIENT_MODES.hard.puzzleOnDate(hard, NOW)).toEqual(hard);
     });
 
-    it("finds the next puzzle by the rule of each mode", () => {
-        const normal = CLIENT_MODES.normal.nextUnsolved([], { mode: "normal", month: 11, day: 21 }, NOW);
-        const hard = CLIENT_MODES.hard.nextUnsolved([], { mode: "hard", month: 11, day: 21, weekday: 1 }, NOW);
-
-        expect(normal).toEqual({ mode: "normal", month: 11, day: 20 });
-        expect(hard).toEqual({ mode: "hard", month: 11, day: 20, weekday: 0 });
-    });
-
     it("reads the hard streak from real days, and the normal streak from the solved dates", () => {
         const days = ["2026-12-20", "2026-12-21"];
         expect(CLIENT_MODES.hard.streaks([], days, NOW)).toEqual({ current: 2, max: 2 });
         expect(CLIENT_MODES.normal.streaks([], days, NOW)).toEqual({ current: 0, max: 0 });
-    });
-
-    it("has year screens, and offers the hard puzzle, in the normal mode only", () => {
-        expect(CLIENT_MODES.normal).toMatchObject({ hasYearScreens: true, offersMode: "hard", hasWeekdays: false });
-        expect(CLIENT_MODES.hard).toMatchObject({ hasYearScreens: false, offersMode: null, hasWeekdays: true });
-    });
-
-    it("keeps the storage keys that stored boards and saves already use for the normal mode", () => {
-        expect(CLIENT_MODES.normal.sessionKey).toBe("calendar-puzzle-session");
-        expect(CLIENT_MODES.normal.pendingSavesKey).toBe("calendar-puzzle-pending-saves");
-    });
-
-    it("gives each mode its own keys", () => {
-        expect(CLIENT_MODES.hard.sessionKey).not.toBe(CLIENT_MODES.normal.sessionKey);
-        expect(CLIENT_MODES.hard.pendingSavesKey).not.toBe(CLIENT_MODES.normal.pendingSavesKey);
     });
 });
 

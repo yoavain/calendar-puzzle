@@ -1,7 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 import { getSolution } from "../../../src/server/db/stores/normalStore";
 import { getHintPieces } from "../../../src/server/service/solverService";
-import { hashString } from "../../../src/server/utils/dateUtils";
 import { makeEightPieces } from "../rest/helpers/fixtures";
 import type { Puzzle } from "../../../src/common/puzzle";
 import type { Piece } from "../../../src/common/types";
@@ -27,7 +26,6 @@ jest.mock("../../../src/server/config", () => ({
 const log = { info: jest.fn(), error: jest.fn() } as unknown as FastifyBaseLogger;
 const mockGetSolution = getSolution as jest.Mock;
 const JAN_1: Puzzle = { mode: "normal", month: 0, day: 1 };
-const APR_15: Puzzle = { mode: "normal", month: 3, day: 15 };
 
 describe("getHintPieces", () => {
     beforeEach(() => {
@@ -35,22 +33,10 @@ describe("getHintPieces", () => {
         mockGetSolution.mockResolvedValue(makeEightPieces());
     });
 
-    it("keeps hint #1 on today's formula", async () => {
-        const pieces = makeEightPieces();
-        const [first] = await getHintPieces(JAN_1, 1, log);
-        expect(first).toEqual(pieces[hashString("01-01") % 8 % pieces.length]);
-    });
-
     it("steps through the solution from the hashed start index", async () => {
-        const pieces = makeEightPieces();
-        const start = hashString("01-01") % 8;
+        // A change of the start piece or of the order moves every hint of every player
         const hints = await getHintPieces(JAN_1, 7, log);
-        expect(hints).toEqual(Array.from({ length: 7 }, (_, k) => pieces[(start + k) % 8]));
-        expect(new Set(hints.map(h => h.id)).size).toBe(7);
-    });
-
-    it("returns the same sequence on every call (every player gets the same hints)", async () => {
-        expect(await getHintPieces(APR_15, 4, log)).toEqual(await getHintPieces(APR_15, 4, log));
+        expect(hints.map(h => h.id)).toEqual([6, 7, 8, 1, 2, 3, 4]);
     });
 
     it("returns [] for count 0 without solving", async () => {
@@ -82,9 +68,7 @@ describe("getHintPieces (hard mode)", () => {
 
     it("starts at the hashed index of the key, over all 10 pieces", async () => {
         // The key is MM-DD-W. A change of the key or of the modulus moves every hint of every player.
-        const start = hashString("12-05-6") % 10;
         const hints = await getHintPieces(SAT_DEC_5, 9, log);
-        expect(hints).toEqual(Array.from({ length: 9 }, (_, k) => tenPieces[(start + k) % 10]));
-        expect(new Set(hints.map(h => h.id)).size).toBe(9);
+        expect(hints.map(h => h.id)).toEqual([6, 8, 9, 10, 11, 12, 2, 3, 4]);
     });
 });

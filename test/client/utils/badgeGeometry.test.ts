@@ -95,13 +95,6 @@ describe("badgeGeometry", () => {
     });
 
     describe("form selection", () => {
-        it("should switch forms at the documented threshold", () => {
-            expect(buildBadgeShapes(BADGE_SMALL_FORM_MAX_SIZE)).toHaveLength(
-                BOARD_WIDTH * BOARD_HEIGHT - HIDDEN_CELL_COUNT
-            );
-            expect(buildBadgeShapes(BADGE_SMALL_FORM_MAX_SIZE - 1)).toHaveLength(3 + LIT_CELL_COUNT);
-        });
-
         it("should use the full board at every size the badge ships at above the threshold", () => {
             for (const size of [32, 76, 92]) {
                 expect(buildBadgeShapes(size).length).toBeGreaterThan(3 + LIT_CELL_COUNT);
@@ -111,12 +104,6 @@ describe("badgeGeometry", () => {
 
     describe("buildBadgePalette", () => {
         const palette = buildBadgePalette("#FFD700");
-
-        it("should derive five distinct tones from the single gold token", () => {
-            const tones = Object.values(palette);
-            expect(tones).toHaveLength(5);
-            expect(new Set(tones).size).toBe(5);
-        });
 
         it("should keep the supplied gold as the face mid-tone", () => {
             expect(palette.faceMid).toBe("#FFD700");

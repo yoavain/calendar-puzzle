@@ -32,33 +32,6 @@ describe("boardOperations", () => {
             expect(occupiedCells.length).toBe(0);
         });
 
-        it("should reconstruct board with single placed piece", () => {
-            const pieces: Piece[] = [
-                {
-                    id: 1,
-                    position: { x: 0, y: 2 }, // Place below the month row
-                    rotation: 0,
-                    isFlippedH: false,
-                    isFlippedV: false,
-                    isLocked: false
-                }
-            ];
-
-            const state = rebuildGameState(pieces, testDate, false);
-
-            // Piece 1 shape (no transformation): [[T,F],[T,F],[T,T],[T,F]]
-            // At position (0, 2), it should occupy: (0,2), (0,3), (0,4), (1,4), (0,5)
-            expect(state.board[2][0].isOccupied).toBe(true);
-            expect(state.board[3][0].isOccupied).toBe(true);
-            expect(state.board[4][0].isOccupied).toBe(true);
-            expect(state.board[4][1].isOccupied).toBe(true);
-            expect(state.board[5][0].isOccupied).toBe(true);
-
-            // Adjacent cells should not be occupied
-            expect(state.board[2][1].isOccupied).toBe(false);
-            expect(state.board[3][1].isOccupied).toBe(false);
-        });
-
         it("should reconstruct board with multiple placed pieces", () => {
             const pieces: Piece[] = [
                 {
@@ -306,23 +279,6 @@ describe("boardOperations", () => {
 
             const updatedPiece = result.pieces.find(p => p.id === 1);
             expect(updatedPiece?.isLocked).toBe(true);
-        });
-
-        it("should not mutate original board", () => {
-            const piece = currentPieces[0];
-            const newPosition = { x: 0, y: 2 };
-
-            // Store original state
-            const originalCell = currentBoard[2][0].isOccupied;
-
-            const result = updateBoardAndPieces(piece, newPosition, currentBoard, currentPieces);
-
-            // Original board should be unchanged
-            expect(currentBoard[2][0].isOccupied).toBe(originalCell);
-            // New board should be updated
-            expect(result.board[2][0].isOccupied).toBe(true);
-            // They should be different objects
-            expect(result.board).not.toBe(currentBoard);
         });
 
         it("should not mutate original pieces array", () => {

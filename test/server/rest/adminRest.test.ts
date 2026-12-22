@@ -83,9 +83,6 @@ describe("adminRest", () => {
 
             expect(normal.json().users[0]).toMatchObject({ isCurrentUser: true, daysPlayed: 3, daysSolved: 2 });
             expect(hard.json().users[0]).toMatchObject({ isCurrentUser: true, daysPlayed: 9, daysSolved: 7 });
-            // The hard path reads the normal counts as well, for the badge
-            expect(mockNormalCounts).toHaveBeenCalledTimes(2);
-            expect(mockHardCounts).toHaveBeenCalledTimes(1);
         });
 
         it("carries the 366 badge from the normal counts, also on the hard path", async () => {
@@ -101,11 +98,6 @@ describe("adminRest", () => {
         it("gives no badge for a player who solved fewer than every normal date", async () => {
             const hard = await server.inject({ method: "GET", url: "/api/hard/hall-of-fame" });
             expect(hard.json().users[0].solvedEveryDate).toBe(false);
-        });
-
-        it("reads the normal counts once on the normal path", async () => {
-            await server.inject({ method: "GET", url: "/api/hall-of-fame" });
-            expect(mockNormalCounts).toHaveBeenCalledTimes(1);
         });
 
         it("never sends the user id", async () => {

@@ -1,4 +1,6 @@
 import type { FastifyInstance } from "fastify";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { buildTestServer } from "../rest/helpers/buildTestServer";
 import { mockUser } from "../rest/helpers/fixtures";
 import { requireAdmin } from "../../../src/server/auth/requireAuth";
@@ -92,6 +94,7 @@ describe("requireAdmin", () => {
 
         expect(mockSelect).toHaveBeenCalledTimes(1);
         const whereCall = mockSelect.mock.results[0].value.from.mock.results[0].value.where;
-        expect(whereCall).toHaveBeenCalledTimes(1);
+        const condition = whereCall.mock.calls[0][0] as SQL;
+        expect(new PgDialect().sqlToQuery(condition).params).toEqual([mockUser.id]);
     });
 });

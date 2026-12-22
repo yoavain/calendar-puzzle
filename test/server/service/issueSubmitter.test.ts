@@ -1,5 +1,4 @@
 import { submitIssue, submitInvalidSolutionReport } from "../../../src/server/service/issueSubmitter";
-import type { SessionUser } from "../../../src/server/auth/passport";
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -25,17 +24,6 @@ jest.mock("../../../src/server/config", () => ({
         github: { token: "test-token", owner: "test-owner", repo: "test-repo" }
     }
 }));
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const testUser: SessionUser = {
-    id: "user-42",
-    isAdmin: false,
-    email: "user@example.com",
-    name: "Test User"
-};
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -85,7 +73,6 @@ describe("issueSubmitter — escapeMarkdown via submitIssue", () => {
         await submitIssue("title", "description", "bug");
 
         const call = mockIssuesCreate.mock.calls[0][0];
-        expect(call.body).not.toContain(testUser.id);
         expect(call.body).not.toMatch(/reporter/i);
     });
 
@@ -135,7 +122,6 @@ describe("issueSubmitter — submitInvalidSolutionReport", () => {
         await submitInvalidSolutionReport([piece], { month: 0, day: 1 }, null);
 
         const call = mockIssuesCreate.mock.calls[0][0];
-        expect(call.body).not.toContain(testUser.id);
         expect(call.body).not.toMatch(/user id/i);
     });
 

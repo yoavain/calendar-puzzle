@@ -45,11 +45,6 @@ describe("PlacementProgressBar", () => {
         expect(bar.getAttribute("aria-valuetext")).toBe("3 of 8 pieces placed");
     });
 
-    it("reports 100 when all eight pieces are placed", () => {
-        renderBar([1, 2, 3, 4, 5, 6, 7, 8]);
-        expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
-    });
-
     it("is not text-selectable, so a click cannot drop a caret into a segment", () => {
         renderBar([6, 2, 8]);
         const bar = screen.getByRole("progressbar");

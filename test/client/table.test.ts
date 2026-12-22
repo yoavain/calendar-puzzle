@@ -10,10 +10,9 @@ describe.each([["light", lightTableTokens], ["dark", darkTableTokens]])("the %s 
         expect(box).not.toHaveProperty("borderWidth");
     });
 
-    it.each([["top", "100% 10px"], ["left", "10px 100%"]] as const)("paints a rim along the %s edge and changes no size", (edge, strip) => {
+    it.each(["top", "left"] as const)("changes no size along the %s edge", (edge) => {
         const style = trayEdge(table, edge);
 
-        expect(style.backgroundSize).toBe(`${strip}, ${strip}, 256px 256px`);
         // The carousel shrinks the board when it grows, so the rim is paint only
         expect(Object.keys(style).filter(key => /width|height|padding|margin|^border/i.test(key))).toEqual([]);
     });

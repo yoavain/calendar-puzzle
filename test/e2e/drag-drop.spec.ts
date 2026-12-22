@@ -149,41 +149,39 @@ test.describe("Drag and drop – deterministic", () => {
                     }
                     return null;
                 });
-                if (overlayBox) {
-                    const shadowRects = await page.$$eval("[data-drag-over='true']", els =>
-                        els.map(el => {
-                            const r = el.getBoundingClientRect();
-                            return { px: r.left, py: r.top, pw: r.width, ph: r.height };
-                        })
-                    );
-                    if (shadowRects.length > 0) {
-                        // Use board cell size as reference unit. The overlay
-                        // renders cells at approximately the same scale.
-                        const cellSizePx = shadowRects[0].pw;
+                expect(overlayBox, "The drag overlay should be on screen").not.toBeNull();
+                const shadowRects = await page.$$eval("[data-drag-over='true']", els =>
+                    els.map(el => {
+                        const r = el.getBoundingClientRect();
+                        return { px: r.left, py: r.top, pw: r.width, ph: r.height };
+                    })
+                );
+                expect(shadowRects.length).toBeGreaterThan(0);
+                // Use board cell size as reference unit. The overlay
+                // renders cells at approximately the same scale.
+                const cellSizePx = shadowRects[0].pw;
 
-                        // The overlay's visual cell size ≈ scaledCellSize.
-                        // We can approximate from the overlay wrapper: piece 4
-                        // is 2 cols × 4 rows, and the wrapper width matches
-                        // the unscaled piece. The visual cell size ≈ wrapper
-                        // width / cols (for untransformed pieces, the wrapper
-                        // width ≈ visual width because boardScale ≈ scaledCellSize
-                        // / baseCellSize). For a robust measurement, compute
-                        // the visual cell height from the shadow (same scale).
-                        const overlayCellSize = shadowRects[0].ph; // board cell height ≈ overlay cell size
+                // The overlay's visual cell size ≈ scaledCellSize.
+                // We can approximate from the overlay wrapper: piece 4
+                // is 2 cols × 4 rows, and the wrapper width matches
+                // the unscaled piece. The visual cell size ≈ wrapper
+                // width / cols (for untransformed pieces, the wrapper
+                // width ≈ visual width because boardScale ≈ scaledCellSize
+                // / baseCellSize). For a robust measurement, compute
+                // the visual cell height from the shadow (same scale).
+                const overlayCellSize = shadowRects[0].ph; // board cell height ≈ overlay cell size
 
-                        // Center of grabbed cell (1, 2) in the overlay.
-                        // The overlay top-left is the piece (0,0) top-left.
-                        const grabbedCellCenterX = overlayBox.x + (1 + 0.5) * overlayCellSize;
-                        const grabbedCellCenterY = overlayBox.y + (2 + 0.5) * overlayCellSize;
+                // Center of grabbed cell (1, 2) in the overlay.
+                // The overlay top-left is the piece (0,0) top-left.
+                const grabbedCellCenterX = overlayBox!.x + (1 + 0.5) * overlayCellSize;
+                const grabbedCellCenterY = overlayBox!.y + (2 + 0.5) * overlayCellSize;
 
-                        // The grabbed cell center should be close to the pointer
-                        const pointerOffsetX = Math.abs(grabbedCellCenterX - pointerPos.x) / cellSizePx;
-                        const pointerOffsetY = Math.abs(grabbedCellCenterY - pointerPos.y) / cellSizePx;
+                // The grabbed cell center should be close to the pointer
+                const pointerOffsetX = Math.abs(grabbedCellCenterX - pointerPos.x) / cellSizePx;
+                const pointerOffsetY = Math.abs(grabbedCellCenterY - pointerPos.y) / cellSizePx;
 
-                        expect(pointerOffsetX).toBeLessThan(0.5);
-                        expect(pointerOffsetY).toBeLessThan(0.5);
-                    }
-                }
+                expect(pointerOffsetX).toBeLessThan(0.5);
+                expect(pointerOffsetY).toBeLessThan(0.5);
             }
         });
 
