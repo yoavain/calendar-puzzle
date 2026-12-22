@@ -321,8 +321,8 @@ The progress bar tells the story of the solve: one colored segment per piece on 
 - The number lives on the pieces, so undo/redo history and the localStorage session carry it with no extra code. The server ignores it: Fastify's default Ajv removes the unknown field from `POST /api/stats/complete`.
 
 **UI (`PlacementProgressBar.tsx`):**
-- 8 equal slots. Each placed piece fills one (12.5%) in its `PIECE_COLORS` color.
-- Label `N/8`, centered, white with a dark text shadow.
+- One equal slot per piece of the puzzle (8 in the normal mode). Each placed piece fills one (12.5%) in its `PIECE_COLORS` color.
+- No visible count. Faint slots in the groove, one per piece, show how many pieces are left.
 - A new segment grows in from the left (150ms, linear). Segments that appear in the same render (first load, reload) grow one after another, left to right. A single new placement starts at once. No animation under `prefers-reduced-motion: reduce`.
 - `role="progressbar"`, `aria-valuenow` = percent in 12.5 steps, `aria-valuetext` = "N of 8 pieces placed".
 

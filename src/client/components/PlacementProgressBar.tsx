@@ -1,11 +1,10 @@
 import type React from "react";
 import { useState } from "react";
-import { useTheme } from "@mui/material/styles";
 import { PIECE_IDS } from "../../common/pieceData";
 import type { PieceId } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
 import { ProgressContainer } from "./ProgressBar.styled";
-import { Segment, SEGMENT_GROW_MS, SegmentLabel, SegmentLabelPill, SegmentTrack } from "./PlacementProgressBar.styled";
+import { Segment, SEGMENT_GROW_MS, SegmentTrack } from "./PlacementProgressBar.styled";
 
 interface PlacementProgressBarProps {
     /** Ids of the pieces on the board, in placement order (oldest first). */
@@ -16,10 +15,9 @@ interface PlacementProgressBarProps {
 
 /**
  * One colored segment per placed piece, left to right in placement order,
- * so the bar tells the story of the solve.
+ * so the bar tells the story of the solve. Faint slots show the pieces still to place.
  */
 export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ order, total = PIECE_IDS.length }) => {
-    const theme = useTheme();
     const percentage = (order.length / total) * 100;
 
     // Grow-in delay per segment, fixed when the segment first appears. Segments
@@ -44,6 +42,7 @@ export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ orde
                 aria-valuemax={100}
                 aria-valuenow={percentage}
                 aria-valuetext={`${order.length} of ${total} pieces placed`}
+                style={{ "--segment-count": total } as React.CSSProperties}
             >
                 {order.map((id, slot) => (
                     <Segment
@@ -52,12 +51,9 @@ export const PlacementProgressBar: React.FC<PlacementProgressBarProps> = ({ orde
                         pieceId={id}
                         grainSlot={slot}
                         data-segment-piece-id={id}
-                        style={{ "--segment-delay": `${delays.get(id) ?? 0}ms`, "--segment-count": total } as React.CSSProperties}
+                        style={{ "--segment-delay": `${delays.get(id) ?? 0}ms` } as React.CSSProperties}
                     />
                 ))}
-                <SegmentLabel labelColor={theme.game.colors.onPieceText} aria-hidden="true">
-                    <SegmentLabelPill>{order.length}/{total}</SegmentLabelPill>
-                </SegmentLabel>
             </SegmentTrack>
         </ProgressContainer>
     );
