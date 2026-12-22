@@ -1,4 +1,4 @@
-import { lockCells } from "../../src/client/hooks/useBoardPieces";
+import { lockCells } from "../../src/client/utils/lockCells";
 import { initializePieces } from "../../src/common/initialize";
 import type { Piece } from "../../src/common/types";
 import { getTransformedShape } from "../../src/common/gameLogic";

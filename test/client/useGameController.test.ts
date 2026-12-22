@@ -10,6 +10,9 @@ import { MockUserProvider } from "../../src/client/storybook/MockUserProvider";
 import { ModeProvider, useMode } from "../../src/client/modes/ModeContext";
 import { findFirstSolution } from "../../src/common/solver/firstSolution";
 import { HARD_MODE } from "../../src/common/modes/hard";
+import { MODES } from "../../src/common/modes/index";
+import { getPieceShape } from "../../src/common/pieceData";
+import { getPieceColor } from "../../src/client/utils/pieceColors";
 import type { Piece } from "../../src/common/types";
 import solution0101 from "../common/resources/01-01.json";
 import { getHint, getHintState, HintRequestError, recordCompletion, recordStart } from "../../src/client/service/puzzleService";
@@ -88,6 +91,70 @@ describe("useGameController solve detection", () => {
         });
 
         expect(confetti).toHaveBeenCalled();
+    });
+});
+
+describe("useGameController solve confetti", () => {
+    const confettiMock = confetti as unknown as jest.Mock & { shapeFromPath?: jest.Mock };
+    const originalMatchMedia = window.matchMedia;
+
+    beforeEach(() => {
+        jest.useFakeTimers({ now: new Date(2024, 0, 1, 12) });
+        localStorage.clear();
+        confettiMock.mockClear();
+        confettiMock.shapeFromPath = jest.fn(({ path }: { path: string }) => ({ path }));
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+        window.matchMedia = originalMatchMedia;
+        delete confettiMock.shapeFromPath;
+    });
+
+    const solve = () => {
+        const rendered = renderWithOnePieceLeft();
+        act(() => rendered.result.current.handlePieceDrop(lastPiece.position!, { pieceId: lastPiece.id }));
+        return rendered;
+    };
+
+    const wait = (ms: number) => act(async () => {
+        jest.advanceTimersByTime(ms);
+    });
+
+    const bursts = () => confettiMock.mock.calls.map(([options]) => options);
+
+    it("throws each piece in its own shape and colour, and a share of gold", async () => {
+        solve();
+        await wait(1500);
+
+        const pieceIds = MODES.normal.pieceIds;
+        const pieceBursts = bursts().slice(0, -1);
+        const gold = bursts()[bursts().length - 1];
+        expect(pieceBursts.map(burst => burst.colors)).toEqual(pieceIds.map(id => [getPieceColor(id)]));
+        // One square of the shape for each cell of the piece
+        expect(pieceBursts.map(burst => burst.shapes[0].path.split("M").length - 1))
+            .toEqual(pieceIds.map(id => getPieceShape(id).flat().filter(Boolean).length));
+        expect(gold.shapes).toHaveLength(pieceIds.length);
+        expect(gold.colors).toContain("#ffd700");
+    });
+
+    it("throws the plain confetti, and sooner, with reduced motion", async () => {
+        window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener: jest.fn(), removeEventListener: jest.fn() })) as unknown as typeof window.matchMedia;
+
+        solve();
+        await wait(400);
+
+        expect(bursts().length).toBeGreaterThan(0);
+        expect(bursts().filter(burst => burst.shapes)).toEqual([]);
+    });
+
+    it("throws nothing when the board is reset before the confetti starts", async () => {
+        const { result } = solve();
+
+        act(() => result.current.handleReset());
+        await wait(1500);
+
+        expect(confetti).not.toHaveBeenCalled();
     });
 });
 

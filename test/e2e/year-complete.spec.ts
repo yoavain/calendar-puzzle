@@ -49,7 +49,12 @@ test("the year-complete screen replaces the next-date offer, and 'Play a random 
     // The controller mirrors the current date into document.title. mockDate pins today to 25 Jul.
     await expect(page).toHaveTitle("Calendar Puzzle - 25/07");
 
-    await page.getByRole("button", { name: "Play a random date" }).first().click();
+    // The StrictMode twin appears a moment after the first copy and lies over it. A click keeps the button it found
+    // first, so a click that starts before the twin never lands. The next try looks the button up again. The limit of
+    // a try is well above the time of a normal click: a try that times out after its click leaves no button to find.
+    await expect(async () => {
+        await page.getByRole("button", { name: "Play a random date" }).last().click({ timeout: 5000 });
+    }).toPass();
 
     // The live dialog closes, but its StrictMode twin lingers in the dev
     // server's DOM, so the date change, not the dialog's absence, is what
