@@ -2,7 +2,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import type { EmblaCarouselType } from "embla-carousel";
-import { useTheme } from "@mui/material/styles";
+import { useTheme, type Theme } from "@mui/material/styles";
 import { debugLogger } from "../../utils/debugLogger";
 import IconButton from "@mui/material/IconButton";
 import RotateRightIcon from "@mui/icons-material/RotateRight";
@@ -31,7 +31,7 @@ const MIN_SLIDES_FOR_LOOP = 3;
 const controlButtonSx = {
     // Dark buttons on the felt, the same in both themes
     bgcolor: "rgba(20,14,10,0.6)",
-    color: "game.wood.tileText",
+    color: (theme: Theme) => theme.game.wood.tileText,
     borderRadius: "50%",
     "&:hover": { bgcolor: "rgba(20,14,10,0.8)" }
 } as const;
