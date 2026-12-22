@@ -10,7 +10,7 @@
     "dependencies": {
         "@fastify/csrf-protection": "8.0.2",
         "@fastify/helmet": "13.2.1",
-        "@fastify/passport": "4.0.4",
+        "@fastify/passport": "4.0.5",
         "@fastify/rate-limit": "11.3.0",
         "@fastify/secure-session": "8.4.2",
         "@octokit/rest": "22.0.1",
