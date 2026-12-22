@@ -187,11 +187,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                     }
                 }}
             >
-                <DialogTitle sx={{ pb: 1 }}>
+                <DialogTitle>
                     Select date
                 </DialogTitle>
                 
-                <DialogContent sx={{ pt: 1 }}>
+                <DialogContent>
                     {/* Month Selector */}
                     <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
                         Month
@@ -227,7 +227,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                                                 top: 0,
                                                 right: 0,
                                                 fontSize: theme.game.fontSize.xs,
-                                                color: index === selectedMonth ? "white" : theme.game.starColor,
+                                                color: index === selectedMonth ? "inherit" : theme.game.starColor,
                                                 filter: index === selectedMonth ? "none" : "drop-shadow(0px 0px 2px rgba(0,0,0,0.5))"
                                             }} />
                                         )}

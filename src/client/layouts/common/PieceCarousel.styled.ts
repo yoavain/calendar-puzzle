@@ -2,6 +2,7 @@ import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import { THUMBNAIL_SIZE } from "../../components/PieceThumbnail.styled";
 import { flipFade } from "../../modes/flip.styled";
+import { trayEdge } from "../../theme/table";
 
 /**
  * Space around the thumbnail strip, in px. It equals `theme.spacing(1)` at the default 8px spacing.
@@ -45,18 +46,18 @@ export const CarouselContainer = styled(Box)<{ axis?: CarouselAxis }>(({ theme, 
         ? {
             width: CAROUSEL_WIDTH,
             height: "100%",
-            borderLeft: `1px solid ${theme.palette.divider}`,
+            borderLeft: `1px solid ${theme.game.wood.plateEdge}`,
             paddingLeft: theme.spacing(1),
             flexDirection: "row"
         }
         : {
             width: "100%",
             height: CAROUSEL_HEIGHT,
-            borderTop: `1px solid ${theme.palette.divider}`,
+            borderTop: `1px solid ${theme.game.wood.plateEdge}`,
             paddingTop: theme.spacing(1),
             flexDirection: "column"
         }),
-    backgroundColor: theme.palette.background.paper,
+    ...trayEdge(theme.game.table, axis === "y" ? "left" : "top"),
     position: "relative",
     flexShrink: 0,
     display: "flex",

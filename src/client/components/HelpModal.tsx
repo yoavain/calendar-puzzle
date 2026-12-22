@@ -124,7 +124,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
             onClose={onClose}
             aria-describedby="help-goal"
         >
-            <DialogTitle sx={{ typography: "h5", fontWeight: "bold", pb: 1 }}>How to play</DialogTitle>
+            <DialogTitle sx={{ typography: "h5", fontWeight: "bold" }}>How to play</DialogTitle>
             <DialogContent sx={{ pb: 3 }}>
                 <Stack spacing={3} sx={{ mt: 1 }}>
                     <Typography id="help-goal" variant="h6" component="p" sx={{ lineHeight: 1.4 }}>

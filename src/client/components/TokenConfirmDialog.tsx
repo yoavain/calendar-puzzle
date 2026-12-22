@@ -36,7 +36,7 @@ export const TokenConfirmDialog: React.FC<TokenConfirmDialogProps> = ({ open, to
 
     return (
         <BaseDialog size="compact" open={open} onClose={onCancel} aria-describedby="token-confirm-description">
-            <DialogTitle sx={{ fontWeight: "bold" }}>{copy.title}</DialogTitle>
+            <DialogTitle>{copy.title}</DialogTitle>
             <DialogContent>
                 <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
                     <TokenCoin size={44} />

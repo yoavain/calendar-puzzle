@@ -54,7 +54,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResu
 
     return (
         <BaseDialog open={open} onClose={onClose}>
-            <DialogTitle sx={{ m: 0, p: 2, textAlign: "center", fontWeight: "bold" }}>
+            <DialogTitle>
                 {solveResult ? SOLVE_COPY.solvedTitle(solveResult.solvedDate) : clientMode.statsTitle}
             </DialogTitle>
             <DialogContent>

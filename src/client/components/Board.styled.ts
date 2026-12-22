@@ -24,8 +24,8 @@ export const invalidDropShake = keyframes`
 
 // A placed piece drops the last few pixels onto the board and flashes. Every
 // cell of the piece runs it with the same timing, so the piece moves as one.
-// It reaches the cell's resting opacity (--cell-opacity, below 1 for hinted
-// pieces) as it touches down.
+// It reaches the cell's resting opacity (--cell-opacity, below 1 in the
+// solution view) as it touches down.
 export const pieceLandAnim = keyframes`
     0% {
         opacity: 0;
@@ -270,9 +270,9 @@ export const BoardCell = styled("div", {
 
     // Drag over feedback - enhanced visual cue for valid drop zones
     ...(isDragOver && {
-        backgroundColor: alpha(theme.palette.primary.main, 0.15),
-        boxShadow: `inset 0 0 12px ${alpha(theme.palette.primary.main, 0.25)}, 0 0 8px ${alpha(theme.palette.primary.main, 0.19)}`,
-        outline: `2px solid ${theme.palette.primary.main}`,
+        backgroundColor: alpha(theme.game.wood.accent, 0.15),
+        boxShadow: `inset 0 0 12px ${alpha(theme.game.wood.accent, 0.25)}, 0 0 8px ${alpha(theme.game.wood.accent, 0.19)}`,
+        outline: `2px solid ${theme.game.wood.accent}`,
         outlineOffset: -2,
         transform: "scale(1.02)",
         zIndex: 5,
@@ -282,14 +282,14 @@ export const BoardCell = styled("div", {
     // Playable cell hover / keyboard focus (only when not a piece cell)
     ...(!isPieceCell && isPlayable && !isSolved && {
         "&:hover": {
-            backgroundColor: alpha(theme.palette.primary.main, 0.12),
-            boxShadow: `0 0 0 2px ${theme.palette.primary.main}`,
+            backgroundColor: alpha(theme.game.wood.accent, 0.12),
+            boxShadow: `0 0 0 2px ${theme.game.wood.accent}`,
             zIndex: 2,
             position: "relative" as const
         },
         "&:focus-visible": {
-            backgroundColor: alpha(theme.palette.primary.main, 0.12),
-            outline: `2px solid ${theme.palette.primary.main}`,
+            backgroundColor: alpha(theme.game.wood.accent, 0.12),
+            outline: `2px solid ${theme.game.wood.accent}`,
             outlineOffset: -2,
             zIndex: 2,
             position: "relative" as const
@@ -309,16 +309,18 @@ export const BoardCell = styled("div", {
         padding: 0,
         boxSizing: "border-box",
         display: "block",
-        // Apply opacity for hinted pieces (30% faded) or solution revealed (15% faded)
+        // A hint piece has its full colour and shows a lock (`LockMark`). Only the solution view is faded.
         opacity: "var(--cell-opacity)",
-        "--cell-opacity": isLocked ? theme.game.hintedOpacity : (solutionRevealed ? theme.game.solutionRevealedOpacity : 1),
+        "--cell-opacity": solutionRevealed ? (isLocked ? theme.game.hintedOpacity : theme.game.solutionRevealedOpacity) : 1,
+        // Holds the lock
+        ...(isLocked && { position: "relative" as const }),
 
         ...(!isSolved && {
             "&:hover": {
                 filter: isLocked ? "none" : "brightness(1.08)"
             },
             "&:focus-visible": {
-                outline: `2px solid ${theme.palette.primary.main}`,
+                outline: `2px solid ${theme.game.wood.accent}`,
                 outlineOffset: -2,
                 zIndex: 2,
                 position: "relative" as const
@@ -338,7 +340,7 @@ export const BoardCell = styled("div", {
 
     // Keyboard cursor outline (keyboard-drag anchor)
     ...(isKeyboardCursor && !isHidden && {
-        outline: `2px solid ${theme.palette.primary.main}`,
+        outline: `2px solid ${theme.game.wood.accent}`,
         outlineOffset: -2,
         zIndex: 4,
         position: "relative" as const

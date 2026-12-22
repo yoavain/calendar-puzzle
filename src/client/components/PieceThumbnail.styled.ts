@@ -39,8 +39,9 @@ export const ThumbnailButton = styled("button", {
     justifyContent: "center",
     backgroundColor: isActive ? alpha(theme.palette.primary.main, 0.14) : "transparent",
     boxShadow: isActive ? `inset 0 0 0 2px ${theme.palette.primary.main}` : "none",
-    opacity: isPlaced ? 0.28 : 1,
-    filter: isPlaced ? "grayscale(1)" : "none",
+    // On the dark tray floor a dimmed brown piece needs more light to stay visible
+    opacity: isPlaced ? (theme.palette.mode === "dark" ? 0.42 : 0.28) : 1,
+    filter: isPlaced ? `grayscale(1)${theme.palette.mode === "dark" ? " brightness(1.4)" : ""}` : "none",
     cursor: isPlaced ? "default" : "pointer",
     transition: "background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease",
     WebkitTapHighlightColor: "transparent",

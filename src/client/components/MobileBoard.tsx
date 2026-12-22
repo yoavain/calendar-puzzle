@@ -5,8 +5,11 @@ import type { Board as BoardType, Piece as PieceType, Position } from "../../com
 import { getTransformedShape } from "../../common/gameLogic";
 import { useBoardAnimations } from "../hooks/useBoardAnimations";
 import { cellWoodProps, usePieceGrid, useRevealDelay } from "../hooks/useBoardPieces";
+import { lockCells } from "../utils/lockCells";
+import { LockMark } from "./LockMark";
 import { BoardContainer, BoardRow, BoardCell, StyledCellText, winSweepDelay } from "./Board.styled";
 import { BoardRecess } from "./BoardRecess";
+import { BoardFinale } from "./BoardFinale";
 import { useDragState } from "../layouts/common/DndProvider";
 import { DraggableBoardCell } from "./DraggableBoardCell";
 
@@ -36,8 +39,9 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
 }) => {
     const boardRef = useRef<HTMLDivElement>(null);
     const { draggedPiece, hoverPosition, registerBoardElement } = useDragState();
-    const { landingPieceId, celebrating } = useBoardAnimations(pieces, isSolved);
+    const { landingPieceId, celebrating, finale } = useBoardAnimations(pieces, isSolved);
     const pieceGrid = usePieceGrid(board, pieces);
+    const locks = lockCells(pieces, solutionRevealed);
     // The cells of this board fade in together. A board that arrives by the flip between modes shows them at once.
     const revealDelay = useRevealDelay(0);
 
@@ -131,6 +135,7 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
                 {!isPieceCell && cell.content && (
                     <StyledCellText>{cell.content}</StyledCellText>
                 )}
+                {locks.has(`${x},${y}`) && <LockMark />}
             </BoardCell>
         );
 
@@ -158,6 +163,7 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     return (
         <BoardContainer rows={board.length} ref={setRefs} data-droppable-board="true" data-testid="board" data-token-source="true">
             <BoardRecess board={board} />
+            {finale && !solutionRevealed && <BoardFinale board={board} />}
             {board.map((row, y) => (
                 <BoardRow key={y}>
                     {row.map((cell, x) => renderCell(cell, x, y))}

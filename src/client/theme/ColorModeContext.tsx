@@ -107,7 +107,20 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
                 <GlobalStyles styles={themeTransitionStyles} />
                 {/* public/index.html paints the system colour on <html> before this script runs. Follow the theme from here on,
                     or a saved theme that differs from the system theme leaves a wrong-colour strip outside <body>. */}
-                <GlobalStyles styles={(muiTheme) => ({ html: { backgroundColor: muiTheme.palette.background.default } })} />
+                <GlobalStyles styles={(muiTheme) => ({
+                    html: { backgroundColor: muiTheme.game.table.base },
+                    // The table lies behind the page, so the body lets it through. A fixed layer and not
+                    // `background-attachment: fixed`, which phones draw badly.
+                    body: { backgroundColor: "transparent" },
+                    "body::before": {
+                        content: "\"\"",
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: -1,
+                        pointerEvents: "none",
+                        ...muiTheme.game.table.surface
+                    }
+                })} />
                 {children}
             </MuiThemeProvider>
         </ColorModeContext.Provider>

@@ -20,7 +20,7 @@ const copy = EMBED_COPY.dialog;
 /** Takes the place of sign-in when the game is in a frame. The link opens the game in its own tab. */
 export const FullSiteDialog: React.FC<FullSiteDialogProps> = ({ open, onClose }) => (
     <BaseDialog size="compact" open={open} onClose={onClose} aria-describedby="full-site-description" slotProps={{ paper: { sx: paperSx } }}>
-        <DialogTitle sx={{ fontWeight: "bold" }}>{copy.title}</DialogTitle>
+        <DialogTitle>{copy.title}</DialogTitle>
         <DialogContent>
             <Body>
                 <Intro id="full-site-description">

@@ -39,6 +39,8 @@ export const ToolbarColumn = styled(Box)(({ theme }) => ({
     flexDirection: "column",
     minHeight: 0,
     borderRight: `1px solid ${theme.palette.divider}`,
+    // The toolbar is shorter than the screen. Without this the table shows under it.
+    backgroundColor: theme.palette.background.paper,
     overflowX: "hidden",
     overflowY: "auto"
 }));

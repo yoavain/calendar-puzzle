@@ -1,6 +1,7 @@
 import type { ThemeOptions } from "@mui/material/styles";
-import { createTheme } from "@mui/material/styles";
-import { woodTokens, type GameWoodTokens } from "./wood";
+import { createTheme, keyframes } from "@mui/material/styles";
+import { darkTableTokens, lightTableTokens, type GameTableTokens } from "./table";
+import { woodSurface, woodTokens, type GameWoodTokens } from "./wood";
 
 // Extend MUI theme interface with custom game tokens
 // Note: Piece colors are now in src/common/pieceData.ts
@@ -36,8 +37,6 @@ interface ToolbarColorTokens {
 interface GameColorTokens {
     progress: {
         track: string;
-        // Track of the placement bar only. The stats bar keeps `track`: its label is dark text on that track.
-        placementTrack: string;
         // Backdrop of the count in the placement bar, so white text stays readable over any piece colour.
         labelBackground: string;
     };
@@ -89,6 +88,7 @@ declare module "@mui/material/styles" {
             radius: GameRadiusTokens;
             colors: GameColorTokens;
             wood: GameWoodTokens;
+            table: GameTableTokens;
         };
     }
     interface ThemeOptions {
@@ -116,6 +116,7 @@ declare module "@mui/material/styles" {
             radius?: GameRadiusTokens;
             colors?: GameColorTokens;
             wood?: GameWoodTokens;
+            table?: GameTableTokens;
         };
     }
 }
@@ -154,14 +155,13 @@ const sharedGameColorTokens = {
         bronze: "#CD7F32"
     },
     onPieceText: "#ffffff",
-    snackbarAction: "#58a6ff"
+    snackbarAction: "#dcb47c"
 };
 
 const lightGameColorTokens: GameColorTokens = {
     ...sharedGameColorTokens,
     progress: {
         track: "#e0e0e0",
-        placementTrack: "#757575",
         labelBackground: "rgba(0, 0, 0, 0.65)"
     },
     switch: {
@@ -171,8 +171,8 @@ const lightGameColorTokens: GameColorTokens = {
     toolbar: {
         info: { main: "#5b6570", hover: "#4a535c", text: "#ffffff" },
         reset: { main: "#b84a00", hover: "#963c00", text: "#ffffff" },
-        actionHover: "#033d8b",
-        disabledText: "#999999"
+        actionHover: "#3f2616",
+        disabledText: "#6f5f45"
     }
 };
 
@@ -180,18 +180,17 @@ const darkGameColorTokens: GameColorTokens = {
     ...sharedGameColorTokens,
     progress: {
         track: "#333333",
-        placementTrack: "#333333",
         labelBackground: "rgba(0, 0, 0, 0.65)"
     },
     switch: {
-        track: "#8796A5",
-        thumb: "#003892"
+        track: "#9c8b78",
+        thumb: "#5a3825"
     },
     toolbar: {
         info: { main: "#adb5bd", hover: "#ced4da", text: "#111111" },
         reset: { main: "#ffa726", hover: "#ffb74d", text: "#111111" },
-        actionHover: "#79b8ff",
-        disabledText: "#7a7a7a"
+        actionHover: "#ebc995",
+        disabledText: "#93aca0"
     }
 };
 
@@ -219,7 +218,8 @@ const lightGameTokens = {
     fontSize: gameFontSizeTokens,
     radius: gameRadiusTokens,
     colors: lightGameColorTokens,
-    wood: woodTokens
+    wood: woodTokens,
+    table: lightTableTokens
 };
 
 // Dark theme game tokens
@@ -246,7 +246,8 @@ const darkGameTokens = {
     fontSize: gameFontSizeTokens,
     radius: gameRadiusTokens,
     colors: darkGameColorTokens,
-    wood: woodTokens
+    wood: woodTokens,
+    table: darkTableTokens
 };
 
 // Light theme palette (matching existing CSS variables)
@@ -254,8 +255,8 @@ const lightPalette: ThemeOptions = {
     palette: {
         mode: "light",
         primary: {
-            main: "#0550ae",
-            dark: "#033d8b",
+            main: "#5a3825", // Walnut, the colour of the board
+            dark: "#3f2616",
             contrastText: "#ffffff"
         },
         secondary: {
@@ -284,9 +285,9 @@ const darkPalette: ThemeOptions = {
     palette: {
         mode: "dark",
         primary: {
-            main: "#58a6ff", // Lighter blue for dark mode accessibility (4.5:1 contrast ratio)
-            dark: "#1158c7",
-            contrastText: "#000000"
+            main: "#dcb47c", // Brass, readable on the dark surfaces
+            dark: "#b08d58",
+            contrastText: "#1c1209"
         },
         secondary: {
             main: "#adb5bd"
@@ -308,6 +309,11 @@ const darkPalette: ThemeOptions = {
     },
     game: darkGameTokens
 };
+
+// A dialog rises onto the table from below.
+const dialogRise = keyframes`
+    from { opacity: 0; transform: translateY(90px) scale(0.92) rotate(-1.2deg); }
+`;
 
 // Shared theme options
 const sharedOptions: ThemeOptions = {
@@ -389,15 +395,27 @@ const sharedOptions: ThemeOptions = {
                 disableFocusRipple: true
             }
         },
-        // Dialogs belong to the flat interface layer. MUI's elevation overlay would
-        // also lift the dark paper from #2d2d2d to #505050, which drops the blue
-        // text on it below 4.5:1.
+        // A dialog is a card on the table: a walnut frame, a title band and a paper body, over a blurred table.
+        // `backgroundImage: none` also stops MUI's elevation overlay, which would lighten the dark paper.
         MuiDialog: {
             styleOverrides: {
+                // Only the backdrop of a dialog. The phone drawer keeps the plain one.
+                root: {
+                    "& .MuiBackdrop-root:not(.MuiBackdrop-invisible)": {
+                        background: "radial-gradient(circle at 50% 40%, rgba(40,22,8,0.35), rgba(10,6,3,0.75))",
+                        backdropFilter: "blur(7px) saturate(1.2)"
+                    }
+                },
                 paper: ({ theme }) => ({
+                    backgroundColor: theme.game.table.dialogPaper,
                     backgroundImage: "none",
-                    boxShadow: "none",
-                    borderRadius: gameRadiusTokens.md,
+                    border: `4px solid ${theme.game.wood.plateEdge}`,
+                    boxShadow: `0 40px 80px rgba(0,0,0,0.55), 0 6px 16px rgba(0,0,0,0.35), inset 0 0 0 1px ${theme.game.table.dialogLine}`,
+                    borderRadius: theme.game.radius.lg,
+                    animation: `${dialogRise} 480ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards`,
+                    "@media (prefers-reduced-motion: reduce)": {
+                        animation: "none"
+                    },
                     // MUI's full-width calculation assumes a 32px margin, so a
                     // smaller margin needs its own width.
                     [theme.breakpoints.down("sm")]: {
@@ -424,9 +442,25 @@ const sharedOptions: ThemeOptions = {
         MuiDialogTitle: {
             styleOverrides: {
                 root: ({ theme }) => ({
+                    ...woodSurface(theme.game.wood.plate),
+                    color: theme.game.wood.tileText,
+                    padding: theme.spacing(2.25, 3),
+                    textAlign: "center",
+                    fontWeight: 700,
+                    letterSpacing: "0.03em",
+                    textShadow: "0 -1px 0 rgba(0,0,0,0.7), 0 1px 0 rgba(255,226,190,0.25)",
+                    boxShadow: "inset 0 1px 0 rgba(255,226,190,0.3), 0 3px 8px rgba(0,0,0,0.4)",
+                    // Keeps the shadow of the band over the content that scrolls under it.
+                    position: "relative",
+                    zIndex: 1,
                     [theme.breakpoints.down("sm")]: {
                         paddingLeft: theme.spacing(2),
                         paddingRight: theme.spacing(2)
+                    },
+                    // A phone on its side has little height: a slimmer band leaves it to the content
+                    "@media (max-height: 500px)": {
+                        paddingTop: theme.spacing(1),
+                        paddingBottom: theme.spacing(1)
                     }
                 })
             }
@@ -434,6 +468,13 @@ const sharedOptions: ThemeOptions = {
         MuiDialogContent: {
             styleOverrides: {
                 root: ({ theme }) => ({
+                    // MUI takes the top padding away under a title. The text would touch the band.
+                    ".MuiDialogTitle-root + &": {
+                        paddingTop: theme.spacing(2.5),
+                        "@media (max-height: 500px)": {
+                            paddingTop: theme.spacing(1.5)
+                        }
+                    },
                     [theme.breakpoints.down("sm")]: {
                         paddingLeft: theme.spacing(2),
                         paddingRight: theme.spacing(2)
@@ -446,6 +487,16 @@ const sharedOptions: ThemeOptions = {
             styleOverrides: {
                 root: ({ theme }) => ({
                     padding: theme.spacing(1, 3, 3),
+                    // A button that is the only action is the walnut button. Cancel beside another action stays outlined.
+                    "& > .MuiButton-outlined:only-child": {
+                        backgroundColor: theme.game.wood.plate,
+                        borderColor: theme.game.wood.plateEdge,
+                        color: theme.game.wood.tileText,
+                        boxShadow: "inset 0 1px 0 rgba(255,226,190,0.3), 0 2px 4px rgba(0,0,0,0.35)",
+                        "&:hover": {
+                            backgroundColor: theme.game.wood.plateEdge
+                        }
+                    },
                     [theme.breakpoints.down("sm")]: {
                         padding: theme.spacing(1, 2, 2)
                     }
