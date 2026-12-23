@@ -13,7 +13,8 @@ Directory-scoped guidance loads on demand when you work under those paths:
 - `src/server/CLAUDE.md` — Fastify route generics.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture overview and
-[docs/DESIGN.md](docs/DESIGN.md) for schema information.
+[docs/DESIGN.md](docs/DESIGN.md) for schema information. The root [DESIGN.md](DESIGN.md) is a different file: it
+holds the visual design system.
 
 ## Environments
 
