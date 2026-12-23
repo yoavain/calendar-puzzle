@@ -1,8 +1,10 @@
 import type React from "react";
+import Box from "@mui/material/Box";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import type { SxProps, Theme } from "@mui/material/styles";
 import type { Puzzle } from "../../common/puzzle";
+import { DifficultyMarker } from "../components/DifficultyMarker";
 import { MODE_LIST } from "./clientModes";
 import { useMode } from "./ModeContext";
 import { puzzleForSwitch } from "./switchPuzzle";
@@ -45,7 +47,13 @@ export const ModeSwitch: React.FC<{ currentDate: Puzzle; sx?: SxProps<Theme> }> 
     );
 };
 
-/** The switch in its own row, centered. For the phone layouts. */
+/** The switch in its own row, centered, with the difficulty of the puzzle at the right end. For the phone layouts. */
 export const ModeSwitchRow: React.FC<{ currentDate: Puzzle }> = ({ currentDate }) => (
-    <ModeSwitch currentDate={currentDate} sx={{ alignSelf: "center", height: MODE_SWITCH_ROW_HEIGHT - 6, my: "3px", flexShrink: 0 }} />
+    // The outer columns are equal, so the switch stays in the middle
+    <Box sx={{ alignSelf: "stretch", flexShrink: 0, height: MODE_SWITCH_ROW_HEIGHT, display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", px: 1.5 }}>
+        <ModeSwitch currentDate={currentDate} sx={{ gridColumn: 2, height: MODE_SWITCH_ROW_HEIGHT - 6 }} />
+        <Box sx={{ justifySelf: "end", display: "flex" }}>
+            <DifficultyMarker puzzle={currentDate} />
+        </Box>
+    </Box>
 );

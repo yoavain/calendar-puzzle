@@ -16,6 +16,7 @@ import type { PieceId } from "../../common/pieceData";
 import { getPieceShape } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
 import { woodNeighbours, woodPieceCell } from "../theme/wood";
+import { DIFFICULTY_COPY } from "../copy/difficultyCopy";
 import { HARD_HELP_COPY } from "../copy/hardIntroCopy";
 import { CLIENT_MODES } from "../modes/clientModes";
 import { useMode } from "../modes/ModeContext";
@@ -139,6 +140,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         <li>Drag and drop pieces onto the board.</li>
                         <li>Rotate and flip pieces using the controls.</li>
                         <li>Every day has at least one solution!</li>
+                        <li>{DIFFICULTY_COPY.help}</li>
                         <li>{HINT_TOKEN_COPY.help}</li>
                     </Typography>
                     <Box data-testid="help-hard-mode">

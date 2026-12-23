@@ -35,16 +35,20 @@ A state of the board in which the pieces cover every usable cell except the date
 _Avoid_: Completed, finished
 
 **Solution**:
-The one stored arrangement of all pieces that solves a puzzle date.
+An arrangement of all pieces that solves a puzzle. A puzzle has many. The game stores one of them, the **stored solution**, and takes hints and the revealed solution from it.
+
+**Difficulty level**:
+A number from 1 to 5 that compares a puzzle with the other puzzles of its mode by the number of solutions. Fewer solutions give a higher level. It is an estimate, and it changes no reward.
+_Avoid_: Easy, Hard (the name of a mode)
 
 **Revealed solution**:
-The solution shown to the player on request. It ends the attempt, and it is never recorded as a solve, so it earns no hint token and counts for no streak.
+The stored solution shown to the player on request. It ends the attempt, and it is never recorded as a solve, so it earns no hint token and counts for no streak.
 _Avoid_: Solved by solution button
 
 ### Hints
 
 **Hint**:
-One piece placed and locked on the board by the game, taken from the solution. Hints for a puzzle date come in a fixed order and are numbered from 1 to 7. The first hint on a puzzle date is free.
+One piece placed and locked on the board by the game, taken from the stored solution. Hints for a puzzle date come in a fixed order and are numbered from 1 to 7. The first hint on a puzzle date is free.
 _Avoid_: Clue, tip
 
 **Hint piece**:

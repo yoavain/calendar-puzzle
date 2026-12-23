@@ -34,6 +34,8 @@ interface BoardProps {
      * cells and Enter/Space places the piece at the cursor.
      */
     selectedPieceId?: number | null;
+    /** Shows the brass inlay that marks a puzzle of the highest difficulty level. */
+    hasBrassInlay?: boolean;
 }
 
 // A `= []` default builds a new array on every render, which defeats the
@@ -47,7 +49,7 @@ export const Board = React.memo<BoardProps>(({
     board, pieces, onCellClick, onPieceDrop,
     invalidDropCells = NO_INVALID_DROP_CELLS, solutionRevealed = false, isSolved = false,
     draggedPieceId, onDragStart, onDragEnd,
-    selectedPieceId = null
+    selectedPieceId = null, hasBrassInlay = false
 }) => {
     const theme = useTheme();
     const revealDelay = useRevealDelay(REVEAL_STAGGER_MS);
@@ -403,6 +405,7 @@ export const Board = React.memo<BoardProps>(({
     return (
         <BoardContainer
             rows={board.length}
+            hasBrassInlay={hasBrassInlay}
             data-token-source="true"
             onDragLeave={handleDragLeave}
             onDrop={handleBoardAreaDrop}

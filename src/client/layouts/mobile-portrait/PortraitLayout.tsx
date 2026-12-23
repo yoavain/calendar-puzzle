@@ -1,6 +1,7 @@
 import type React from "react";
 import { useCallback } from "react";
 
+import { difficultyOf, MAX_DIFFICULTY } from "../../../common/difficulty/index";
 import { MobileBoard } from "../../components/MobileBoard";
 import { LazyStatsModal, LazyIssueModal, LazyHelpModal, LazyTokenConfirmDialog } from "../../components/lazyDialogs";
 import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
@@ -84,6 +85,7 @@ export const PortraitLayout: React.FC = () => {
                                 invalidDropCells={game.invalidDropCells}
                                 solutionRevealed={game.gameState.solutionRevealed}
                                 isSolved={game.gameState.isSolved}
+                                hasBrassInlay={difficultyOf(game.gameState.currentDate) === MAX_DIFFICULTY}
                                 scale={boardScale}
                             />
                         </BoardScaleWrapper>

@@ -14,6 +14,7 @@ import HelpOutlineIcon from "@mui/icons-material/HelpOutlined";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import ShareIcon from "@mui/icons-material/Share";
 
+import { difficultyOf, MAX_DIFFICULTY } from "../../../common/difficulty/index";
 import { Board as BoardComponent } from "../../components/Board";
 import { Piece } from "../../components/Piece";
 import { PieceControls } from "../../components/PieceControls";
@@ -30,6 +31,7 @@ import { UserMenu } from "../../components/UserMenu";
 import { DatePicker } from "../../components/DatePicker";
 import { LazyStatsModal, LazyIssueModal, LazyHelpModal, LazyTokenConfirmDialog } from "../../components/lazyDialogs";
 import { PlacementProgressBar } from "../../components/PlacementProgressBar";
+import { DifficultyMarker } from "../../components/DifficultyMarker";
 import { GoalHint } from "../../components/GoalHint";
 import { ModeSwitch } from "../../modes/ModeSwitch";
 import { SolvedTodayNotice } from "../../components/SolvedTodayNotice";
@@ -123,7 +125,7 @@ export const DesktopLayout: React.FC = () => {
             sx={{ overflowY: isBelowMinHeight ? "auto" : "hidden" }}
         >
             <Box sx={{ width: "100%", height: isBelowMinHeight ? "auto" : "100vh", display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <ToolbarContainer ref={toolbarRef} maxWidth="lg">
+                <ToolbarContainer ref={toolbarRef} maxWidth={false}>
                     {/* Top Bar */}
                     <Stack
                         direction="row"
@@ -134,6 +136,7 @@ export const DesktopLayout: React.FC = () => {
                             {!game.userLoading && (game.user ? <UserMenu onShowTokenIntro={game.modals.tokenIntro.open} /> : <LoginButton />)}
                             <SavingPausedButton />
                             <ModeSwitch currentDate={game.gameState.currentDate} />
+                            <DifficultyMarker puzzle={game.gameState.currentDate} />
                         </Stack>
                         <ToolbarGroups>
                             {game.solverError && (
@@ -334,6 +337,7 @@ export const DesktopLayout: React.FC = () => {
                                 onDragStart={game.setDraggedPieceId}
                                 onDragEnd={game.handleDragEnd}
                                 selectedPieceId={game.gameState.selectedPieceId}
+                                hasBrassInlay={difficultyOf(game.gameState.currentDate) === MAX_DIFFICULTY}
                             />
                             <PiecesContainer
                                 columns={poolColumns}

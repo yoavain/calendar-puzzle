@@ -7,12 +7,15 @@ import Button from "@mui/material/Button";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import { DifficultyPegs } from "./DifficultyPegs";
 import { ProgressBarWithLabel } from "./ProgressBarWithLabel";
 import { useUser } from "../context/UserContext.js";
+import { difficultyOf } from "../../common/difficulty/index";
 import { MODES } from "../../common/modes/index";
 import type { Puzzle } from "../../common/puzzle";
 import { CLIENT_MODES } from "../modes/clientModes";
 import { useMode } from "../modes/ModeContext";
+import { DIFFICULTY_COPY } from "../copy/difficultyCopy";
 import { SOLVE_COPY } from "../copy/solveCopy";
 import type { SolveResult } from "../layouts/common/useGameModals";
 
@@ -58,6 +61,12 @@ export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResu
                 {solveResult ? SOLVE_COPY.solvedTitle(solveResult.solvedDate) : clientMode.statsTitle}
             </DialogTitle>
             <DialogContent>
+                {solveResult && (
+                    <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1.25, mb: 1.5 }}>
+                        <Typography sx={{ fontWeight: 500 }}>{DIFFICULTY_COPY.label}</Typography>
+                        <DifficultyPegs level={difficultyOf(solveResult.solvedDate)} />
+                    </Box>
+                )}
                 <Grid container spacing={1} sx={{ mb: 2 }}>
                     <Grid size={3}>
                         <StatItem value={playedCount} label="Played" />

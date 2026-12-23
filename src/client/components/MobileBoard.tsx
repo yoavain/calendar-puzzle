@@ -22,6 +22,8 @@ interface MobileBoardProps {
     isSolved: boolean;
     /** Scale factor applied to the board (needed for accurate drop position calculation) */
     scale: number;
+    /** Shows the brass inlay that marks a puzzle of the highest difficulty level. */
+    hasBrassInlay?: boolean;
 }
 
 /**
@@ -35,7 +37,8 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     invalidDropCells,
     solutionRevealed,
     isSolved,
-    scale
+    scale,
+    hasBrassInlay = false
 }) => {
     const boardRef = useRef<HTMLDivElement>(null);
     const { draggedPiece, hoverPosition, registerBoardElement } = useDragState();
@@ -161,7 +164,7 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
     };
 
     return (
-        <BoardContainer rows={board.length} ref={setRefs} data-droppable-board="true" data-testid="board" data-token-source="true">
+        <BoardContainer rows={board.length} hasBrassInlay={hasBrassInlay} ref={setRefs} data-droppable-board="true" data-testid="board" data-token-source="true">
             <BoardRecess board={board} />
             {finale && !solutionRevealed && <BoardFinale board={board} />}
             {board.map((row, y) => (

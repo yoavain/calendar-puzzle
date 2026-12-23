@@ -115,6 +115,7 @@
         "test:e2e:ui": "playwright test --ui",
         "eslint": "eslint src/ test/ scripts/ .storybook/ --quiet",
         "eslint:fix": "npm run eslint -- --fix",
+        "generate:solution-counts": "tsx scripts/generate-solution-counts.ts",
         "deploy:dev": "node --env-file=.env scripts/deploy-proxmox.mjs --env dev",
         "deploy:production": "node --env-file=.env scripts/deploy-proxmox.mjs --env production",
         "admin:add": "node dist/scripts/manage-admin.js add",

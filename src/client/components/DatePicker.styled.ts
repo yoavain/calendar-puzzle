@@ -78,6 +78,25 @@ export const TodayStatusMark = styled("span", {
     backgroundColor: statusFill(theme, status).background
 }));
 
+/** The difficulty of the puzzle of a tile. The dots have the text colour of the tile. */
+export const DifficultyDotRow = styled("span")({
+    position: "absolute",
+    left: 0,
+    right: 0,
+    // Clear of the 5px ring of a selected tile
+    bottom: 7,
+    display: "flex",
+    justifyContent: "center",
+    gap: 2
+});
+
+export const DifficultyDot = styled("span")({
+    width: 4,
+    height: 4,
+    borderRadius: "50%",
+    backgroundColor: "currentColor"
+});
+
 export const Legend = styled("div")(({ theme }) => ({
     display: "flex",
     flexWrap: "wrap",

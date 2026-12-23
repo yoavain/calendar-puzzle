@@ -1,7 +1,10 @@
 import type React from "react";
 import Typography from "@mui/material/Typography";
+import { difficultyOf } from "../../../common/difficulty/index";
 import { WEEKDAYS } from "../../../common/consts";
 import { puzzleOfDate, type HardPuzzle, type Puzzle } from "../../../common/puzzle";
+import { DifficultyDots } from "../../components/DifficultyDots";
+import { DIFFICULTY_COPY } from "../../copy/difficultyCopy";
 import { formatDayName } from "../../copy/solveCopy";
 import { DayFelt, DayTile } from "../../components/DatePicker.styled";
 import type { DayStatus } from "../../components/DatePicker.styled";
@@ -41,6 +44,7 @@ export const WeekdayRow: React.FC<WeekdayRowProps> = ({ month, day, selected, on
                     const status: DayStatus = has(solved, weekday) ? "solved" : has(started, weekday) ? "started" : "none";
                     const isToday = today.month === month && today.day === day && today.weekday === weekday;
                     const isSelected = weekday === selected;
+                    const difficulty = difficultyOf({ mode: "hard", month, day, weekday });
                     return (
                         <DayTile
                             key={name}
@@ -48,10 +52,11 @@ export const WeekdayRow: React.FC<WeekdayRowProps> = ({ month, day, selected, on
                             isToday={isToday}
                             isSelected={isSelected}
                             aria-pressed={isSelected}
-                            aria-label={[name, isToday ? "today" : "", status !== "none" ? status : ""].filter(Boolean).join(", ")}
+                            aria-label={[name, isToday ? "today" : "", status !== "none" ? status : "", DIFFICULTY_COPY.level(difficulty)].filter(Boolean).join(", ")}
                             onClick={() => onSelect(weekday)}
                         >
                             {name}
+                            <DifficultyDots level={difficulty} />
                         </DayTile>
                     );
                 })}

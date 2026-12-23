@@ -55,7 +55,14 @@ export const AppWrapper = styled(Box)({
  * Holds the top toolbar outside the scaled area, so its controls keep their
  * full size at every window size.
  */
+/**
+ * Widest toolbar. The hard mode has the longest date label. Its row must fit here, because a row that wraps in one
+ * mode only moves the board on every switch.
+ */
+const TOOLBAR_MAX_WIDTH = 1240;
+
 export const ToolbarContainer = styled(Container)(({ theme }) => ({
+    maxWidth: TOOLBAR_MAX_WIDTH,
     flexShrink: 0,
     paddingTop: theme.spacing(2),
     paddingBottom: theme.spacing(2)
@@ -70,7 +77,7 @@ export const ToolbarGroups = styled("div")(({ theme }) => ({
     flexWrap: "wrap",
     justifyContent: "flex-end",
     alignItems: "center",
-    columnGap: theme.spacing(3.5),
+    columnGap: theme.spacing(2.5),
     rowGap: theme.spacing(1),
     minWidth: 0,
     // The buttons change width with the mode (the date label, the weekday), so they fade while the board turns.

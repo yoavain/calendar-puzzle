@@ -107,8 +107,8 @@ const boardFlipIn = keyframes`
 
 // Board container
 export const BoardContainer = styled("div", {
-    shouldForwardProp: (prop) => prop !== "rows"
-})<{ rows?: number }>(({ theme, rows = 7 }) => ({
+    shouldForwardProp: (prop) => prop !== "rows" && prop !== "hasBrassInlay"
+})<{ rows?: number; hasBrassInlay?: boolean }>(({ theme, rows = 7, hasBrassInlay = false }) => ({
     position: "relative",
     display: "flex",
     flexDirection: "column",
@@ -125,7 +125,10 @@ export const BoardContainer = styled("div", {
     boxShadow: [
         "0 14px 32px rgba(0,0,0,0.5)",
         "0 2px 5px rgba(0,0,0,0.45)",
-        `inset 0 0 0 1px ${theme.game.wood.plateLight}`,
+        // The inlay is paint only, so the board keeps its size
+        ...(hasBrassInlay
+            ? [`inset 0 0 0 2px ${theme.game.wood.accentEdge}`, `inset 0 0 0 5px ${theme.game.wood.accent}`, `inset 0 0 0 6px ${theme.game.wood.accentEdge}`]
+            : [`inset 0 0 0 1px ${theme.game.wood.plateLight}`]),
         "inset 0 3px 10px rgba(255,226,190,0.14)",
         "inset 0 -5px 12px rgba(0,0,0,0.35)"
     ].join(", "),
