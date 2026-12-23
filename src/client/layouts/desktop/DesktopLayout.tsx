@@ -125,7 +125,7 @@ export const DesktopLayout: React.FC = () => {
             sx={{ overflowY: isBelowMinHeight ? "auto" : "hidden" }}
         >
             <Box sx={{ width: "100%", height: isBelowMinHeight ? "auto" : "100vh", display: "flex", flexDirection: "column", alignItems: "center" }}>
-                <ToolbarContainer ref={toolbarRef} maxWidth="lg">
+                <ToolbarContainer ref={toolbarRef} maxWidth={false}>
                     {/* Top Bar */}
                     <Stack
                         direction="row"
