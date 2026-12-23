@@ -1,5 +1,10 @@
 # Frontend (`src/client/`)
 
+## Visual Design
+
+- Read the root [DESIGN.md](../../DESIGN.md) before you change anything visual. It holds the colours, typography, layout, component rules and the do's and don'ts.
+- When a visual change alters a rule or a value in it, update `DESIGN.md` in the same change.
+
 ## Styling Convention
 
 - **Sibling `Component.styled.ts` for non-trivial styling.** Any component whose styling exceeds roughly 20 lines (combined `styled()` declarations, `keyframes`, and inline `sx` literals) must move that styling into a sibling `Component.styled.ts` file. The `.tsx` keeps JSX + behavior; the `.styled.ts` exports the styled primitives.
