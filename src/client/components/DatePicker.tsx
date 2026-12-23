@@ -14,6 +14,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import StarIcon from "@mui/icons-material/Star";
 import { toPuzzleDate } from "../../common/types";
 import type { PuzzleDate } from "../../common/types";
+import { difficultyOf, type Difficulty } from "../../common/difficulty/index";
 import { DAYS_IN_MONTH, MONTHS, TOTAL_DATES, WEEKDAYS } from "../../common/consts";
 import { MODES } from "../../common/modes/index";
 import { latestWeekdayOf } from "../../common/progress/hard";
@@ -25,10 +26,13 @@ import { useUser } from "../context/UserContext";
 import { useIsEmbedded } from "../context/EmbeddedContext";
 import { EMBED_COPY } from "../copy/embedCopy";
 import { TooltipDisabledWrapper } from "./TooltipDisabledWrapper";
+import { DIFFICULTY_COPY } from "../copy/difficultyCopy";
 import { formatDayName } from "../copy/solveCopy";
+import { DifficultyDots } from "./DifficultyDots";
 import {
     DayFelt,
     DayTile,
+    DifficultyDot,
     EmptyTile,
     Legend,
     LegendItem,
@@ -50,13 +54,16 @@ const formatDate = (puzzle: Puzzle): string => {
     return weekday === null ? `${day}/${month}` : `${WEEKDAYS[weekday]} ${day}/${month}`;
 };
 
-const describeDay = (month: number, day: number, isToday: boolean, status: DayStatus): string => {
+const describeDay = (month: number, day: number, isToday: boolean, status: DayStatus, difficulty: Difficulty | null): string => {
     const parts = [formatDayName({ month, day })];
     if (isToday) {
         parts.push("today");
     }
     if (status !== "none") {
         parts.push(status);
+    }
+    if (difficulty !== null) {
+        parts.push(DIFFICULTY_COPY.level(difficulty));
     }
     return parts.join(", ");
 };
@@ -248,6 +255,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                                 : isDatePlayed(selectedMonth, day) ? "started" : "none";
                             const isToday = selectedMonth === today.month && day === today.day;
                             const isSelected = day === selectedDay;
+                            // With weekdays, a date has seven puzzles, and the weekday row shows their levels
+                            const difficulty = clientMode.hasWeekdays
+                                ? null
+                                : difficultyOf(clientMode.puzzleWith({ month: selectedMonth, day }, 0));
 
                             return (
                                 <DayTile
@@ -256,10 +267,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                                     isToday={isToday}
                                     isSelected={isSelected}
                                     aria-pressed={isSelected}
-                                    aria-label={describeDay(selectedMonth, day, isToday, status)}
+                                    aria-label={describeDay(selectedMonth, day, isToday, status, difficulty)}
                                     onClick={() => handleDayClick(day)}
                                 >
                                     {day}
+                                    {difficulty !== null && <DifficultyDots level={difficulty} />}
                                     {isToday && status !== "none" && <TodayStatusMark status={status} />}
                                 </DayTile>
                             );
@@ -280,6 +292,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                         <LegendItem><SolvedSwatch />Solved</LegendItem>
                         <LegendItem><StartedSwatch />Started</LegendItem>
                         <LegendItem><TodaySwatch />Today</LegendItem>
+                        <LegendItem><DifficultyDot /><DifficultyDot />{DIFFICULTY_COPY.label}</LegendItem>
                     </Legend>
                 </DialogContent>
 

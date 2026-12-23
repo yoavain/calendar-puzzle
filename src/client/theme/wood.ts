@@ -131,6 +131,8 @@ export interface GameWoodTokens {
     dateTileText: string;
     /** Focus, hover and drop marks on the board. Brass in both themes, so it shows on the dark tiles. */
     accent: string;
+    /** The shaded side of a brass part: a peg or the inlay of the board. */
+    accentEdge: string;
 }
 
 export const woodTokens: GameWoodTokens = {
@@ -143,7 +145,8 @@ export const woodTokens: GameWoodTokens = {
     tileText: "#f2e0bd",
     dateTile: "#f6c32c",
     dateTileText: "#2a1d05",
-    accent: "#e8c48a"
+    accent: "#e8c48a",
+    accentEdge: "#7d5a2a"
 };
 
 /** Which sides of a piece cell touch another cell of the same piece. */

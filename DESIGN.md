@@ -38,6 +38,7 @@ colors:
   board-walnut-edge: "#2f1c11"
   board-tile: "#2a2723"
   board-tile-text: "#f2e0bd"
+  brass-edge: "#7d5a2a"
   dialog-paper: "#fbf5e8"
   dialog-paper-night: "#29221d"
   pencil-ink: "#333333"
@@ -238,20 +239,23 @@ Corners encode what an element is. The board has a deliberately large radius (22
 - **Actions:** They end on the same edge as the text, 24px in and 24px up, or 16px on a phone. At most one action is solid. Cancel and a dismiss button beside another action use a neutral outline. A button that is the only action is solid walnut. There is no X.
 - **Phones:** 16px margins, and buttons at least 44px high on a touch screen.
 - **After a solve:** One dialog, titled with the solved date, offers the next unsolved date. If today was solved earlier, a notice does this on load and leaves the board usable.
-- **Date picker:** Flat tiles on the board's lines, using the date button's status colours, with today in yellow and a legend.
+- **Date picker:** Flat tiles on the board's lines, using the date button's status colours, with today in yellow and a legend. One to five dots in the text colour of the tile show the difficulty: on the day grid in Normal, and on the weekday row in Hard.
 
 ### Navigation
 - **Desktop:** A single toolbar row, with the theme switch and sign-in on the left and actions on the right.
 - **Mobile:** A compact toolbar with undo, redo, and reset, and a drawer behind the menu button for the remaining actions.
 
 ### Board
-The signature object: a walnut plate with a grid of dark 50px tiles. Today's month and day are yellow tiles. A placed piece is a block of stained wood.
+The signature object: a walnut plate with a grid of dark 50px tiles. Today's month and day are yellow tiles. A placed piece is a block of stained wood. A puzzle of the highest difficulty level has a brass inlay round the frame. The inlay is paint only, and it marks nothing else.
 
 ### Pieces
 Polyomino blocks of stained wood, each with one fixed colour. Motion gives them weight: a placed piece drops the last 12px over 480ms and flashes on contact, and an invalid drop shakes the cells and tints them red. A piece that a hint placed keeps its colour and shows a brass lock on its middle cell.
 
 ### Progress Bar
 A groove cut in wood above the board. Each placed piece drops a block of its wood into the groove.
+
+### Difficulty Pegs
+A small walnut strip with five holes beside the mode switch. Brass pegs fill the holes from the left, one for each level. A press opens a paper legend with the range of solutions of each level in that mode. The solve dialog shows the same strip.
 
 ### Win Finale
 When the last piece is placed, a brightness wave crosses the board, the room dims round it, a band of golden light passes over it, the date tiles jump and glow, and confetti shaped like the pieces bursts. It plays once, it takes no input, and it is absent with reduced motion.

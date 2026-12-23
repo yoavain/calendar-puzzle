@@ -53,6 +53,7 @@ src/
 ├─ common/                      # Pure game logic (NO DOM, NO React)
 │  ├─ boardOperations.ts       # Pure board state operations
 │  ├─ consts.ts                # Game constants (board layout, months)
+│  ├─ difficulty/              # Difficulty level of a puzzle: the cut-offs, and the generated solution counts
 │  ├─ dlx.d.ts                 # Type declarations for the DLX solver library
 │  ├─ gameLogic.ts             # Core game rules and validation
 │  ├─ hintTokens.ts            # Hint token rules: balance, hint decision, hint availability

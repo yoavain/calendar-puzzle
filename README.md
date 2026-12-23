@@ -90,6 +90,7 @@ calendar-puzzle/
 | `npm run type-check` | TypeScript compile check (no emit) |
 | `npm run eslint` | Lint `src/`, `test/`, and `scripts/` |
 | `npm run eslint:fix` | Auto-fix lint issues |
+| `npm run generate:solution-counts` | Count the solutions of every puzzle again, after a change to a board or a piece |
 
 ### Database
 
