@@ -223,7 +223,7 @@ Corners encode what an element is. The board has a deliberately large radius (22
 ### Buttons
 - **Character:** Precise and easy to read at a glance. A solid fill says a button can be pressed, and its colour says what it does.
 - **Shape:** Tight corners (4px), 32px high in the desktop toolbar, with sentence-case labels.
-- **Toolbar groups:** Information, then date, hint and Solution, then moves, with wider gaps between the groups. Undo and Redo join into one pair. A narrow window wraps whole groups to a second row.
+- **Toolbar groups:** Information, then date, hint and Solution, then moves, with wider gaps between the groups. Undo and Redo join into one pair. A narrow window wraps whole groups to a second row. The date button has the same width in every mode, so a mode switch moves no button.
 - **Disabled:** No fill and no border, with faint text only, so a disabled button can never be mistaken for an enabled one.
 - **States:** Keyboard focus shows a 2px walnut or brass outline with a 2px offset. Focus ripples are off because they pulse for as long as a button holds focus, while press ripples remain.
 

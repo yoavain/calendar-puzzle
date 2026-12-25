@@ -28,6 +28,7 @@ import { formatDayName, formatShortDate } from "../copy/solveCopy";
 import { DifficultyDots } from "./DifficultyDots";
 import { MonthGrid } from "./MonthGrid";
 import {
+    DateLabel,
     DayFelt,
     DayTile,
     DifficultyDot,
@@ -170,7 +171,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
             ]}
             disabled={isLoginRequired}
         >
-            {formatDate(currentDate)}
+            {fullWidth ? formatDate(currentDate) : <DateLabel>{formatDate(currentDate)}</DateLabel>}
         </Button>
     );
 
