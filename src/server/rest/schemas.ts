@@ -1,7 +1,8 @@
 /**
  * Common JSON schemas for REST API input validation
  */
-import { HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
+import { EASY_MAX_HINTS, HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
+import { EASY_MODE } from "../../common/modes/easy.js";
 import { HARD_MODE } from "../../common/modes/hard.js";
 import { PUZZLE_KEY_PATTERNS } from "../../common/puzzle.js";
 
@@ -162,6 +163,60 @@ export const hardStatsCompleteSchema = {
             },
             minItems: HARD_MODE.pieceIds.length,
             maxItems: HARD_MODE.pieceIds.length
+        }
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Easy mode: the same requests with a day only, 6 pieces and 5 hints
+// ---------------------------------------------------------------------------
+
+const dayProperty = statsStartSchema.properties.day;
+
+export const easyPuzzleParamSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["puzzle"],
+    properties: {
+        puzzle: {
+            type: "string",
+            pattern: PUZZLE_KEY_PATTERNS.easy,
+            description: "Puzzle in DD format, the day of the month"
+        }
+    }
+};
+
+export const easyStatsStartSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["day"],
+    properties: { day: dayProperty }
+};
+
+export const easyHintRequestSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["day", "hintNumber"],
+    properties: {
+        day: dayProperty,
+        hintNumber: { type: "integer", minimum: 1, maximum: EASY_MAX_HINTS }
+    }
+};
+
+export const easyStatsCompleteSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["day", "pieces"],
+    properties: {
+        day: dayProperty,
+        pieces: {
+            type: "array",
+            items: {
+                ...pieceSchema,
+                properties: { ...pieceSchema.properties, id: { type: "integer", enum: [...EASY_MODE.pieceIds] } }
+            },
+            minItems: EASY_MODE.pieceIds.length,
+            maxItems: EASY_MODE.pieceIds.length
         }
     }
 };

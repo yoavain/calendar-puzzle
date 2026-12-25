@@ -44,6 +44,9 @@ export async function submitIssue(title: string, description: string, type: Issu
 /** The puzzle in words, for the title and the body of a report. */
 const label = (puzzle: Puzzle): string => {
     const { month, day, weekday } = puzzleFields(puzzle);
+    if (month === undefined) {
+        return `day ${day}`;
+    }
     return `${month + 1}/${day}${weekday === undefined ? "" : ` (weekday ${weekday})`}`;
 };
 

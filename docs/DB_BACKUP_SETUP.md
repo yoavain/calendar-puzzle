@@ -77,7 +77,7 @@ ssh <deploy user>@<LXC host> psql -h 127.0.0.1 -U puzzle puzzle -c "DROP TABLE e
 npm run restore:dev -- --date 2026-05-15
 ```
 
-Dropping a table deletes the progress in it. Before easy mode is released, `easy_puzzle_stats` is empty.
+Dropping a table deletes the progress in it.
 
 ## Restore from a Proxmox snapshot
 

@@ -253,7 +253,7 @@ describe("useGameModals after a solve", () => {
 });
 
 /** Every calendar date (a leap year, as the game has 366) except the given one. */
-function allDatesExcept(excluded: Puzzle) {
+function allDatesExcept(excluded: { month: number; day: number }) {
     const dates: Puzzle[] = [];
     for (let month = 0; month < 12; month++) {
         for (let day = 1; day <= DAYS_IN_MONTH[month]; day++) {

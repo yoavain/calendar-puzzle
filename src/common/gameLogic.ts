@@ -168,7 +168,7 @@ export const solvedPuzzle = (pieces: Piece[], mode: ModeDefinition): Puzzle | nu
  */
 export const puzzleSolvedForDate = (pieces: Piece[]): PuzzleDate | null => {
     const solved = solvedPuzzle(pieces, NORMAL_MODE);
-    return solved ? { month: solved.month, day: solved.day } : null;
+    return solved?.mode === "normal" ? { month: solved.month, day: solved.day } : null;
 };
 
 /**

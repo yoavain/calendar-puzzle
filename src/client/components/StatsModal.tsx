@@ -51,7 +51,9 @@ export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResu
     const totalPuzzles = MODES[mode].totalPuzzles;
     const playedCount = playedDates.length;
 
-    const stats = clientMode.streaks(completedDates, streakDays, new Date());
+    const streaks = clientMode.streaks?.(completedDates, streakDays, new Date()) ?? null;
+    // Four numbers in a row, or two without a streak
+    const statSize = streaks ? 3 : 6;
     const winPercent = playedCount > 0 ? Math.round((completedDates.length / playedCount) * 100) : 0;
     const nextDate = solveResult?.nextDate ?? null;
 
@@ -68,18 +70,22 @@ export const StatsModal: React.FC<StatsModalProps> = ({ open, onClose, solveResu
                     </Box>
                 )}
                 <Grid container spacing={1} sx={{ mb: 2 }}>
-                    <Grid size={3}>
+                    <Grid size={statSize}>
                         <StatItem value={playedCount} label="Played" />
                     </Grid>
-                    <Grid size={3}>
+                    <Grid size={statSize}>
                         <StatItem value={winPercent} label="Solved %" />
                     </Grid>
-                    <Grid size={3}>
-                        <StatItem value={stats.current} label="Current Streak" />
-                    </Grid>
-                    <Grid size={3}>
-                        <StatItem value={stats.max} label="Max Streak" />
-                    </Grid>
+                    {streaks && (
+                        <>
+                            <Grid size={statSize}>
+                                <StatItem value={streaks.current} label="Current Streak" />
+                            </Grid>
+                            <Grid size={statSize}>
+                                <StatItem value={streaks.max} label="Max Streak" />
+                            </Grid>
+                        </>
+                    )}
                 </Grid>
 
                 <Box sx={{ mt: 3, mb: 1 }}>

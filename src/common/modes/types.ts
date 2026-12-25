@@ -1,8 +1,8 @@
 import type { PieceId } from "../pieceData";
 
-export type Mode = "normal" | "hard";
+export type Mode = "easy" | "normal" | "hard";
 
-/** What a cell names. A solved puzzle leaves exactly one cell of each kind open. */
+/** What a cell names. A solved puzzle leaves exactly one cell of each kind on its board open. */
 export type CellKind = "month" | "day" | "weekday";
 
 export interface ModeCell {

@@ -1,5 +1,6 @@
 import { keyframes, styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
+import { FRAME_ROWS } from "./Board.styled";
 
 // Animation cycle:
 // 0-10%: Fade in at start position (bottom)
@@ -66,9 +67,9 @@ export const ShortcutKey = styled("kbd")(({ theme }) => ({
     whiteSpace: "nowrap"
 }));
 
-export const ScaledBoardWrapper = styled(Box, { shouldForwardProp: prop => prop !== "rows" })<{ rows: number }>(({ theme, rows }) => {
-    // The rows of the board plus the one-cell padding on each side, plus the border.
-    const boardSize = theme.game.cellSize * (rows + 2) + 8;
+export const ScaledBoardWrapper = styled(Box)(({ theme }) => {
+    // The frame has the same height in every mode, plus the border.
+    const boardSize = theme.game.cellSize * FRAME_ROWS + 8;
 
     return {
         display: "flex",

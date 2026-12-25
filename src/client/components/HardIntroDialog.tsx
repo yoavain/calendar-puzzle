@@ -8,6 +8,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { MODES } from "../../common/modes";
 import type { ModeCell } from "../../common/modes/types";
 import { HARD_INTRO_COPY } from "../copy/hardIntroCopy";
+import { MODE_LIST } from "../modes/clientModes";
 import { BaseDialog } from "./BaseDialog";
 import {
     BoardCellBox, BoardFigure, BoardGrid, BoardsRow, Caption, CaptionFading, CaptionStack, IntroLayout, SwitchHint
@@ -98,8 +99,7 @@ export const HardIntroDialog: React.FC<HardIntroDialogProps> = ({ open, onTry, o
                         {HARD_INTRO_COPY.switchLine}
                         {" "}
                         <SwitchHint aria-hidden="true">
-                            <span>Normal</span>
-                            <span data-chosen="true">Hard</span>
+                            {MODE_LIST.map(({ id, label: name }) => <span key={id} data-chosen={id === "hard"}>{name}</span>)}
                         </SwitchHint>
                     </Typography>
                 </IntroLayout>

@@ -6,6 +6,7 @@ const formatCount = (count: number): string => count.toLocaleString("en-US");
 
 /** What the footer compares a puzzle with. */
 const COMPARED_WITH: Readonly<Record<Mode, string>> = {
+    easy: "Easy days",
     normal: "Normal dates",
     hard: "Hard puzzles"
 };

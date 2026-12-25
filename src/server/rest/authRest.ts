@@ -4,6 +4,7 @@ import type { SessionUser } from "../auth/passport.js";
 import { db } from "../db/connection.js";
 import { users } from "../db/schema.js";
 import { getUserDates } from "../db/stores/normalStore.js";
+import { getUserPuzzles as getEasyPuzzles } from "../db/stores/easyStore.js";
 import { getStreakDays, getUserPuzzles } from "../db/stores/hardStore.js";
 import { readTokenBalance } from "../db/tokenBalance.js";
 import { eq } from "drizzle-orm";
@@ -76,6 +77,12 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
                 streakDays: await getStreakDays(user.id)
             };
 
+            const easyRows = await getEasyPuzzles(user.id);
+            const easy = {
+                completed: easyRows.filter(s => s.firstCompletedAt !== null).map(({ day }) => ({ day })),
+                played: easyRows.map(({ day }) => ({ day }))
+            };
+
             return {
                 user,
                 accountDataAvailable: true,
@@ -83,7 +90,8 @@ export const registerAuthRoutes = (app: FastifyInstance): void => {
                 playedDates,
                 tokenBalance,
                 settings: userRow?.settings ?? {},
-                hard
+                hard,
+                easy
             };
         }
         catch (error) {

@@ -2,7 +2,7 @@ import { DAYS_IN_MONTH, WEEKDAYS } from "../consts";
 import type { Mode } from "../modes/types";
 import type { Puzzle } from "../puzzle";
 import type { PuzzleDate } from "../types";
-import { HARD_SOLUTION_COUNTS, NORMAL_SOLUTION_COUNTS } from "./solutionCounts";
+import { EASY_SOLUTION_COUNTS, HARD_SOLUTION_COUNTS, NORMAL_SOLUTION_COUNTS } from "./solutionCounts";
 
 /** 5 is the level with the fewest solutions. A level compares a puzzle with the other puzzles of its mode only. */
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
@@ -17,6 +17,7 @@ const LEVELS: readonly Difficulty[] = [5, 4, 3, 2, 1];
  * The cuts give about 5, 15, 30, 30 and 20 percent of the puzzles to levels 5 to 1, rounded to readable numbers.
  */
 const CUT_OFFS: Readonly<Record<Mode, readonly number[]>> = {
+    easy: [20, 38, 45, 75],
     normal: [20, 35, 60, 90],
     hard: [500, 900, 1600, 2700]
 };
@@ -27,6 +28,8 @@ const dateIndexOf = ({ month, day }: PuzzleDate): number =>
 
 const solutionCountOf = (puzzle: Puzzle): number => {
     switch (puzzle.mode) {
+        case "easy":
+            return EASY_SOLUTION_COUNTS[puzzle.day - 1];
         case "normal":
             return NORMAL_SOLUTION_COUNTS[dateIndexOf(puzzle)];
         case "hard":

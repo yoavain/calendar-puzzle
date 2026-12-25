@@ -19,6 +19,9 @@ export const DAYS_LAYOUT = [
     [29, 30, 31]
 ];
 
+/** The days of the longest month. */
+export const MAX_DAYS_IN_MONTH = 31;
+
 /** Total number of distinct puzzle dates (sum of DAYS_IN_MONTH, Feb counted as 29). */
 export const TOTAL_DATES = 366;
 

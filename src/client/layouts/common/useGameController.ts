@@ -7,7 +7,8 @@ import { getPieceColor } from "../../utils/pieceColors";
 import { prefersReducedMotion } from "../../utils/motion";
 import type { Mode } from "../../../common/modes/types";
 import { MODES, modeOf } from "../../../common/modes/index";
-import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
+import { calendarDateOf, isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
+import { formatShortDate } from "../../copy/solveCopy";
 import { WEEKDAYS } from "../../../common/consts";
 import { getPlacementOrder, getTransformedShape, isValidPlacement, solvedPuzzle } from "../../../common/gameLogic";
 import { applyHintPieces, boardMatchesHints, rebuildGameState, updateBoardAndPieces } from "../../../common/boardOperations";
@@ -350,8 +351,8 @@ export function useGameController() {
         maxHints: modeDefinition.maxHints
     });
 
-    // Format current date as DD/MM, and add the weekday of a hard puzzle
-    const dayAndMonth = `${String(gameState.currentDate.day).padStart(2, "0")}/${String(gameState.currentDate.month + 1).padStart(2, "0")}`;
+    // Format current date as DD/MM, and add the weekday of a hard puzzle. An easy puzzle is "Day 5"
+    const dayAndMonth = formatShortDate(gameState.currentDate);
     const weekday = clientMode.weekdayOf(gameState.currentDate);
     const formattedDate = weekday === null ? dayAndMonth : `${dayAndMonth} ${WEEKDAYS[weekday]}`;
 
@@ -790,7 +791,7 @@ export function useGameController() {
     // so any date other than the current one will do.
     const handlePlayRandomDate = useCallback(() => {
         setIsYearCompleteOpen(false);
-        handleDateChange(clientMode.puzzleOnDate(getRandomPuzzleDate(gameState.currentDate), new Date()));
+        handleDateChange(clientMode.puzzleOnDate(getRandomPuzzleDate(calendarDateOf(gameState.currentDate, new Date())), new Date()));
     }, [handleDateChange, setIsYearCompleteOpen, gameState.currentDate, clientMode]);
 
     // === SUB-HOOKS (side effects only) ===
@@ -948,7 +949,7 @@ export function useGameController() {
         // What the UI shows: excludes tokens still in flight
         tokenBalance: shownTokenBalance,
         completedDates,
-        // Solves of both modes: the token balance counts both
+        // Solves of every mode: the token balance counts them all
         solvedCount: progress.normal.completed.length + progress.hard.completed.length,
         solverError,
         invalidDropCells,

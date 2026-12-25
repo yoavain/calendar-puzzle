@@ -29,7 +29,7 @@ describe("ModeContext", () => {
     });
 
     it("reads a stored value that is not a mode as the normal mode", () => {
-        localStorage.setItem("calendar-puzzle-mode", "easy");
+        localStorage.setItem("calendar-puzzle-mode", "expert");
 
         const { result } = renderHook(() => useMode(), { wrapper });
 
@@ -94,8 +94,8 @@ describe("clientModes", () => {
 
     it("reads the hard streak from real days, and the normal streak from the solved dates", () => {
         const days = ["2026-12-20", "2026-12-21"];
-        expect(CLIENT_MODES.hard.streaks([], days, NOW)).toEqual({ current: 2, max: 2 });
-        expect(CLIENT_MODES.normal.streaks([], days, NOW)).toEqual({ current: 0, max: 0 });
+        expect(CLIENT_MODES.hard.streaks!([], days, NOW)).toEqual({ current: 2, max: 2 });
+        expect(CLIENT_MODES.normal.streaks!([], days, NOW)).toEqual({ current: 0, max: 0 });
     });
 });
 

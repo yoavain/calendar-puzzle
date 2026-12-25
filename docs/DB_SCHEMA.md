@@ -99,7 +99,7 @@ The real dates on which a user solved that day's hard puzzle. A replay adds a ro
 - **Primary key**: Composite `(user_id, solved_on)`.
 
 ### easy_puzzle_stats
-Easy mode progress, one row for each user and puzzle. An easy puzzle is a day of the month, so there is no month. The mode is not released, and only the token balance reads the table.
+Easy mode progress, one row for each user and puzzle. An easy puzzle is a day of the month, so there is no month. The solutions of the mode are not stored: the server keeps them in memory.
 - `day`: 1–31.
 - `hints_used`: 0–5, `CHECK easy_hints_used_range`.
 - **Primary key**: Composite `(user_id, day)`.

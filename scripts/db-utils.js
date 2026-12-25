@@ -12,9 +12,10 @@ const printUsage = () => {
     console.log("Usage: node scripts/db-utils.js <command> [flags]");
     console.log("");
     console.log("Commands:");
-    console.log("  hint-list  --id <id> [--mode <normal|hard>]                 List puzzles where the user used hints, with the count");
+    console.log("  hint-list  --id <id> [--mode <easy|normal|hard>]            List puzzles where the user used hints, with the count");
     console.log("  hint-clear --id <id> --date <MM-DD> [--mode normal]         Clear all hints for a user on a date");
     console.log("  hint-clear --id <id> --date <MM-DD-W> --mode hard           Clear all hints for a user on a hard puzzle");
+    console.log("  hint-clear --id <id> --date <DD> --mode easy                Clear all hints for a user on an easy puzzle");
     console.log("");
     console.log("A hard puzzle is MM-DD-W, where W is the weekday (0 is Sunday, 6 is Saturday).");
     console.log("");
@@ -57,22 +58,26 @@ const parseFlags = (args, allowed) => {
     return result;
 };
 
-// Each mode has its own stats table. A hard puzzle also has a weekday.
+// Each mode has its own stats table. A hard puzzle also has a weekday, and an easy puzzle has the day only.
 const MODES = {
-    normal: { table: "user_puzzle_stats", keyColumns: ["month", "day"], pattern: /^(\d{2})-(\d{2})$/, expected: "MM-DD" },
-    hard: { table: "hard_puzzle_stats", keyColumns: ["month", "day", "weekday"], pattern: /^(\d{2})-(\d{2})-([0-6])$/, expected: "MM-DD-W" }
+    easy: { table: "easy_puzzle_stats", keyColumns: ["day"], pattern: /^(?<day>\d{2})$/, expected: "DD" },
+    normal: { table: "user_puzzle_stats", keyColumns: ["month", "day"], pattern: /^(?<month>\d{2})-(?<day>\d{2})$/, expected: "MM-DD" },
+    hard: { table: "hard_puzzle_stats", keyColumns: ["month", "day", "weekday"], pattern: /^(?<month>\d{2})-(?<day>\d{2})-(?<weekday>[0-6])$/, expected: "MM-DD-W" }
 };
 
 const getMode = (name = "normal") => {
     if (!MODES[name]) {
-        throw new Error(`Unknown mode "${name}". Expected normal or hard.`);
+        throw new Error(`Unknown mode "${name}". Expected easy, normal or hard.`);
     }
     return MODES[name];
 };
 
 const formatPuzzle = ({ month, day, weekday }) => {
-    const mm = String(month + 1).padStart(2, "0");
     const dd = String(day).padStart(2, "0");
+    if (month === undefined) {
+        return dd;
+    }
+    const mm = String(month + 1).padStart(2, "0");
     return weekday === undefined ? `${mm}-${dd}` : `${mm}-${dd}-${weekday}`;
 };
 
@@ -82,15 +87,15 @@ const parsePuzzle = (mode, text) => {
     if (!match) {
         throw new Error(`Invalid puzzle "${text}". Expected ${mode.expected}.`);
     }
-    const month = parseInt(match[1], 10);
-    const day = parseInt(match[2], 10);
+    // A field that the mode does not have stays undefined
+    const { month, day, weekday } = Object.fromEntries(Object.entries(match.groups).map(([name, digits]) => [name, parseInt(digits, 10)]));
     if (month < 1 || month > 12) {
         throw new Error(`Invalid month in "${text}". Expected 01-12.`);
     }
     if (day < 1 || day > 31) {
         throw new Error(`Invalid day in "${text}". Expected 01-31.`);
     }
-    return match[3] === undefined ? { month: month - 1, day } : { month: month - 1, day, weekday: parseInt(match[3], 10) };
+    return { ...(month !== undefined && { month: month - 1 }), day, ...(weekday !== undefined && { weekday }) };
 };
 
 const listHints = async (userId, mode) => {
@@ -154,13 +159,13 @@ const commands = {
     "hint-list": {
         allowedFlags: ["id", "mode"],
         requiredFlags: ["id"],
-        usage: "--id <id> [--mode <normal|hard>]",
+        usage: "--id <id> [--mode <easy|normal|hard>]",
         run: ({ id, mode }) => listHints(id, getMode(mode))
     },
     "hint-clear": {
         allowedFlags: ["id", "date", "mode"],
         requiredFlags: ["id", "date"],
-        usage: "--id <id> --date <MM-DD | MM-DD-W> [--mode <normal|hard>]",
+        usage: "--id <id> --date <DD | MM-DD | MM-DD-W> [--mode <easy|normal|hard>]",
         run: ({ id, date, mode }) => {
             const selected = getMode(mode);
             return clearHint(id, selected, parsePuzzle(selected, date));

@@ -29,7 +29,7 @@ export const MonthGrid: React.FC<MonthGridProps> = ({ selected, onSelect, comple
                 {MONTHS.map((monthName, index) => {
                     // Check if the entire month is completed
                     const puzzlesInThisMonth = DAYS_IN_MONTH[index] * puzzlesPerDate;
-                    const completedInMonth = completed.filter(d => d.month === index).length;
+                    const completedInMonth = completed.filter(d => "month" in d && d.month === index).length;
                     const isMonthFullyCompleted = completedInMonth === puzzlesInThisMonth;
 
                     return (

@@ -4,7 +4,7 @@ import { buildTestServer } from "./helpers/buildTestServer";
 import { mockUser } from "./helpers/fixtures";
 import { registerAuthRoutes } from "../../../src/server/rest/authRest";
 import { db } from "../../../src/server/db/connection";
-import { hardPuzzleStats, hardStreakDays, userPuzzleStats, users } from "../../../src/server/db/schema";
+import { easyPuzzleStats, hardPuzzleStats, hardStreakDays, userPuzzleStats, users } from "../../../src/server/db/schema";
 
 // ---------------------------------------------------------------------------
 // Module mocks
@@ -189,6 +189,23 @@ describe("authRest", () => {
                 streakDays: ["2026-12-05", "2026-12-06"]
             });
             expect(res.json().completedDates).toEqual([]);
+        });
+
+        it("returns the easy puzzles of the account, and counts their tokens in the one balance", async () => {
+            mockTables(new Map<unknown, unknown[]>([
+                [easyPuzzleStats, [
+                    { day: 5, firstCompletedAt: new Date("2026-12-05"), hintsUsed: 0 },
+                    { day: 31, firstCompletedAt: null, hintsUsed: 1 }
+                ]]
+            ]));
+
+            const res = await authServer.inject({ method: "GET", url: "/api/auth/me" });
+
+            expect(res.json()).toMatchObject({
+                easy: { completed: [{ day: 5 }], played: [{ day: 5 }, { day: 31 }] },
+                completedDates: [],
+                tokenBalance: 1
+            });
         });
 
         it("returns the identity alone when its query fails", async () => {

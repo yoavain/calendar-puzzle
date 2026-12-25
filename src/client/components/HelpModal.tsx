@@ -17,9 +17,11 @@ import { getPieceShape } from "../../common/pieceData";
 import { getPieceColor } from "../utils/pieceColors";
 import { woodNeighbours, woodPieceCell } from "../theme/wood";
 import { DIFFICULTY_COPY } from "../copy/difficultyCopy";
+import { EASY_HELP_COPY } from "../copy/easyCopy";
 import { HARD_HELP_COPY } from "../copy/hardIntroCopy";
 import { CLIENT_MODES } from "../modes/clientModes";
 import { useMode } from "../modes/ModeContext";
+import { FRAME_ROWS } from "./Board.styled";
 import { AnimatedPieceWrapper, ScaledBoardWrapper, ShortcutGrid, ShortcutKey } from "./HelpModal.styled";
 
 const SHORTCUTS: ReadonlyArray<{ keys: string; action: string }> = [
@@ -33,6 +35,9 @@ const SHORTCUTS: ReadonlyArray<{ keys: string; action: string }> = [
     { keys: "Enter", action: "Place the selected piece" },
     { keys: "Esc", action: "Clear the selection" }
 ];
+
+/** The modes besides Normal. Both show in every mode, so a player learns about the others. */
+const MODE_HELP = [{ id: "easy", ...EASY_HELP_COPY }, { id: "hard", ...HARD_HELP_COPY }];
 
 // Simple piece component for the animation that doesn't use complex CSS transforms
 const SimplePiece: React.FC<{ pieceId: PieceId }> = ({ pieceId }) => {
@@ -77,7 +82,7 @@ interface HelpModalProps {
 
 export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
     const { mode } = useMode();
-    const { pieceIds } = MODES[mode];
+    const { pieceIds, cells } = MODES[mode];
     const board = useMemo(() => initializePuzzleBoard(CLIENT_MODES[mode].puzzleOnDate(BOARD_DATE, new Date())), [mode]);
     
     // Pick a random piece ID when the modal opens
@@ -90,9 +95,10 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
         }
     }, [open, pieceIds]);
 
-    // Target cell is "4" (row 2, col 3)
-    const targetX = 3;
-    const targetY = 2;
+    // The piece lands on the cell of day 4. The first row of the board is below the top margin of the frame.
+    const target = cells.find(cell => cell.kind === "day" && cell.value === 4)!;
+    const targetX = target.x;
+    const targetY = (FRAME_ROWS - board.length) / 2 + target.y;
 
     // Calculate the offset to the first filled cell of the piece
     const pieceOffset = useMemo(() => {
@@ -143,17 +149,19 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         <li>{DIFFICULTY_COPY.help}</li>
                         <li>{HINT_TOKEN_COPY.help}</li>
                     </Typography>
-                    <Box data-testid="help-hard-mode">
-                        <Typography variant="subtitle2" component="h3">{HARD_HELP_COPY.title}</Typography>
-                        <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            component="ul"
-                            sx={{ m: 0, mt: 0.5, pl: 2.5, "& li + li": { mt: 0.75 } }}
-                        >
-                            {HARD_HELP_COPY.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}
-                        </Typography>
-                    </Box>
+                    {MODE_HELP.map(({ id, title, bullets }) => (
+                        <Box key={id} data-testid={`help-${id}-mode`}>
+                            <Typography variant="subtitle2" component="h3">{title}</Typography>
+                            <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                component="ul"
+                                sx={{ m: 0, mt: 0.5, pl: 2.5, "& li + li": { mt: 0.75 } }}
+                            >
+                                {bullets.map(bullet => <li key={bullet}>{bullet}</li>)}
+                            </Typography>
+                        </Box>
+                    ))}
                     {hasKeyboard && (
                         <Box>
                             <Typography variant="subtitle2" component="h3">Keyboard shortcuts</Typography>
@@ -168,7 +176,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                         </Box>
                     )}
 
-                    <ScaledBoardWrapper rows={board.length}>
+                    <ScaledBoardWrapper>
                         <Box className="scaling-container">
                             <BoardComponent
                                 board={board}
@@ -183,8 +191,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                                 <AnimatedPieceWrapper sx={{ 
                                     // targetX * 50 + 50 (padding) + 4 (border) - pieceOffset.x
                                     left: (targetX * 50) + 54 - pieceOffset.x, 
-                                    // targetY * 50 + 50 (padding) + 4 (border) - pieceOffset.y
-                                    top: (targetY * 50) + 54 - pieceOffset.y
+                                    // targetY * 50 + 4 (border) - pieceOffset.y
+                                    top: (targetY * 50) + 4 - pieceOffset.y
                                 }}>
                                     <SimplePiece pieceId={randomPieceId} />
                                 </AnimatedPieceWrapper>
