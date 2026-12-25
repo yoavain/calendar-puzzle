@@ -4,6 +4,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import type { SxProps, Theme } from "@mui/material/styles";
 import type { Puzzle } from "../../common/puzzle";
+import { useUser } from "../context/UserContext";
 import { DifficultyMarker } from "../components/DifficultyMarker";
 import { MODE_LIST } from "./clientModes";
 import { useMode } from "./ModeContext";
@@ -19,6 +20,7 @@ export const MODE_SWITCH_ROW_HEIGHT = 36;
  */
 export const ModeSwitch: React.FC<{ currentDate: Puzzle; sx?: SxProps<Theme> }> = ({ currentDate, sx }) => {
     const { mode, setMode } = useMode();
+    const { user } = useUser();
 
     return (
         <ToggleButtonGroup
@@ -29,7 +31,7 @@ export const ModeSwitch: React.FC<{ currentDate: Puzzle; sx?: SxProps<Theme> }> 
             // A tap on the chosen mode gives null: it stays chosen
             onChange={(_, next: typeof mode | null) => {
                 if (next !== null) {
-                    setMode(next, puzzleForSwitch(next, currentDate, new Date()));
+                    setMode(next, puzzleForSwitch(next, currentDate, new Date(), user !== null));
                 }
             }}
             role="radiogroup"

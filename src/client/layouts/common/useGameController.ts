@@ -784,8 +784,8 @@ export function useGameController() {
     const closeHardIntro = modals.hardIntro.close;
     const handleTryHardMode = useCallback(() => {
         closeHardIntro();
-        setMode("hard", puzzleForSwitch("hard", gameState.currentDate, new Date()));
-    }, [closeHardIntro, gameState.currentDate, setMode]);
+        setMode("hard", puzzleForSwitch("hard", gameState.currentDate, new Date(), user !== null));
+    }, [closeHardIntro, gameState.currentDate, setMode, user]);
 
     // Offered once every date is solved: there is no "next" puzzle to suggest,
     // so any date other than the current one will do.
@@ -950,7 +950,7 @@ export function useGameController() {
         tokenBalance: shownTokenBalance,
         completedDates,
         // Solves of every mode: the token balance counts them all
-        solvedCount: progress.normal.completed.length + progress.hard.completed.length,
+        solvedCount: Object.values(progress).reduce((count, { completed }) => count + completed.length, 0),
         solverError,
         invalidDropCells,
         draggedPieceId,
