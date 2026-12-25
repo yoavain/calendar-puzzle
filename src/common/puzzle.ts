@@ -26,8 +26,26 @@ export const PUZZLE_KEY_PATTERNS: Readonly<Record<Mode, string>> = {
 };
 
 /** False for a day that its month does not have, such as February 31. February 29 is a date. */
-export const isCalendarDate = ({ month, day }: { month: number; day: number }): boolean =>
+const isCalendarDate = ({ month, day }: { month: number; day: number }): boolean =>
     day >= 1 && day <= (DAYS_IN_MONTH[month] ?? 0);
+
+/** The fields that can name a puzzle. Each mode reads its own. */
+export interface PuzzleFields {
+    month?: number;
+    day?: number;
+    weekday?: number;
+}
+
+/** The puzzle of a mode that the fields name. Null when a field is missing or the date does not exist. */
+export const puzzleFrom = (mode: Mode, { month, day, weekday }: PuzzleFields): Puzzle | null => {
+    if (month === undefined || day === undefined || !isCalendarDate({ month, day })) {
+        return null;
+    }
+    if (mode === "normal") {
+        return { mode, month, day };
+    }
+    return weekday === undefined ? null : { mode, month, day, weekday };
+};
 
 /** Read a puzzle key back. Returns null for text that is not a puzzle of the mode. */
 export const parsePuzzleKey = (mode: Mode, key: string): Puzzle | null => {
@@ -36,11 +54,7 @@ export const parsePuzzleKey = (mode: Mode, key: string): Puzzle | null => {
         return null;
     }
     const [monthNumber, day, weekday] = match;
-    const date = { month: monthNumber - 1, day };
-    if (!isCalendarDate(date)) {
-        return null;
-    }
-    return mode === "hard" ? { mode, ...date, weekday } : { mode, ...date };
+    return puzzleFrom(mode, { month: monthNumber - 1, day, weekday });
 };
 
 /** The puzzle of a mode on a calendar day, by the local date of the device. */

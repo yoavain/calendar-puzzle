@@ -157,7 +157,7 @@ export function useGameModals({
         userLoading,
         settings,
         savingPaused,
-        offersHardMode: clientModeOf(currentDate).offersMode !== null,
+        offersHardMode: clientModeOf(currentDate).offersMode === "hard",
         onSeen: onHardIntroSeen
     });
     const isHardIntroOpen = hardIntro.isRequested && !isAnyOtherModalOpen && !isTokenIntroOpen && !isSavingNoticeOpen;

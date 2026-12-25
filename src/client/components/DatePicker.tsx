@@ -6,12 +6,10 @@ import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
-import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import { alpha, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import type { SxProps, Theme } from "@mui/material/styles";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import StarIcon from "@mui/icons-material/Star";
 import { toPuzzleDate } from "../../common/types";
 import type { PuzzleDate } from "../../common/types";
 import { difficultyOf, type Difficulty } from "../../common/difficulty/index";
@@ -29,6 +27,7 @@ import { TooltipDisabledWrapper } from "./TooltipDisabledWrapper";
 import { DIFFICULTY_COPY } from "../copy/difficultyCopy";
 import { formatDayName } from "../copy/solveCopy";
 import { DifficultyDots } from "./DifficultyDots";
+import { MonthGrid } from "./MonthGrid";
 import {
     DayFelt,
     DayTile,
@@ -199,50 +198,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({ currentDate, onDateChang
                 </DialogTitle>
                 
                 <DialogContent>
-                    {/* Month Selector */}
-                    <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-                        Month
-                    </Typography>
-                    <Grid container spacing={0.5} sx={{ mb: 2 }}>
-                        {MONTHS.map((monthName, index) => {
-                            // Check if the entire month is completed
-                            const puzzlesInThisMonth = DAYS_IN_MONTH[index] * puzzlesPerDate;
-                            const completedInMonth = completedDates.filter(d => d.month === index).length;
-                            const isMonthFullyCompleted = completedInMonth === puzzlesInThisMonth;
-                            
-                            return (
-                                <Grid size={2} key={monthName}>
-                                    <Button
-                                        fullWidth
-                                        size="small"
-                                        color={index === selectedMonth ? "primary" : "inherit"}
-                                        variant={index === selectedMonth ? "contained" : "outlined"}
-                                        onClick={() => handleMonthChange(index)}
-                                        sx={{
-                                            minWidth: 0,
-                                            borderColor: alpha(theme.palette.text.primary, 0.23),
-                                            px: 0.5,
-                                            fontSize: theme.game.fontSize.xs,
-                                            position: "relative",
-                                            overflow: "hidden" // Ensure star doesn't spill out
-                                        }}
-                                    >
-                                        {monthName}
-                                        {isMonthFullyCompleted && (
-                                            <StarIcon sx={{
-                                                position: "absolute",
-                                                top: 0,
-                                                right: 0,
-                                                fontSize: theme.game.fontSize.xs,
-                                                color: index === selectedMonth ? "inherit" : theme.game.starColor,
-                                                filter: index === selectedMonth ? "none" : "drop-shadow(0px 0px 2px rgba(0,0,0,0.5))"
-                                            }} />
-                                        )}
-                                    </Button>
-                                </Grid>
-                            );
-                        })}
-                    </Grid>
+                    <MonthGrid
+                        selected={selectedMonth}
+                        onSelect={handleMonthChange}
+                        completed={completedDates}
+                        puzzlesPerDate={puzzlesPerDate}
+                    />
 
                     {/* Day Selector */}
                     <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>

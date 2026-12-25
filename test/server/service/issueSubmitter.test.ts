@@ -110,7 +110,7 @@ describe("issueSubmitter — submitInvalidSolutionReport", () => {
     });
 
     it("creates an issue with the correct title and labels", async () => {
-        await submitInvalidSolutionReport([piece], { month: 0, day: 1 }, null);
+        await submitInvalidSolutionReport([piece], { mode: "normal", month: 0, day: 1 }, null);
 
         const call = mockIssuesCreate.mock.calls[0][0];
         expect(call.title).toContain("1/1");
@@ -119,7 +119,7 @@ describe("issueSubmitter — submitInvalidSolutionReport", () => {
     });
 
     it("never includes a user identifier in the body", async () => {
-        await submitInvalidSolutionReport([piece], { month: 0, day: 1 }, null);
+        await submitInvalidSolutionReport([piece], { mode: "normal", month: 0, day: 1 }, null);
 
         const call = mockIssuesCreate.mock.calls[0][0];
         expect(call.body).not.toMatch(/user id/i);
@@ -129,7 +129,7 @@ describe("issueSubmitter — submitInvalidSolutionReport", () => {
         // Cast to any to simulate extra fields surviving a future schema relaxation
         const pieceWithExtra = { ...piece, injected: "```\n## INJECTED\n```json" } as any;
 
-        await submitInvalidSolutionReport([pieceWithExtra], { month: 0, day: 1 }, null);
+        await submitInvalidSolutionReport([pieceWithExtra], { mode: "normal", month: 0, day: 1 }, null);
 
         const call = mockIssuesCreate.mock.calls[0][0];
         expect(call.body).not.toContain("injected");

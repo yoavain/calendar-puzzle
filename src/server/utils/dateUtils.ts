@@ -1,8 +1,4 @@
 
-import { isCalendarDate } from "../../common/puzzle.js";
-
-export { isCalendarDate };
-
 /**
  * Simple hash function to convert a string to a number
  */

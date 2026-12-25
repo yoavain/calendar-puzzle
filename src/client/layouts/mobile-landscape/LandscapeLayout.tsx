@@ -145,7 +145,7 @@ export const LandscapeLayout: React.FC = () => {
                 />
                 <HardIntroDialog
                     open={game.modals.hardIntro.isOpen}
-                    onTry={game.handleTryOtherMode}
+                    onTry={game.handleTryHardMode}
                     onClose={game.modals.hardIntro.close}
                 />
                 <TokenIntroDialog

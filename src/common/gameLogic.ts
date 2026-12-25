@@ -1,7 +1,7 @@
 import type { Board, Piece, Position, PuzzleDate } from "./types";
-import { DAYS_IN_MONTH } from "./consts";
 import { NORMAL_MODE } from "./modes/normal";
 import type { CellKind, ModeDefinition } from "./modes/types";
+import { puzzleFrom } from "./puzzle";
 import type { Puzzle } from "./puzzle";
 import { getPieceShape } from "./pieceData";
 import type { PieceId } from "./pieceData";
@@ -159,14 +159,7 @@ export const solvedPuzzle = (pieces: Piece[], mode: ModeDefinition): Puzzle | nu
         found.set(cell.kind, cell.value);
     }
     const kinds = new Set(mode.cells.map(cell => cell.kind));
-    const month = found.get("month");
-    const day = found.get("day");
-    const weekday = found.get("weekday");
-    if (found.size !== kinds.size || month === undefined || day === undefined || day > DAYS_IN_MONTH[month]) {
-        return null;
-    }
-
-    return weekday === undefined ? { mode: "normal", month, day } : { mode: "hard", month, day, weekday };
+    return found.size === kinds.size ? puzzleFrom(mode.id, Object.fromEntries(found)) : null;
 };
 
 /**

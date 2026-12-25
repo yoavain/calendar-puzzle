@@ -1,4 +1,4 @@
-import { parsePuzzleKey, puzzleKey } from "../../src/common/puzzle";
+import { parsePuzzleKey, puzzleFrom, puzzleKey } from "../../src/common/puzzle";
 
 describe("puzzleKey", () => {
     // The key is the solution cache key and the seed of the hint order. A change moves every hint.
@@ -14,6 +14,23 @@ describe("puzzleKey of a hard puzzle", () => {
     it("adds the weekday to the date", () => {
         expect(puzzleKey({ mode: "hard", month: 11, day: 5, weekday: 6 })).toBe("12-05-6");
         expect(puzzleKey({ mode: "hard", month: 0, day: 1, weekday: 0 })).toBe("01-01-0");
+    });
+});
+
+describe("puzzleFrom", () => {
+    it("reads only the fields of the mode", () => {
+        expect(puzzleFrom("normal", { month: 11, day: 5, weekday: 6 })).toEqual({ mode: "normal", month: 11, day: 5 });
+        expect(puzzleFrom("hard", { month: 11, day: 5, weekday: 6 })).toEqual({ mode: "hard", month: 11, day: 5, weekday: 6 });
+    });
+
+    it("gives null when a field of the mode is missing", () => {
+        expect(puzzleFrom("normal", { day: 5 })).toBeNull();
+        expect(puzzleFrom("hard", { month: 11, day: 5 })).toBeNull();
+    });
+
+    it("gives null for a date that does not exist", () => {
+        expect(puzzleFrom("normal", { month: 1, day: 30 })).toBeNull();
+        expect(puzzleFrom("normal", { month: 12, day: 1 })).toBeNull();
     });
 });
 

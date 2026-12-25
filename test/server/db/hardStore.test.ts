@@ -115,6 +115,19 @@ describe("spendHint (hard mode)", () => {
         expect(inserts(client, "hard_puzzle_stats")).toHaveLength(1);
     });
 
+    it("counts the tokens of the easy mode in the one balance", async () => {
+        fakeClient([
+            ["from \"easy_puzzle_stats\"", [[DONE, 0], [DONE, 3]]], // +2 - 2: the second one used three hints
+            ...balanceAnswers([[null, 2]])
+        ]);
+
+        expect(await spendHint("u1", SAT_DEC_5, 1)).toMatchObject({ ok: true, tokenBalance: 2 }); // 3 - 1 + 0
+
+        fakeClient([["from \"easy_puzzle_stats\"", [[DONE, 0]]], ...balanceAnswers([[null, 2]])]);
+
+        expect(await spendHint("u1", SAT_DEC_5, 1)).toMatchObject({ ok: true, tokenBalance: 3 }); // 3 - 1 + 1
+    });
+
     it("gives the first hint of a puzzle free", async () => {
         fakeClient(balanceAnswers([]));
 

@@ -1,6 +1,7 @@
 import { DAYS_IN_MONTH, WEEKDAYS } from "../consts";
 import type { Mode } from "../modes/types";
 import type { Puzzle } from "../puzzle";
+import type { PuzzleDate } from "../types";
 import { HARD_SOLUTION_COUNTS, NORMAL_SOLUTION_COUNTS } from "./solutionCounts";
 
 /** 5 is the level with the fewest solutions. A level compares a puzzle with the other puzzles of its mode only. */
@@ -20,12 +21,17 @@ const CUT_OFFS: Readonly<Record<Mode, readonly number[]>> = {
     hard: [500, 900, 1600, 2700]
 };
 
+/** The place of a date in a list of all 366 dates. */
+const dateIndexOf = ({ month, day }: PuzzleDate): number =>
+    DAYS_IN_MONTH.slice(0, month).reduce((sum, days) => sum + days, 0) + day - 1;
+
 const solutionCountOf = (puzzle: Puzzle): number => {
-    const daysBefore = DAYS_IN_MONTH.slice(0, puzzle.month).reduce((sum, days) => sum + days, 0);
-    const dateIndex = daysBefore + puzzle.day - 1;
-    return puzzle.mode === "hard"
-        ? HARD_SOLUTION_COUNTS[dateIndex * WEEKDAYS.length + puzzle.weekday]
-        : NORMAL_SOLUTION_COUNTS[dateIndex];
+    switch (puzzle.mode) {
+        case "normal":
+            return NORMAL_SOLUTION_COUNTS[dateIndexOf(puzzle)];
+        case "hard":
+            return HARD_SOLUTION_COUNTS[dateIndexOf(puzzle) * WEEKDAYS.length + puzzle.weekday];
+    }
 };
 
 /** The difficulty level of a puzzle. Fewer solutions give a higher level. */

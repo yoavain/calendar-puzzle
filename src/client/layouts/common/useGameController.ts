@@ -781,12 +781,10 @@ export function useGameController() {
 
     // "Try Hard" in the announcement. Closing it first marks it seen, before the switch restarts the layout.
     const closeHardIntro = modals.hardIntro.close;
-    const handleTryOtherMode = useCallback(() => {
+    const handleTryHardMode = useCallback(() => {
         closeHardIntro();
-        if (clientMode.offersMode) {
-            setMode(clientMode.offersMode, puzzleForSwitch(clientMode.offersMode, gameState.currentDate, new Date()));
-        }
-    }, [closeHardIntro, clientMode.offersMode, gameState.currentDate, setMode]);
+        setMode("hard", puzzleForSwitch("hard", gameState.currentDate, new Date()));
+    }, [closeHardIntro, gameState.currentDate, setMode]);
 
     // Offered once every date is solved: there is no "next" puzzle to suggest,
     // so any date other than the current one will do.
@@ -978,7 +976,7 @@ export function useGameController() {
         handlePlayRandomDate,
         offeredPuzzle,
         handlePlayOtherMode,
-        handleTryOtherMode,
+        handleTryHardMode,
         handleReset,
         handlePieceSelect,
         handleCellClick,

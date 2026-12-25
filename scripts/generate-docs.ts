@@ -17,7 +17,8 @@ async function generateDocs() {
         schema.userPuzzleStats,
         schema.hardSolutions,
         schema.hardPuzzleStats,
-        schema.hardStreakDays
+        schema.hardStreakDays,
+        schema.easyPuzzleStats
     ];
 
     let mermaid = "```mermaid\nerDiagram\n";
@@ -48,6 +49,9 @@ async function generateDocs() {
         }
         else if (tableName === "hard_puzzle_stats") {
             tableDetails += "Hard mode progress for each puzzle. The hint token balance reads this table and `user_puzzle_stats`.\n";
+        }
+        else if (tableName === "easy_puzzle_stats") {
+            tableDetails += "Easy mode progress, one row for each user and day of the month. The hint token balance reads it too.\n";
         }
         else if (tableName === "hard_streak_days") {
             tableDetails += "The real dates on which a user solved that day's hard puzzle. A replay adds a row here and no completion.\n";
@@ -103,6 +107,7 @@ async function generateDocs() {
     mermaid += "    users ||--o{ user_puzzle_stats : \"has\"\n";
     mermaid += "    users ||--o{ hard_puzzle_stats : \"has\"\n";
     mermaid += "    users ||--o{ hard_streak_days : \"has\"\n";
+    mermaid += "    users ||--o{ easy_puzzle_stats : \"has\"\n";
     mermaid += "```";
 
     const content = `# Database Schema
