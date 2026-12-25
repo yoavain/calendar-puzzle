@@ -1,5 +1,5 @@
 import { puzzleKey } from "./puzzle.js";
-import type { HardPuzzle } from "./puzzle.js";
+import type { EasyPuzzle, HardPuzzle } from "./puzzle.js";
 import type { PuzzleDate } from "./types.js";
 
 /**
@@ -53,6 +53,16 @@ export const API_HARD_STATS_START = "/api/hard/stats/start";
 export const API_HARD_STATS_COMPLETE = "/api/hard/stats/complete";
 
 /**
+ * Easy mode paths. They mirror the hard paths. A puzzle path segment is DD, the day.
+ */
+export const API_EASY_HALL_OF_FAME = "/api/easy/hall-of-fame";
+export const API_EASY_ADMIN_SOLUTION = "/api/easy/admin/solution/:puzzle";
+export const API_EASY_HINT = "/api/easy/hint";
+export const API_EASY_HINT_STATE = "/api/easy/hint/:puzzle/state";
+export const API_EASY_STATS_START = "/api/easy/stats/start";
+export const API_EASY_STATS_COMPLETE = "/api/easy/stats/complete";
+
+/**
  * User settings path
  */
 export const API_USER_SETTINGS = "/api/user/settings";
@@ -80,6 +90,20 @@ export const getAdminSolutionPath = (date: PuzzleDate): string => {
  */
 export const getHintStatePath = (date: PuzzleDate): string => {
     return API_HINT_STATE.replace(":date", puzzleKey({ ...date, mode: "normal" }));
+};
+
+/**
+ * Helper to build the easy mode hint state path for a puzzle
+ */
+export const getEasyHintStatePath = (puzzle: EasyPuzzle): string => {
+    return API_EASY_HINT_STATE.replace(":puzzle", puzzleKey(puzzle));
+};
+
+/**
+ * Helper to build the easy mode admin solution path for a puzzle
+ */
+export const getEasyAdminSolutionPath = (puzzle: EasyPuzzle): string => {
+    return API_EASY_ADMIN_SOLUTION.replace(":puzzle", puzzleKey(puzzle));
 };
 
 /**

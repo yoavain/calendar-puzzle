@@ -9,8 +9,10 @@ interface HardIntroInput {
     userLoading: boolean;
     settings: UserSettings;
     savingPaused: boolean;
-    /** The mode on screen offers the other mode. Only then does the announcement make sense. */
+    /** The mode on screen offers the hard mode. Only then does the announcement make sense. */
     offersHardMode: boolean;
+    /** The player is in the hard mode already, so there is nothing to announce. */
+    isHardMode: boolean;
     /** Stores the "seen" flag in the account of a signed-in player. */
     onSeen: () => void;
 }
@@ -20,12 +22,12 @@ interface HardIntroInput {
  * - A first visit to this browser never shows it. The next visit does.
  * - A signed-in player sees it when the account and the browser have not seen it yet. A new account waits for
  *   its token introduction first, so the account does not get two introductions on its first visit.
- * - It never shows in a frame on another site, and it does not show in the hard mode.
+ * - It never shows in a frame on another site, and it does not show in the hard mode. In the easy mode it waits.
  * - A closed announcement is remembered in the browser, and in the account for a signed-in player.
  *   Either place is enough to keep it closed.
  * The caller shows it only while no other dialog is open.
  */
-export function useHardIntro({ user, userLoading, settings, savingPaused, offersHardMode, onSeen }: HardIntroInput) {
+export function useHardIntro({ user, userLoading, settings, savingPaused, offersHardMode, isHardMode, onSeen }: HardIntroInput) {
     // The state of the browser as this visit found it. The next visit finds the changes of this one.
     const [flagAtLoad] = useState<HardIntroFlag>(readHardIntroFlag);
     const [isRequested, setIsRequested] = useState(false);
@@ -56,12 +58,16 @@ export function useHardIntro({ user, userLoading, settings, savingPaused, offers
         if (userLoading || savingPaused || hasDecidedRef.current || isFramed()) {
             return;
         }
-        if (!offersHardMode) {
+        if (isHardMode) {
             // This player already uses the hard mode
             hasDecidedRef.current = true;
             if (flagAtLoad !== "seen" || (user && !settings.hardIntroSeen)) {
                 markSeen();
             }
+            return;
+        }
+        if (!offersHardMode) {
+            // The announcement stays for the next time that the player is in a mode that offers the hard mode
             return;
         }
         hasDecidedRef.current = true;
@@ -70,7 +76,7 @@ export function useHardIntro({ user, userLoading, settings, savingPaused, offers
         if (!isSeen && isSecondVisit) {
             setIsRequested(true);
         }
-    }, [userLoading, savingPaused, offersHardMode, flagAtLoad, user, settings.hardIntroSeen, settings.tokenIntroSeen, markSeen]);
+    }, [userLoading, savingPaused, offersHardMode, isHardMode, flagAtLoad, user, settings.hardIntroSeen, settings.tokenIntroSeen, markSeen]);
 
     const close = useCallback(() => {
         setIsRequested(false);

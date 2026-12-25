@@ -836,6 +836,19 @@ describe("useGameController modes", () => {
         expect(solved.result.current.offeredPuzzle).toBeNull();
     });
 
+    it("counts the solves of every mode, like the token balance", () => {
+        const { result } = renderHook(() => useGameController(), {
+            wrapper: ({ children }: { children: ReactNode }) => withModeProvider({
+                children,
+                completedDates: [{ month: 0, day: 2 }],
+                easyCompleted: [{ day: 5 }, { day: 6 }],
+                hardCompleted: [{ month: 0, day: 2, weekday: 2 }]
+            })
+        });
+
+        expect(result.current.solvedCount).toBe(4);
+    });
+
     it("offers nothing from the hard mode", () => {
         const { result } = renderIn({ initialMode: "hard" });
 

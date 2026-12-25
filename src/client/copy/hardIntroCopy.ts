@@ -15,18 +15,18 @@ export const HARD_INTRO_COPY = {
         HARD_GOAL_SENTENCE,
         `${hard.totalPuzzles.toLocaleString("en-US")} puzzles: every date comes with all 7 weekdays.`
     ],
-    switchLine: "Switch between Normal and Hard at the top of the game, at any time.",
+    switchLine: "Change the mode at the top of the game, at any time.",
     tryHard: "Try Hard",
     notNow: "Not now"
 } as const;
 
-/** The hard section of How to play. It shows in both modes, so a Normal player learns about the other one. */
+/** The hard section of How to play. It shows in every mode, so a Normal player learns about it. */
 export const HARD_HELP_COPY = {
     title: "Hard mode",
     bullets: [
         `${HARD_GOAL_SENTENCE} The board has ${hard.height} rows.`,
         `You place ${hard.pieceIds.length} pieces, ${newPieceCount} of them new. Hints work the same way, with up to ${hard.maxHints} for each puzzle.`,
         `There are ${hard.totalPuzzles.toLocaleString("en-US")} puzzles: ${hard.totalPuzzles / 366} for each date, one for each weekday.`,
-        "Your streak counts the real days on which you solve the puzzle of that day. Use the Normal / Hard switch at the top to change mode."
+        "Your streak counts the real days on which you solve the puzzle of that day. Use the switch at the top to change mode."
     ]
 } as const;

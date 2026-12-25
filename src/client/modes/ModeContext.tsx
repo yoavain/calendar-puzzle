@@ -1,5 +1,6 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MODES } from "../../common/modes/index";
 import type { Mode } from "../../common/modes/types";
 import type { Puzzle } from "../../common/puzzle";
 import { canFlip, FLIP_ATTRIBUTE, FLIP_IN_MS, FLIP_OUT_MS, type ModeFlip } from "./flip";
@@ -31,7 +32,7 @@ interface ModeContextValue {
 
 const ModeContext = createContext<ModeContextValue | null>(null);
 
-const isMode = (value: unknown): value is Mode => value === "normal" || value === "hard";
+const isMode = (value: unknown): value is Mode => Object.keys(MODES).includes(value as string);
 
 /** The mode of the last visit. A stored value that is not a mode reads as normal. */
 const loadMode = (): Mode => {

@@ -32,7 +32,7 @@ const registerModeAdminRoutes = (app: FastifyInstance, binding: ModeBinding): vo
 
             if (!puzzle) {
                 return reply.code(400).send({
-                    error: "Invalid date format. Expected MM-DD (e.g., 01-15 for January 15th), and in hard mode MM-DD-W with the weekday"
+                    error: "Invalid date format. Expected MM-DD (e.g., 01-15 for January 15th), in hard mode MM-DD-W with the weekday, and in easy mode DD"
                 });
             }
 

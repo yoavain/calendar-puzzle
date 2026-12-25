@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, date, integer, jsonb, pgTable, primaryKey, timestamp, varchar } from "drizzle-orm/pg-core";
 import type { Piece } from "../../common/types.js";
 import type { UserSettings } from "../../common/restTypes.js";
-import { HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
+import { EASY_MAX_HINTS, HARD_MAX_HINTS, MAX_HINTS } from "../../common/hintTokens.js";
 
 export const solutions = pgTable("solutions", {
     dateKey: varchar("date_key", { length: 5 }).primaryKey(), // '01-01' to '12-31'
@@ -65,6 +65,20 @@ export const hardStreakDays = pgTable("hard_streak_days", {
 }, (table) => {
     return {
         pk: primaryKey({ columns: [table.userId, table.solvedOn] })
+    };
+});
+
+// Easy mode has its own table. A puzzle there is a day of the month. It has no month and no streak.
+export const easyPuzzleStats = pgTable("easy_puzzle_stats", {
+    userId: varchar("user_id").notNull().references(() => users.id),
+    day: integer("day").notNull(), // 1-31
+    firstStartedAt: timestamp("first_started_at").defaultNow().notNull(),
+    firstCompletedAt: timestamp("first_completed_at"),
+    hintsUsed: integer("hints_used").default(0).notNull() // 0..EASY_MAX_HINTS
+}, (table) => {
+    return {
+        pk: primaryKey({ columns: [table.userId, table.day] }),
+        hintsUsedRange: check("easy_hints_used_range", sql`${table.hintsUsed} BETWEEN 0 AND ${sql.raw(String(EASY_MAX_HINTS))}`)
     };
 });
 

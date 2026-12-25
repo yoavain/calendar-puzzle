@@ -2,9 +2,9 @@ import React, { useMemo } from "react";
 import type { ReactNode } from "react";
 import { UserContext } from "../context/UserContext";
 import type { User } from "../context/UserContext";
+import type { EasyPuzzleDay, HardPuzzleDate, UserSettings } from "../../common/restTypes";
 import type { PuzzleDate } from "../../common/types";
-import type { Puzzle } from "../../common/puzzle";
-import type { HardPuzzleDate, UserSettings } from "../../common/restTypes";
+import type { NormalPuzzle, Puzzle } from "../../common/puzzle";
 
 export const MOCK_USER_REGULAR: User = {
     id: "story-user",
@@ -26,6 +26,7 @@ export const MOCK_USER_ADMIN: User = {
 // constant, so a future push to one cannot show up in the other.
 const NO_COMPLETED_DATES: PuzzleDate[] = [];
 const NO_PLAYED_DATES: PuzzleDate[] = [];
+const NO_EASY: EasyPuzzleDay[] = [];
 const NO_HARD: HardPuzzleDate[] = [];
 const NO_STREAK_DAYS: string[] = [];
 const NO_SETTINGS: UserSettings = {};
@@ -37,6 +38,9 @@ interface Props {
     user?: User | null;
     completedDates?: PuzzleDate[];
     playedDates?: PuzzleDate[];
+    /** The easy puzzles that the account solved and started */
+    easyCompleted?: EasyPuzzleDay[];
+    easyPlayed?: EasyPuzzleDay[];
     /** The hard puzzles that the account solved and started, and the days of its hard streak */
     hardCompleted?: HardPuzzleDate[];
     hardPlayed?: HardPuzzleDate[];
@@ -47,7 +51,7 @@ interface Props {
     setTokenBalance?: (balance: number) => void;
     adjustTokenBalance?: (delta: number) => void;
     updateSettings?: (patch: UserSettings) => Promise<void>;
-    addCompletedDate?: (date: PuzzleDate) => void;
+    addCompletedDate?: (puzzle: Puzzle) => void;
     savingPaused?: boolean;
 }
 
@@ -56,6 +60,8 @@ export const MockUserProvider = ({
     user = null,
     completedDates = NO_COMPLETED_DATES,
     playedDates = NO_PLAYED_DATES,
+    easyCompleted = NO_EASY,
+    easyPlayed = NO_EASY,
     hardCompleted = NO_HARD,
     hardPlayed = NO_HARD,
     streakDays = NO_STREAK_DAYS,
@@ -69,13 +75,17 @@ export const MockUserProvider = ({
     savingPaused = false
 }: Props) => {
     const value = useMemo(() => {
-        const completed = completedDates.map((date): Puzzle => ({ mode: "normal", ...date }));
-        const played = playedDates.map((date): Puzzle => ({ mode: "normal", ...date }));
+        const completed = completedDates.map((date): NormalPuzzle => ({ mode: "normal", ...date }));
+        const played = playedDates.map((date): NormalPuzzle => ({ mode: "normal", ...date }));
         return {
             user,
             completedDates: completed,
             playedDates: played,
             progress: {
+                easy: {
+                    completed: easyCompleted.map((puzzle): Puzzle => ({ mode: "easy", ...puzzle })),
+                    played: easyPlayed.map((puzzle): Puzzle => ({ mode: "easy", ...puzzle }))
+                },
                 normal: { completed, played },
                 hard: {
                     completed: hardCompleted.map((puzzle): Puzzle => ({ mode: "hard", ...puzzle })),
@@ -100,7 +110,7 @@ export const MockUserProvider = ({
             showSavingNotice: noop,
             dismissSavingNotice: noop
         };
-    }, [user, completedDates, playedDates, hardCompleted, hardPlayed, streakDays, loading, tokenBalance, settings,
+    }, [user, completedDates, playedDates, easyCompleted, easyPlayed, hardCompleted, hardPlayed, streakDays, loading, tokenBalance, settings,
         setTokenBalance, adjustTokenBalance, updateSettings, addCompletedDate, savingPaused]);
 
     return (

@@ -1,7 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Mode } from "../../common/modes/types.js";
-import { isSamePuzzle, type Puzzle } from "../../common/puzzle.js";
+import { isSamePuzzle, puzzlesOf, type NormalPuzzle, type Puzzle } from "../../common/puzzle.js";
 import type { AccountUser, MeResponse, UserSettings } from "../../common/restTypes.js";
 import type { SavingNoticeKind } from "../copy/savingCopy";
 import { useSavingPause } from "./useSavingPause";
@@ -20,6 +20,7 @@ export interface ModeProgress {
 }
 
 const NO_PROGRESS: Readonly<Record<Mode, ModeProgress>> = {
+    easy: { completed: [], played: [] },
     normal: { completed: [], played: [] },
     hard: { completed: [], played: [] }
 };
@@ -27,8 +28,8 @@ const NO_PROGRESS: Readonly<Record<Mode, ModeProgress>> = {
 interface UserContextValue {
     user: User | null;
     /** The normal mode dates. The year screens read them. */
-    completedDates: Puzzle[];
-    playedDates: Puzzle[];
+    completedDates: NormalPuzzle[];
+    playedDates: NormalPuzzle[];
     /** The progress of each mode */
     progress: Readonly<Record<Mode, ModeProgress>>;
     /** The real days (YYYY-MM-DD) of the hard mode streak */
@@ -114,8 +115,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
             }
             else {
                 dataOwnerRef.current = data.user.id;
-                // A server without hard mode sends no hard lists
+                // A server without a mode sends no lists for it
                 setProgress({
+                    easy: {
+                        completed: (data.easy?.completed ?? []).map(puzzle => ({ mode: "easy", ...puzzle })),
+                        played: (data.easy?.played ?? []).map(puzzle => ({ mode: "easy", ...puzzle }))
+                    },
                     normal: {
                         completed: (data.completedDates || []).map(date => ({ mode: "normal", ...date })),
                         played: (data.playedDates || []).map(date => ({ mode: "normal", ...date }))
@@ -263,8 +268,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
     const contextValue = useMemo(() => ({
         user,
-        completedDates: progress.normal.completed,
-        playedDates: progress.normal.played,
+        completedDates: puzzlesOf("normal", progress.normal.completed),
+        playedDates: puzzlesOf("normal", progress.normal.played),
         progress,
         streakDays,
         loading,

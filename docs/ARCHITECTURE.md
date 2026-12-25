@@ -58,12 +58,13 @@ src/
 │  ├─ gameLogic.ts             # Core game rules and validation
 │  ├─ hintTokens.ts            # Hint token rules: balance, hint decision, hint availability
 │  ├─ initialize.ts            # Board/piece/game initialisation
-│  ├─ modes/                   # A mode's board cells, piece ids and hint maximum, as data (normal, hard)
+│  ├─ modes/                   # A mode's board cells, piece ids and hint maximum, as data (easy, normal, hard)
 │  ├─ pieceData.ts             # Piece shape definitions
+│  ├─ progress/easy.ts         # Easy mode rules: the next unsolved day
 │  ├─ progress/hard.ts         # Hard mode rules: streak days, the weekday of a date, the next unsolved puzzle
 │  ├─ puzzle.ts                # Puzzle identity and its key
 │  ├─ puzzleSolver.ts          # Normal mode solver (dlx, lists every solution)
-│  ├─ solver/                  # Hard mode solver (stops at the first solution), shared orientations
+│  ├─ solver/                  # Easy and hard mode solver (stops at the first solution), shared orientations
 │  ├─ restPaths.ts             # API route path constants
 │  ├─ restTypes.ts             # API request/response types
 │  ├─ streakUtils.ts           # Streak and history calculation
@@ -507,7 +508,8 @@ Pure functions tested in isolation (no DOM, no React):
 | `test/common/hintTokens.test.ts` | Token balance, hint decision, hint availability |
 | `test/common/gameLogic.test.ts` | Core rules, validation, transformations |
 | `test/common/puzzleSolver.test.ts` | DLX solver algorithm |
-| `test/common/firstSolution.test.ts` | Hard mode solver, and the solve check of both modes |
+| `test/common/firstSolution.test.ts` | Hard mode solver, and the solve check of the normal and hard modes |
+| `test/common/easyMode.test.ts` | Easy mode board, a solution for every day, the next unsolved day |
 | `test/common/hardProgress.test.ts` | Hard mode streak day and solve date rules |
 | `test/common/modes.test.ts`, `puzzle.test.ts` | Mode definitions, puzzle keys |
 | `test/common/shapeHelpers.test.ts` | `findFirstFilledCell`, `findNearestFilledCell` |
@@ -547,8 +549,10 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/requireAuth.test.ts` | Auth middleware |
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
+| `test/server/db/easyStore.test.ts` | Easy mode queries: the token of a first solve, the hint rules, the account list |
 | `test/server/db/hardStore.test.ts` | Hard mode streak day, completion and hint spend with the shared balance |
-| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in both modes, with the 366 badge |
+| `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in the normal and hard modes, with the 366 badge |
+| `test/server/rest/easyRest.test.ts` | Easy mode routes: schemas, solve check, hint maximum |
 | `test/server/rest/hardRest.test.ts` | Hard mode routes: schemas, solve date rules, replay, hint maximum |
 | `test/server/dateUtils.test.ts` | Date parsing utilities |
 | `test/server/staticFiles.test.ts` | Static serving: exact names only, no source maps |

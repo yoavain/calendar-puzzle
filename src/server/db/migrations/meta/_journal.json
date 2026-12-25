@@ -64,6 +64,13 @@
       "when": 1797796683578,
       "tag": "0008_hard_mode_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798204525617,
+      "tag": "0009_easy_mode_table",
+      "breakpoints": true
     }
   ]
 }

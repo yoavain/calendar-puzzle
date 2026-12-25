@@ -2,11 +2,11 @@ import type { FastifyInstance } from "fastify";
 import type { ErrorResponse, HintErrorResponse, HintFailureResponse, HintResponse, HintStateResponse } from "../../common/restTypes.js";
 import type { HintErrorCode } from "../../common/hintTokens.js";
 import { puzzleKey } from "../../common/puzzle.js";
-import { isCalendarDate } from "../utils/dateUtils.js";
+import type { PuzzleFields } from "../../common/puzzle.js";
 import { getHintPieces } from "../service/solverService.js";
 import { requireDatabaseUser } from "../auth/requireAuth.js";
 import { MODE_BINDINGS } from "./modeBindings.js";
-import type { ModeBinding, PuzzleFields } from "./modeBindings.js";
+import type { ModeBinding } from "./modeBindings.js";
 import type { SessionUser } from "../auth/passport.js";
 
 const HINT_ERROR_MESSAGES: Record<HintErrorCode, string> = {
@@ -38,7 +38,7 @@ const registerModeHintRoutes = (app: FastifyInstance, binding: ModeBinding): voi
             const { hintNumber } = request.body;
             const puzzle = binding.puzzleOf(request.body);
             const user = request.user as SessionUser;
-            if (!isCalendarDate(puzzle)) {
+            if (!puzzle) {
                 return reply.code(400).send({ error: "Invalid date" });
             }
 

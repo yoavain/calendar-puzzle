@@ -1,6 +1,27 @@
 import { alpha, styled } from "@mui/material/styles";
 import type { Theme } from "@mui/material/styles";
 import ButtonBase from "@mui/material/ButtonBase";
+import { WEEKDAYS } from "../../common/consts";
+
+/** One line for each weekday, because the widest name depends on the font. */
+const WIDEST_LABELS = WEEKDAYS.map(name => `${name} 00/00`).join("\\A ");
+
+/**
+ * The label of the date button in the desktop toolbar. It is as wide as the widest label of all modes, so a mode switch
+ * moves no button, and the toolbar wraps at the same window width in every mode.
+ */
+export const DateLabel = styled("span")({
+    display: "inline-grid",
+    justifyItems: "center",
+    fontVariantNumeric: "tabular-nums",
+    "&::after": {
+        content: `"${WIDEST_LABELS}"`,
+        whiteSpace: "pre",
+        height: 0,
+        overflow: "hidden",
+        visibility: "hidden"
+    }
+});
 
 export type DayStatus = "none" | "solved" | "started";
 

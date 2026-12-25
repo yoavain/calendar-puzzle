@@ -1,6 +1,7 @@
 import { Octokit } from "@octokit/rest";
 import { config } from "../config.js";
-import type { Piece, PuzzleDate } from "../../common/types.js";
+import type { Piece } from "../../common/types.js";
+import { puzzleFields } from "../../common/puzzle.js";
 import type { Puzzle } from "../../common/puzzle.js";
 
 const octokit = new Octokit({
@@ -40,12 +41,19 @@ export async function submitIssue(title: string, description: string, type: Issu
     return await createGitHubIssue(safeTitle, body, [type]);
 }
 
+/** The puzzle in words, for the title and the body of a report. */
+const label = (puzzle: Puzzle): string => {
+    const { month, day, weekday } = puzzleFields(puzzle);
+    if (month === undefined) {
+        return `day ${day}`;
+    }
+    return `${month + 1}/${day}${weekday === undefined ? "" : ` (weekday ${weekday})`}`;
+};
+
 /**
  * Specifically reports an invalid solution submitted by a user
  */
-export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate: Puzzle | PuzzleDate, actualDate: Puzzle | PuzzleDate | null) {
-    const label = (puzzle: Puzzle | PuzzleDate) =>
-        `${puzzle.month + 1}/${puzzle.day}${"weekday" in puzzle ? ` (weekday ${puzzle.weekday})` : ""}`;
+export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate: Puzzle, actualDate: Puzzle | null) {
     const actualDateStr = actualDate ? label(actualDate) : "None/Invalid";
 
     // Project to known fields only — prevents any extra properties that slipped past
@@ -54,17 +62,18 @@ export async function submitInvalidSolutionReport(pieces: Piece[], expectedDate:
         id, position, isFlippedH, isFlippedV, rotation, isLocked
     }));
 
-    // A hard mode report names its mode and weekday. A normal report stays as it was.
-    const hardFields = "weekday" in expectedDate ? { mode: "hard", weekday: expectedDate.weekday } : {};
+    // A report names its mode. The normal mode is the default, so its reports leave the mode out.
+    const { mode } = expectedDate;
+    const isNormal = mode === "normal";
 
-    const title = `Bug: Invalid solution submitted for ${label(expectedDate)}${"weekday" in expectedDate ? " in hard mode" : ""}`;
+    const title = `Bug: Invalid solution submitted for ${label(expectedDate)}${isNormal ? "" : ` in ${mode} mode`}`;
     const description = `
 **Target Date:** ${label(expectedDate)}
 **Actual Date Found by Server:** ${actualDateStr}
 
 **Submission Data:**
 \`\`\`json
-${JSON.stringify({ month: expectedDate.month, day: expectedDate.day, ...hardFields, pieces: safePieces }, null, 2)}
+${JSON.stringify({ ...(!isNormal && { mode }), ...puzzleFields(expectedDate), pieces: safePieces }, null, 2)}
 \`\`\`
     `;
 

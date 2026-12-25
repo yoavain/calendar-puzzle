@@ -3,10 +3,10 @@ import type { SessionUser } from "../auth/passport.js";
 import { requireDatabaseUser, requireSameUser } from "../auth/requireAuth.js";
 import { isBeyondTomorrow, isSolvedOn } from "../../common/progress/hard.js";
 import { puzzleKey } from "../../common/puzzle.js";
-import { isCalendarDate } from "../utils/dateUtils.js";
+import type { PuzzleFields } from "../../common/puzzle.js";
 import { submitInvalidSolutionReport } from "../service/issueSubmitter.js";
 import { MODE_BINDINGS } from "./modeBindings.js";
-import type { ModeBinding, PuzzleFields } from "./modeBindings.js";
+import type { ModeBinding } from "./modeBindings.js";
 import type { CompletePuzzleResponse, ErrorResponse, SuccessResponse } from "../../common/restTypes.js";
 import type { Piece } from "../../common/types.js";
 
@@ -35,7 +35,7 @@ const registerModeStatsRoutes = (app: FastifyInstance, binding: ModeBinding): vo
             const puzzle = binding.puzzleOf(request.body);
             const user = request.user as SessionUser;
 
-            if (!isCalendarDate(puzzle)) {
+            if (!puzzle) {
                 return reply.code(400).send({ error: "Invalid date" });
             }
 
@@ -71,6 +71,10 @@ const registerModeStatsRoutes = (app: FastifyInstance, binding: ModeBinding): vo
             const puzzle = binding.puzzleOf(request.body);
             const user = request.user as SessionUser;
 
+            if (!puzzle) {
+                return reply.code(400).send({ error: "Invalid date" });
+            }
+
             // The device date names the streak day. A date that is not real, or that no device can have yet,
             // costs the player the streak day only. The solve and its token still count.
             const streakDate = solvedOn !== undefined && isSolvedOn(solvedOn) && !isBeyondTomorrow(solvedOn, Date.now()) ? solvedOn : undefined;
@@ -96,7 +100,7 @@ const registerModeStatsRoutes = (app: FastifyInstance, binding: ModeBinding): vo
                         try {
                             await submitInvalidSolutionReport(pieces, puzzle, solved);
 
-                            request.log.info({ userId: user.id, targetDate: `${puzzle.month + 1}/${puzzle.day}`, mode: puzzle.mode }, "Automated bug report created for invalid solution");
+                            request.log.info({ userId: user.id, puzzle: puzzleKey(puzzle), mode: puzzle.mode }, "Automated bug report created for invalid solution");
                         }
                         catch (githubError) {
                             request.log.error(githubError, "[StatsRoute] Failed to report bug to GitHub");

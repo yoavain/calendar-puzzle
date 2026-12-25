@@ -11,17 +11,24 @@ A month-and-day slot, such as Mar 14, with no year. There are 366 of them, and F
 _Avoid_: Daily puzzle, calendar date, day
 
 **Mode**:
-One of two ways to play: **Normal** or **Hard**. Each mode has its own board, its own pieces, its own progress, statistics, Hall of Fame and saved board. Hint tokens are the exception: one balance serves both modes. A switch at the top of the game changes the mode and keeps the month and day.
+One of three ways to play: **Easy**, **Normal** or **Hard**. Each mode has its own board, its own pieces, its own progress, statistics, Hall of Fame and saved board. Hint tokens are the exception: one balance serves every mode. A switch at the top of the game changes the mode and keeps the month and day. The Easy mode keeps the day only.
+
+**Puzzle**:
+One thing to solve in one mode. Each mode names its puzzles in its own way: an easy puzzle is a day, a normal puzzle is a puzzle date, and a hard puzzle is a puzzle date and a weekday.
+
+**Easy puzzle**:
+A puzzle of the Easy mode: a day of the month, 1 to 31. The board has no months, so the same easy puzzle fits every month. The player leaves one cell uncovered. There are 31 easy puzzles.
+_Avoid_: Easy date
 
 **Hard puzzle**:
 A puzzle of the Hard mode: a month, a day and a weekday. The board has an extra row of weekday cells, and the player leaves three cells uncovered: the month, the day and the weekday. There are 366 x 7 = 2,562 hard puzzles. A hard puzzle date picked on the calendar needs a weekday as well, so the date picker has a weekday row.
 _Avoid_: Hard date
 
 **Board**:
-The grid of labelled month cells and day cells on which pieces are placed. Some grid cells are unusable.
+The grid of labelled cells on which pieces are placed. The mode decides the labels: days, months and weekdays. Some grid cells are unusable.
 
 **Date cells**:
-The month cell and the day cell of the current puzzle date. The pieces must leave exactly these two cells uncovered.
+The cells that name the current puzzle. The pieces must leave exactly these cells uncovered: the day in the Easy mode, the month and the day in the Normal mode, and the weekday as well in the Hard mode.
 _Avoid_: Highlighted cells
 
 **Piece**:

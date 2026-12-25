@@ -7,7 +7,8 @@ import { getPieceColor } from "../../utils/pieceColors";
 import { prefersReducedMotion } from "../../utils/motion";
 import type { Mode } from "../../../common/modes/types";
 import { MODES, modeOf } from "../../../common/modes/index";
-import { isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
+import { calendarDateOf, isSamePuzzle, puzzleOfDate, type Puzzle } from "../../../common/puzzle";
+import { formatShortDate } from "../../copy/solveCopy";
 import { WEEKDAYS } from "../../../common/consts";
 import { getPlacementOrder, getTransformedShape, isValidPlacement, solvedPuzzle } from "../../../common/gameLogic";
 import { applyHintPieces, boardMatchesHints, rebuildGameState, updateBoardAndPieces } from "../../../common/boardOperations";
@@ -350,8 +351,8 @@ export function useGameController() {
         maxHints: modeDefinition.maxHints
     });
 
-    // Format current date as DD/MM, and add the weekday of a hard puzzle
-    const dayAndMonth = `${String(gameState.currentDate.day).padStart(2, "0")}/${String(gameState.currentDate.month + 1).padStart(2, "0")}`;
+    // Format current date as DD/MM, and add the weekday of a hard puzzle. An easy puzzle is "Day 5"
+    const dayAndMonth = formatShortDate(gameState.currentDate);
     const weekday = clientMode.weekdayOf(gameState.currentDate);
     const formattedDate = weekday === null ? dayAndMonth : `${dayAndMonth} ${WEEKDAYS[weekday]}`;
 
@@ -781,18 +782,16 @@ export function useGameController() {
 
     // "Try Hard" in the announcement. Closing it first marks it seen, before the switch restarts the layout.
     const closeHardIntro = modals.hardIntro.close;
-    const handleTryOtherMode = useCallback(() => {
+    const handleTryHardMode = useCallback(() => {
         closeHardIntro();
-        if (clientMode.offersMode) {
-            setMode(clientMode.offersMode, puzzleForSwitch(clientMode.offersMode, gameState.currentDate, new Date()));
-        }
-    }, [closeHardIntro, clientMode.offersMode, gameState.currentDate, setMode]);
+        setMode("hard", puzzleForSwitch("hard", gameState.currentDate, new Date(), user !== null));
+    }, [closeHardIntro, gameState.currentDate, setMode, user]);
 
     // Offered once every date is solved: there is no "next" puzzle to suggest,
     // so any date other than the current one will do.
     const handlePlayRandomDate = useCallback(() => {
         setIsYearCompleteOpen(false);
-        handleDateChange(clientMode.puzzleOnDate(getRandomPuzzleDate(gameState.currentDate), new Date()));
+        handleDateChange(clientMode.puzzleOnDate(getRandomPuzzleDate(calendarDateOf(gameState.currentDate, new Date())), new Date()));
     }, [handleDateChange, setIsYearCompleteOpen, gameState.currentDate, clientMode]);
 
     // === SUB-HOOKS (side effects only) ===
@@ -950,8 +949,8 @@ export function useGameController() {
         // What the UI shows: excludes tokens still in flight
         tokenBalance: shownTokenBalance,
         completedDates,
-        // Solves of both modes: the token balance counts both
-        solvedCount: progress.normal.completed.length + progress.hard.completed.length,
+        // Solves of every mode: the token balance counts them all
+        solvedCount: Object.values(progress).reduce((count, { completed }) => count + completed.length, 0),
         solverError,
         invalidDropCells,
         draggedPieceId,
@@ -978,7 +977,7 @@ export function useGameController() {
         handlePlayRandomDate,
         offeredPuzzle,
         handlePlayOtherMode,
-        handleTryOtherMode,
+        handleTryHardMode,
         handleReset,
         handlePieceSelect,
         handleCellClick,

@@ -8,19 +8,19 @@ The code still uses the word "session" for this feature (`SessionData`, `useGame
 
 ```typescript
 interface SessionData {
-  date: Puzzle;          // { mode, month, day }, and a weekday in the hard mode
+  date: Puzzle;          // { mode, month, day }, and a weekday in the hard mode. { mode, day } in the easy mode
   pieces: Piece[];       // Piece state (position, rotation, flips, isLocked, placedSeq)
   isSolved: boolean;     // Whether the player solved the puzzle
 }
 ```
 
-Each mode keeps its own saved game. LocalStorage keys: `calendar-puzzle-session` (normal) and `calendar-puzzle-session-hard` (hard).
+Each mode keeps its own saved game. LocalStorage keys: `calendar-puzzle-session` (normal), `calendar-puzzle-session-easy` (easy) and `calendar-puzzle-session-hard` (hard).
 A saved game from before the modes has no `mode` field. The key tells its mode, so it still loads.
 The chosen mode is stored under `calendar-puzzle-mode`.
 The hard mode announcement keeps its state under `calendar-puzzle-hard-intro`: `visited` after a first visit, `seen` once it was closed.
 This page load keeps the value that it found, so a second copy of the app on the page or a rotation does not read its own write.
 
-Saves that the server has not confirmed use the same split: `calendar-puzzle-pending-saves` and `calendar-puzzle-pending-saves-hard`.
+Saves that the server has not confirmed use the same split: `calendar-puzzle-pending-saves`, `calendar-puzzle-pending-saves-easy` and `calendar-puzzle-pending-saves-hard`.
 A hard solve keeps the device date (`solvedOn`) that it had at the solve, so a late send keeps the streak day.
 
 ## Saved Game Flow

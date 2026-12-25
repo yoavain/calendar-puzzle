@@ -71,9 +71,9 @@ const cellAnimation = (isLanding?: boolean, isCelebrating?: boolean): string => 
 
 /**
  * The frame has the same size for every board: 7 cells across and 9 cells down, margins included.
- * A board with more rows takes the extra rows out of the top and bottom margins.
+ * A board with more rows takes the extra rows out of the top and bottom margins. A board with fewer rows adds to them.
  */
-const FRAME_ROWS = 9;
+export const FRAME_ROWS = 9;
 
 // The board lifts toward the viewer while it turns, so it has depth: the perspective makes it larger as it comes forward,
 // and its shadow falls farther. Edge-on is the closest point. The old board goes up to there, and the new board comes down from there.

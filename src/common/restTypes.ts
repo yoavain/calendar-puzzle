@@ -35,6 +35,17 @@ export interface HardAccountData {
     streakDays: string[];
 }
 
+/** An easy mode puzzle: a day of the month. */
+export interface EasyPuzzleDay {
+    day: number; // 1-31
+}
+
+/** The easy mode data of an account. Absent for a guest and from a server without easy mode. */
+export interface EasyAccountData {
+    completed: EasyPuzzleDay[];
+    played: EasyPuzzleDay[];
+}
+
 export type MeResponse =
     | {
         user: AccountUser | null;
@@ -44,6 +55,7 @@ export type MeResponse =
         tokenBalance: number;
         settings: UserSettings;
         hard?: HardAccountData;
+        easy?: EasyAccountData;
     }
     | { user: AccountUser; accountDataAvailable: false };
 
@@ -148,7 +160,7 @@ export interface UserActivity {
     daysSolved: number;
     daysPlayedWithHint: number;
     daysSolvedWithHint: number;
-    /** The player solved every normal date. The 366 badge reads it in both modes. */
+    /** The player solved every normal date. The 366 badge reads it in every mode. */
     solvedEveryDate: boolean;
 }
 

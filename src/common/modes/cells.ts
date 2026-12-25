@@ -2,9 +2,11 @@ import { DAYS_LAYOUT, MONTHS, WEEKDAYS } from "../consts";
 import type { ModeCell } from "./types";
 
 const MONTHS_PER_ROW = 6;
-const FIRST_DAY_ROW = 2;
 
-/** Two rows of six, at the top of every board. */
+/** The rows that the months take. On a board with months, the days start below them. */
+export const MONTH_ROWS = MONTHS.length / MONTHS_PER_ROW;
+
+/** Two rows of six, at the top of a board with months. */
 export const MONTH_CELLS: readonly ModeCell[] = MONTHS.map((label, value) => ({
     x: value % MONTHS_PER_ROW,
     y: Math.floor(value / MONTHS_PER_ROW),
@@ -13,10 +15,10 @@ export const MONTH_CELLS: readonly ModeCell[] = MONTHS.map((label, value) => ({
     label
 }));
 
-/** Rows of seven from row 2. The last row holds 29, 30 and 31. */
-export const DAY_CELLS: readonly ModeCell[] = DAYS_LAYOUT.flatMap((row, rowIndex) => row.map((day, x): ModeCell => ({
+/** Rows of seven, from the given row of the board. The last row holds 29, 30 and 31. */
+export const dayCells = (firstRow: number): readonly ModeCell[] => DAYS_LAYOUT.flatMap((row, rowIndex) => row.map((day, x): ModeCell => ({
     x,
-    y: FIRST_DAY_ROW + rowIndex,
+    y: firstRow + rowIndex,
     kind: "day",
     value: day,
     label: String(day)

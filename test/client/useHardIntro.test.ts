@@ -17,6 +17,7 @@ interface Options {
     settings?: UserSettings;
     savingPaused?: boolean;
     offersHardMode?: boolean;
+    isHardMode?: boolean;
 }
 
 const renderIntro = (options: Options = {}) => {
@@ -27,6 +28,7 @@ const renderIntro = (options: Options = {}) => {
         settings: {},
         savingPaused: false,
         offersHardMode: true,
+        isHardMode: false,
         onSeen,
         ...props
     }), { initialProps: options });
@@ -153,11 +155,25 @@ describe("useHardIntro", () => {
     describe("a player of the hard mode", () => {
         it("does not see it, and the browser and the account count it as seen", () => {
             localStorage.setItem(HARD_INTRO_KEY, "visited");
-            const { result, onSeen } = renderIntro({ user, settings: { tokenIntroSeen: true }, offersHardMode: false });
+            const { result, onSeen } = renderIntro({ user, settings: { tokenIntroSeen: true }, offersHardMode: false, isHardMode: true });
 
             expect(result.current.isRequested).toBe(false);
             expect(storedFlag()).toBe("seen");
             expect(onSeen).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("a player of the easy mode", () => {
+        it("does not see it there, and sees it after a switch to a mode that offers the hard mode", () => {
+            localStorage.setItem(HARD_INTRO_KEY, "visited");
+            const { result, onSeen } = renderIntro({ user, settings: { tokenIntroSeen: true }, offersHardMode: false });
+
+            expect(result.current.isRequested).toBe(false);
+            expect(storedFlag()).toBe("visited");
+            expect(onSeen).not.toHaveBeenCalled();
+
+            // The switch restarts the layout, so the hook mounts again
+            expect(renderIntro({ user, settings: { tokenIntroSeen: true } }).result.current.isRequested).toBe(true);
         });
     });
 

@@ -17,6 +17,7 @@ Each puzzle date is a different challenge:
 - **Hint System**: Get help by requesting a hint that places one piece correctly.
 - **Solution Reveal**: Stuck? Request the full solution (requires sign-in).
 - **Statistics**: Track dates played, solved percentage, and streaks.
+- **Easy mode**: A smaller board with only the 31 days, and 6 pieces. It has 31 puzzles, one for each day of the month, and no streak. The switch at the top opens it.
 - **Hard mode**: A switch at the top changes to a bigger board that also has a weekday, with 10 pieces. It has 2,562 puzzles: every date comes with all 7 weekdays. Its progress, statistics and Hall of Fame are separate.
 
 ## Tech Stack

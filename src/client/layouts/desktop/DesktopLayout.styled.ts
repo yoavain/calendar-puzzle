@@ -56,10 +56,11 @@ export const AppWrapper = styled(Box)({
  * full size at every window size.
  */
 /**
- * Widest toolbar. The hard mode has the longest date label. Its row must fit here, because a row that wraps in one
- * mode only moves the board on every switch.
+ * Widest toolbar. The row of a signed-in player fits here, with a token balance of three digits. An admin has one more
+ * button and gets two rows. The date button has the same width in every mode (`DateLabel`), so a mode switch never
+ * changes the number of rows.
  */
-const TOOLBAR_MAX_WIDTH = 1240;
+const TOOLBAR_MAX_WIDTH = 1280;
 
 export const ToolbarContainer = styled(Container)(({ theme }) => ({
     maxWidth: TOOLBAR_MAX_WIDTH,
@@ -80,7 +81,7 @@ export const ToolbarGroups = styled("div")(({ theme }) => ({
     columnGap: theme.spacing(2.5),
     rowGap: theme.spacing(1),
     minWidth: 0,
-    // The buttons change width with the mode (the date label, the weekday), so they fade while the board turns.
+    // The date label changes with the mode, so the buttons fade while the board turns.
     ...flipFade
 }));
 

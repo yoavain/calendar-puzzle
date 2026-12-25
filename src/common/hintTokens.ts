@@ -10,6 +10,8 @@ import type { Piece } from "./types";
 export const MAX_HINTS = 7;
 /** The most hints a hard mode puzzle can have. The database constraint of hard_puzzle_stats uses it. */
 export const HARD_MAX_HINTS = 9;
+/** The most hints an easy mode puzzle can have. The database constraint of easy_puzzle_stats uses it. */
+export const EASY_MAX_HINTS = 5;
 
 export interface BalanceRow {
     completed: boolean;
