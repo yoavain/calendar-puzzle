@@ -549,6 +549,7 @@ Server routes and services tested with Fastify's inject API:
 | `test/server/auth/requireAuth.test.ts` | Auth middleware |
 | `test/server/auth/databaseOutage.test.ts` | No sign-out, 503 routes, error bodies, failed sign-in |
 | `test/server/db/normalStore.test.ts` | The connection of the hint transaction |
+| `test/server/db/easyStore.test.ts` | Easy mode queries: the token of a first solve, the hint rules, the account list |
 | `test/server/db/hardStore.test.ts` | Hard mode streak day, completion and hint spend with the shared balance |
 | `test/server/rest/adminRest.test.ts` | Admin solution and Hall of Fame, in the normal and hard modes, with the 366 badge |
 | `test/server/rest/easyRest.test.ts` | Easy mode routes: schemas, solve check, hint maximum |
