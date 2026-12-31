@@ -2,7 +2,6 @@ import { fixupPluginRules } from "@eslint/compat";
 import js from "@eslint/js";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
-import jasmine from "eslint-plugin-jasmine";
 import jest from "eslint-plugin-jest";
 import n from "eslint-plugin-n";
 import react from "eslint-plugin-react";
@@ -338,8 +337,7 @@ export const REACT_CONFIG = {
 export const TEST_CONFIG = {
     files: TEST_FILES,
     plugins: {
-        jest: fixupPluginRules(jest),
-        jasmine: fixupPluginRules(jasmine)
+        jest: fixupPluginRules(jest)
     },
     languageOptions: {
         globals: { ...globals.jest, ...globals.jasmine }
